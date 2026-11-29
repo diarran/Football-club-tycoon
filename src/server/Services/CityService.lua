@@ -537,7 +537,12 @@ function CityService.TryGoto(player: Player, target): (boolean, string)
 		return false, T(player, "city.error.driving")
 	end
 	if target == "city" then
-		character:PivotTo(CFrame.new(City.ToWorld(City.ARRIVAL)) * CFrame.Angles(0, math.rad(-90), 0))
+		local arrival = City.ToWorld(City.ARRIVAL)
+		-- Chargement progressif : le centre-ville arrive avant le joueur.
+		pcall(function()
+			player:RequestStreamAroundAsync(arrival, 5)
+		end)
+		character:PivotTo(CFrame.new(arrival) * CFrame.Angles(0, math.rad(-90), 0))
 		return true, T(player, "city.arrived")
 	elseif target == "club" then
 		ClubService.TeleportToPlot(player)

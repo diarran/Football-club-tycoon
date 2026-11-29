@@ -160,6 +160,19 @@ H.test("centre-ville et quartiers : décor allégé, voiture du joueur sans cont
 	H.eq(seats, 1, "un siège conducteur")
 	H.eq(#touching, 0, "aucune autre pièce avec contacts : " .. table.concat(touching, ", "))
 	H.fire(p, "RequestCity", "despawnCar")
+	-- Déplacements rapides : le décor d'arrivée est demandé avant d'y poser le joueur.
+	local asked = {}
+	p.RequestStreamAroundAsync = function(_self, position)
+		table.insert(asked, position)
+	end
+	for _, target in { "city", "club" } do
+		H.advance(City.CAR_SPAWN_COOLDOWN + 1)
+		local before = #asked
+		H.fire(p, "RequestCity", "goto", target)
+		H.eq(#asked, before + 1, "chargement demandé avant d'arriver : " .. target)
+		H.ok((asked[#asked] - root.CFrame.Position).Magnitude < 1, "à l'endroit d'arrivée : " .. target)
+	end
+	p.RequestStreamAroundAsync = nil
 end)
 
 H.test("optimize : ne touche ni aux sièges, ni aux pièces mobiles, ni aux invites", function()
