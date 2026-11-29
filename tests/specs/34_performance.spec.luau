@@ -1,6 +1,7 @@
 -- Performances sur téléphone : décor allégé (contacts, rayons, ombres), budget de
 -- Parts et de lumières par terrain au maximum (installations niveau 5 + mode
--- Création complet), projecteurs lointains éteints côté client.
+-- Création complet), centre-ville et voitures, projecteurs lointains éteints
+-- côté client.
 local S = H.boot(MODULES)
 local WorldBuilder = mock.run(MODULES.WorldBuilder)
 local WorldConfig = mock.run(MODULES.WorldConfig)
@@ -110,6 +111,68 @@ H.test("quartier et installation reconstruite : allégés aussi", function()
 	local model = WorldBuilder.setFacilityLevel(plot, "Stands", 3)
 	H.ok(model, "stade reconstruit")
 	H.eq(#audit(model).problems, 0, "installation reconstruite allégée")
+end)
+
+H.test("centre-ville et quartiers : décor allégé, voiture du joueur sans contacts inutiles", function()
+	local City = mock.run(MODULES.City)
+	local city = workspace:FindFirstChild(City.NAME)
+	H.ok(city, "centre-ville")
+	local r = audit(city)
+	H.ok(r.parts <= 1600, "centre-ville : au plus 1 600 Parts (" .. r.parts .. ")")
+	H.ok(r.lights <= 30, "centre-ville : au plus 30 lumières (" .. r.lights .. ")")
+	H.eq(#r.problems, 0, "centre-ville allégé : " .. table.concat(r.problems, " / "))
+	-- Quartiers (villas, bord de mer, tuning…) et tout autre décor de la ville.
+	for _, top in workspace:GetChildren() do
+		if top ~= city and top.Name:sub(1, #City.NAME) == City.NAME and top:IsA("Model") then
+			local q = audit(top)
+			H.eq(#q.problems, 0, top.Name .. " allégé : " .. table.concat(q.problems, " / "))
+			H.ok(q.lights <= 30, top.Name .. " : au plus 30 lumières (" .. q.lights .. ")")
+		end
+	end
+	-- Voiture conduite : seul le siège garde les contacts (pour s'asseoir).
+	local p = players[2]
+	local character = Instance.new("Model")
+	character.Name = p.Name
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.CFrame = CFrame.new(0, 3, 0)
+	root.Parent = character
+	local humanoid = Instance.new("Humanoid")
+	humanoid.Parent = character
+	character.PivotTo = function(self, cf)
+		root.CFrame = cf
+	end
+	character.Parent = workspace
+	p.Character = character
+	H.advance(City.CAR_SPAWN_COOLDOWN + 1)
+	H.fire(p, "RequestCity", "spawnCar")
+	local car = workspace.PlayerCars:FindFirstChild("Car_" .. p.UserId)
+	H.ok(car, "voiture sortie")
+	local seats, touching = 0, {}
+	for _, d in car:GetDescendants() do
+		if d:IsA("VehicleSeat") then
+			seats += 1
+			H.ok(d.CanTouch ~= false, "le siège garde ses contacts")
+		elseif d:IsA("BasePart") and d.CanTouch ~= false then
+			table.insert(touching, d.Name)
+		end
+	end
+	H.eq(seats, 1, "un siège conducteur")
+	H.eq(#touching, 0, "aucune autre pièce avec contacts : " .. table.concat(touching, ", "))
+	H.fire(p, "RequestCity", "despawnCar")
+	-- Déplacements rapides : le décor d'arrivée est demandé avant d'y poser le joueur.
+	local asked = {}
+	p.RequestStreamAroundAsync = function(_self, position)
+		table.insert(asked, position)
+	end
+	for _, target in { "city", "club" } do
+		H.advance(City.CAR_SPAWN_COOLDOWN + 1)
+		local before = #asked
+		H.fire(p, "RequestCity", "goto", target)
+		H.eq(#asked, before + 1, "chargement demandé avant d'arriver : " .. target)
+		H.ok((asked[#asked] - root.CFrame.Position).Magnitude < 1, "à l'endroit d'arrivée : " .. target)
+	end
+	p.RequestStreamAroundAsync = nil
 end)
 
 H.test("optimize : ne touche ni aux sièges, ni aux pièces mobiles, ni aux invites", function()

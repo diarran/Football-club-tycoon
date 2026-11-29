@@ -175,7 +175,12 @@ local function teleportToPlot(player: Player)
 	local slotIndex = slotByPlayer[player]
 	local character = player.Character
 	if slotIndex and character then
-		character:PivotTo(spawnCFrame(slotIndex))
+		local target = spawnCFrame(slotIndex)
+		-- Chargement progressif du décor : le sol du terrain arrive avant le joueur.
+		pcall(function()
+			player:RequestStreamAroundAsync(target.Position, 5)
+		end)
+		character:PivotTo(target)
 	end
 end
 
