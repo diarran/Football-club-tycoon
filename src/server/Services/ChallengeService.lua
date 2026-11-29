@@ -70,6 +70,13 @@ local function friendlyKey(a: Player, b: Player): string
 	return x .. ":" .. y
 end
 
+-- Code admin (mode illimité) : la mise n'est jamais vraiment débitée, un défi
+-- avec mise créerait des FC Coins pour l'adversaire. Seuls les amicaux restent.
+local function isUnlimited(player: Player): boolean
+	local data = PlayerDataService.GetData(player)
+	return data ~= nil and data.admin ~= nil and data.admin.unlimited == true
+end
+
 -- Style choisi par le client, ou nil (on garde alors le dernier style du club).
 local function chosenTactic(tactic): string?
 	return if Tactics.IsValid(tactic) then tactic else nil
@@ -141,6 +148,9 @@ function ChallengeService.TrySend(player: Player, targetId, stake, tactic)
 	end
 	if #data.squad == 0 or #targetData.squad == 0 then
 		return false, Locale.TP(player, "error.opponentUnavailable")
+	end
+	if stake > 0 and (isUnlimited(player) or isUnlimited(target)) then
+		return false, Locale.TP(player, "challenge.error.admin")
 	end
 	local now = os.clock()
 	for _, challenge in challenges do
@@ -233,6 +243,11 @@ function ChallengeService.TryRespond(player: Player, challengeId, accept, tactic
 		remove(challenge)
 		return false, Locale.TP(player, "friendly.error.pairCooldown", { minutes = math.ceil(friendlyLeft / 60) })
 	end
+	-- Code admin activé depuis l'envoi : plus de défi avec mise.
+	if stake > 0 and (isUnlimited(challenger) or isUnlimited(player)) then
+		remove(challenge)
+		return false, Locale.TP(player, "challenge.error.admin")
+	end
 	-- Vérification puis double débit sans pause : impossible de payer deux fois.
 	if not EconomyService.CanAfford(challenger, stake) then
 		remove(challenge, "challenge.error.challengerCannotAfford")
@@ -254,8 +269,12 @@ function ChallengeService.TryRespond(player: Player, challengeId, accept, tactic
 	end
 	if winner then
 		EconomyService.Add(winner, stake * 2, "challenge:win")
-		local stats = PlayerDataService.GetData(winner).club.stats
-		stats.challengesWon += 1
+		-- « Défis gagnés » (succès, trophée) : seulement les défis avec mise,
+		-- sinon les amicaux sans risque suffiraient à les débloquer.
+		if not friendly then
+			local stats = PlayerDataService.GetData(winner).club.stats
+			stats.challengesWon += 1
+		end
 	else
 		EconomyService.Add(challenger, stake, "challenge:draw")
 		EconomyService.Add(player, stake, "challenge:draw")
@@ -345,10 +364,13 @@ function ChallengeService.OnPlayerLeaving(player: Player)
 		end
 	end
 	lastSentAt[player] = nil
+	-- Les blocages encore en cours restent (clé = UserId) : quitter puis
+	-- revenir ne contourne ni un refus récent ni l'attente entre deux amicaux.
+	-- Seuls les blocages terminés sont oubliés.
+	local now = os.clock()
 	for _, map in { pairBlockedUntil, friendlyPairUntil } do
-		for key in map do
-			local a, b = key:match("^(%d+):(%d+)$")
-			if tonumber(a) == player.UserId or tonumber(b) == player.UserId then
+		for key, untilAt in map do
+			if untilAt <= now then
 				map[key] = nil
 			end
 		end

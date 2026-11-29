@@ -108,7 +108,7 @@ H.test("mise en vente : le joueur passe en vitrine, profil sauvegardé, annonce 
 	H.ok(H.getStore(S.Config.DATASTORE_NAME).writes > writesBefore, "profil sauvegardé avant l'annonce")
 	H.eq(records.data[listingId].status, "open", "annonce dans le DataStore")
 	H.eq(records.data[listingId].f.rating, 70, "fiche publiée")
-	H.ok(index.data[listingId] ~= nil, "vitrine MemoryStore")
+	H.ok(index.data[TM.IndexKey(listingId, entry.expiresAt)] ~= nil, "vitrine MemoryStore")
 	for _, id in da.lineup do
 		H.ok(id ~= star.id, "plus dans la composition")
 	end
@@ -175,7 +175,7 @@ H.test("achat : Bruno paie, reçoit le joueur ; Alice est payée moins la taxe",
 	H.eq(records.data[listingId].buyer, 2, "à Bruno")
 	H.eq(da.coins, coinsA + TM.SellerShare(price), "Alice payée (90 %)")
 	H.eq(#da.market.listings, 0, "annonce d'Alice réglée")
-	H.ok(index.data[listingId] == nil, "retirée de la vitrine")
+	H.ok(index.data[TM.IndexKey(listingId, records.data[listingId].expiresAt)] == nil, "retirée de la vitrine")
 	H.eq(db.coins + da.coins, coinsA + coinsB - (price - TM.SellerShare(price)), "aucun argent créé : seule la taxe disparaît")
 	-- Deuxième achat de la même annonce : refusé, rien débité.
 	local again = db.coins
@@ -265,9 +265,12 @@ H.test("panne réseau pendant la vente : rien ne disparaît ni ne se duplique", 
 	local before = #da.squad
 	records.failNext = 10
 	H.fire(alice, "RequestMarket", "list", f.id, TM.SuggestedPrice(f.rating, f.potential))
+	H.ok(said(alice, "ne répond pas"), "message : " .. tostring(H.lastNotify(alice)))
 	H.advance(120)
 	records.failNext = 0
-	H.ok(said(alice, "ne répond pas"), "message : " .. tostring(H.lastNotify(alice)))
+	-- Le DataStore répond de nouveau : la vérification régulière ferme
+	-- l'annonce pour de bon, puis rend le joueur.
+	H.advance(TM.CHECK_SECONDS + 1)
 	H.eq(#da.squad, before, "joueur rendu")
 	H.eq(#da.market.listings, 0, "pas d'annonce")
 end)

@@ -872,6 +872,9 @@ local function marketEntryCard(profile)
 	}
 	if not market.open then
 		table.insert(children, label(T("market.locked"), { TextColor3 = COLORS.muted, TextSize = 16 }))
+	elseif profile.adminUnlimited then
+		-- Code admin : marché fermé (le serveur refuserait chaque achat et vente).
+		table.insert(children, label(T("market.error.admin"), { TextColor3 = COLORS.muted, TextSize = 16, Name = "MarketAdmin" }))
 	else
 		table.insert(
 			children,
@@ -1094,7 +1097,7 @@ local function renderMarket(profile)
 end
 
 function renderers.Squad(profile)
-	if state.marketView and profile.market and profile.market.open then
+	if state.marketView and profile.market and profile.market.open and not profile.adminUnlimited then
 		renderMarket(profile)
 		return
 	end
