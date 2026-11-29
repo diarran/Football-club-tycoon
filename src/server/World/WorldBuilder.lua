@@ -75,6 +75,7 @@ export type Style = {
 	decor: { [string]: any }?,
 	trophies: { any }?,
 	titles: number?,
+	palmares: { any }?, -- tableau du palmarès du musée (Museum.BoardLines)
 	-- Identité choisie (ClubIdentity.Choices) : couleurs, motif, écusson.
 	identity: { primary: Color3?, secondary: Color3?, pattern: string?, crest: number? }?,
 	campus: any?, -- mode Création : data.campus (parcelles et bâtiments placés)
@@ -340,7 +341,7 @@ function WorldBuilder.buildPlot(slotIndex: number, levelsOrOptions: { [string]: 
 		buildFacility(plot, slotIndex, id, finalLevels[id], ctx)
 	end
 	buildPrestige(plot, slotIndex, look, ctx)
-	CampusZone.build(plot, WorldConfig.getPlotCFrame(slotIndex), look.campus, ctx, { trophies = look.trophies or {}, titles = look.titles or 0 })
+	CampusZone.build(plot, WorldConfig.getPlotCFrame(slotIndex), look.campus, ctx, { trophies = look.trophies or {}, titles = look.titles or 0, palmares = look.palmares })
 	PartUtil.optimize(plot) -- allègement téléphone (contacts, rayons, petites ombres)
 
 	plot.Parent = Workspace

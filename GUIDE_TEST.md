@@ -31,7 +31,7 @@ Onglet **Test** > dans la zone **Clients and Servers**, choisis **Local Server**
 Joue dans les fenêtres des joueurs. Pour finir : **Cleanup** (ou Stop) dans la fenêtre
 principale.
 
-## 5. Ce qu'il faut vérifier (29 points, environ 60 minutes)
+## 5. Ce qu'il faut vérifier (30 points, environ 60 minutes)
 
 Note ✅ ou ❌ pour chaque point, avec son numéro. Si c'est ❌, fais une capture
 d'écran. Pendant tout le test, la fenêtre **Sortie** ne doit montrer **aucune ligne
@@ -117,6 +117,15 @@ rouge**.
     Dans sa fiche, **Tourner** le fait pivoter et **Déplacer** l'envoie sur une autre
     parcelle débloquée (débloques-en une 2e). **Améliorer** le fait monter jusqu'au
     niveau 3.
+14 bis. **Musée du club** : dans **Création**, construis le **Musée du club** sur une
+    parcelle, puis entre dedans par la porte vitrée. Chaque vitrine montre un **vrai
+    trophée** du club (bouclier pour une montée, coupe pour la coupe nationale, grande
+    coupe d'argent pour la Coupe d'Europe…) avec une **petite plaque dorée** qui donne
+    son nom ; une vitrine vide dit **« Prochain trophée ici »**. Sur le mur de gauche, le grand tableau **PALMARÈS** liste trophées,
+    titres, coupes, bilan, plus large victoire et **meilleurs buteurs**. Joue un match
+    de championnat avec au moins un but, reviens au musée : le buteur apparaît sur le
+    tableau, sans que le décor se reconstruise. **Améliorer** le musée jusqu'au niveau
+    3 donne 12 vitrines et ton plus beau trophée en géant au milieu de la salle.
 15. **Prestige** : la salle des trophées et les objets de personnalisation s'affichent
     (la boutique Robux reste cachée tant que ses numéros ne sont pas renseignés).
 16. **Succès** : gagne un match : un message annonce **« Succès débloqué : Première

@@ -12,6 +12,7 @@
 ]]
 
 local WorldConfig = require(script.Parent:WaitForChild("WorldConfig"))
+local Museum = require(script.Parent:WaitForChild("Museum"))
 
 local Npc = {}
 
@@ -69,12 +70,13 @@ function Npc.ShopSpend(shopLevel: number): number
 end
 
 -- FC Coins d'une visite du Musée (niveau 1 à 3) : 10, 14, 18 ; 0 sans musée.
-function Npc.MuseumSpend(museumLevel: number): number
+-- Vitrines remplies de vrais trophées : jusqu'à +6 (Museum.VisitBonus).
+function Npc.MuseumSpend(museumLevel: number, trophyCount: number?): number
 	local level = math.floor(tonumber(museumLevel) or 0)
 	if level <= 0 then
 		return 0
 	end
-	return 6 + 4 * math.min(level, 3)
+	return 6 + 4 * math.min(level, 3) + Museum.VisitBonus(level, trophyCount)
 end
 
 --------------------------------------------------------------------------------
