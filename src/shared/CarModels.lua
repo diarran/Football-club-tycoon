@@ -111,10 +111,10 @@ function CarModels.Build(shape: string, color: Color3, cframe: CFrame, name: str
 		local stripe = part(model, "Stripe", Vector3.new(0.8, 0.05, s.length - 0.4), cframe * CFrame.new(0, bodyBottom + s.body + 0.02, 0), GOLD, Enum.Material.Metal)
 		stripe:SetAttribute("Detail", true)
 	end
-	-- Jantes visibles sur les voitures de luxe (petites pièces = détail).
-	if shape == "sport" or shape == "super" or shape == "suv" then
-		for _, sx in { -1, 1 } do
-			local rim = part(model, "Rim", Vector3.new(0.1, 1.2, 1.2), cframe * CFrame.new(sx * (s.width / 2 + 0.12), wheelR, -axle), RIM, Enum.Material.Metal, {
+	-- Jantes sur les 4 roues (couleur choisie au garage tuning ; petites pièces = détail).
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local rim = part(model, "Rim", Vector3.new(0.1, 1.2, 1.2), cframe * CFrame.new(sx * (s.width / 2 + 0.12), wheelR, sz * axle), RIM, Enum.Material.Metal, {
 				Shape = Enum.PartType.Cylinder,
 				CastShadow = false,
 			})

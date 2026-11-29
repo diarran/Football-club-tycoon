@@ -31,6 +31,7 @@ local COLORS = {
 	muted = Color3.fromRGB(160, 166, 180),
 	disabled = Color3.fromRGB(80, 84, 96),
 	accent = Color3.fromRGB(46, 170, 90),
+	chip = Color3.fromRGB(58, 62, 74),
 }
 
 local gui, popup, body, title, carButton, cityButton
@@ -296,7 +297,139 @@ local function renderHotel(city)
 	add(card(lines), 10)
 end
 
-local RENDERERS = { dealer = renderDealer, bank = renderBank, hotel = renderHotel }
+local function locked(text: string)
+	return button(text, function() end, { BackgroundColor3 = COLORS.disabled, TextColor3 = COLORS.text, AutoButtonColor = false })
+end
+
+-- Agence immobilière : villa du président (3 niveaux), aller à sa villa.
+local function renderRealty(city)
+	add(label(T("city.realty.intro"), { TextColor3 = COLORS.muted, TextSize = 15 }), 1)
+	local level = city.villa or 0
+	for i, def in City.VILLA_LEVELS do
+		local action
+		if i <= level then
+			action = locked(T("city.owned"))
+		elseif i > level + 1 then
+			action = locked(T("city.villa.needPrevious"))
+		elseif divisionAllows(def.division) then
+			action = button(T(if i == 1 then "city.buy" else "city.upgrade"), function()
+				request("villa")
+			end)
+		else
+			action = locked(divisionLabel(def.division))
+		end
+		action.Name = "Villa_" .. i
+		add(card({
+			label(T("city.villa.level" .. i), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold, LayoutOrder = 1 }),
+			label(T("city.villa.desc" .. i, { price = coins(def.price) }), { TextColor3 = COLORS.muted, TextSize = 15, LayoutOrder = 2 }),
+			row({ action }),
+		}), 10 + i)
+	end
+	if level > 0 then
+		add(row({ button(T("city.villa.go"), function()
+			request("goto", "villa")
+			CityController.Close()
+		end, { Name = "GoVilla", Size = UDim2.new(0, 200, 0, 44) }) }), 20)
+	end
+end
+
+-- Capitainerie : yacht du club.
+local function renderMarina(city)
+	add(label(T("city.marina.intro"), { TextColor3 = COLORS.muted, TextSize = 15 }), 1)
+	local action
+	if city.yacht then
+		action = locked(T("city.owned"))
+	elseif divisionAllows(City.YACHT_DIVISION) then
+		action = button(T("city.buy"), function()
+			request("yacht")
+		end)
+	else
+		action = locked(divisionLabel(City.YACHT_DIVISION))
+	end
+	action.Name = "BuyYacht"
+	add(card({
+		label(T("city.yachtTitle"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold, LayoutOrder = 1 }),
+		label(T("city.yachtDesc", { price = coins(City.YACHT_PRICE) }), { TextColor3 = COLORS.muted, TextSize = 15, LayoutOrder = 2 }),
+		row({ action }),
+	}), 10)
+end
+
+-- Garage tuning : jantes (achetées une fois) et turbo.
+local function renderTuning(city)
+	add(label(T("city.tuning.intro"), { TextColor3 = COLORS.muted, TextSize = 15 }), 1)
+	local rimsButtons = {}
+	for i, rims in City.RIMS do
+		local owned = city.rimsOwned and city.rimsOwned[rims.id]
+		local text = if city.rims == rims.id then "✓ " .. T("city.rims." .. rims.id)
+			elseif owned then T("city.rims." .. rims.id)
+			else T("city.rims." .. rims.id) .. " · " .. coins(rims.price)
+		local b = button(text, function()
+			request("rims", rims.id)
+		end, {
+			Name = "Rims_" .. rims.id,
+			Size = UDim2.new(0, 150, 0, 40),
+			TextSize = 15,
+			LayoutOrder = i,
+			BackgroundColor3 = if city.rims == rims.id then COLORS.gold else COLORS.chip,
+			TextColor3 = if city.rims == rims.id then COLORS.panel else COLORS.text,
+		})
+		table.insert(rimsButtons, b)
+	end
+	local grid = create("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3 }, {
+		create("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, 40), CellPadding = UDim2.new(0, 8, 0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+		table.unpack(rimsButtons),
+	})
+	add(card({
+		label(T("city.rimsTitle"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold, LayoutOrder = 1 }),
+		label(T("city.rimsRule"), { TextColor3 = COLORS.muted, TextSize = 15, LayoutOrder = 2 }),
+		grid,
+	}), 10)
+
+	local level = city.turbo or 0
+	local nextDef = City.TURBO[level + 1]
+	local turboButton = if nextDef
+		then button(T("city.turboBuy", { level = level + 1, price = coins(nextDef.price) }), function()
+			request("turbo")
+		end, { Size = UDim2.new(0, 240, 0, 44) })
+		else locked(T("city.turboMaxed"))
+	turboButton.Name = "Turbo"
+	add(card({
+		label(T("city.turboTitle"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold, LayoutOrder = 1 }),
+		label(T("city.turboRule", { level = level, max = #City.TURBO, percent = math.floor(City.TURBO_BONUS * 100 * level + 0.5) }), {
+			TextColor3 = COLORS.muted,
+			TextSize = 15,
+			LayoutOrder = 2,
+		}),
+		row({ turboButton }),
+	}), 20)
+end
+
+-- Station-service : plein de super.
+local function renderFuel(city)
+	add(label(T("city.fuel.intro"), { TextColor3 = COLORS.muted, TextSize = 15 }), 1)
+	local lines = {
+		label(T("city.fuelTitle"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold, LayoutOrder = 1 }),
+		label(T("city.fuelRule", { price = coins(City.FUEL_PRICE), percent = math.floor(City.FUEL_BONUS * 100), minutes = City.FUEL_SECONDS // 60 }), { LayoutOrder = 2 }),
+	}
+	if (city.fuelLeft or 0) > 0 then
+		table.insert(lines, label(T("city.fuelActive", { time = minutes(city.fuelLeft) }), { TextColor3 = COLORS.muted, LayoutOrder = 3 }))
+	else
+		table.insert(lines, row({ button(T("city.fill"), function()
+			request("fuel")
+		end, { Name = "Fill" }) }))
+	end
+	add(card(lines), 10)
+end
+
+local RENDERERS = {
+	dealer = renderDealer,
+	bank = renderBank,
+	hotel = renderHotel,
+	realty = renderRealty,
+	marina = renderMarina,
+	tuning = renderTuning,
+	fuel = renderFuel,
+}
 
 function CityController.Refresh()
 	if carButton then
