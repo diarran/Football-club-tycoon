@@ -113,7 +113,7 @@ H.test("quartier et installation reconstruite : allégés aussi", function()
 	H.eq(#audit(model).problems, 0, "installation reconstruite allégée")
 end)
 
-H.test("centre-ville : décor allégé, voiture du joueur sans contacts inutiles", function()
+H.test("centre-ville et quartiers : décor allégé, voiture du joueur sans contacts inutiles", function()
 	local City = mock.run(MODULES.City)
 	local city = workspace:FindFirstChild(City.NAME)
 	H.ok(city, "centre-ville")
@@ -121,6 +121,14 @@ H.test("centre-ville : décor allégé, voiture du joueur sans contacts inutiles
 	H.ok(r.parts <= 1600, "centre-ville : au plus 1 600 Parts (" .. r.parts .. ")")
 	H.ok(r.lights <= 30, "centre-ville : au plus 30 lumières (" .. r.lights .. ")")
 	H.eq(#r.problems, 0, "centre-ville allégé : " .. table.concat(r.problems, " / "))
+	-- Quartiers (villas, bord de mer, tuning…) et tout autre décor de la ville.
+	for _, top in workspace:GetChildren() do
+		if top ~= city and top.Name:sub(1, #City.NAME) == City.NAME and top:IsA("Model") then
+			local q = audit(top)
+			H.eq(#q.problems, 0, top.Name .. " allégé : " .. table.concat(q.problems, " / "))
+			H.ok(q.lights <= 30, top.Name .. " : au plus 30 lumières (" .. q.lights .. ")")
+		end
+	end
 	-- Voiture conduite : seul le siège garde les contacts (pour s'asseoir).
 	local p = players[2]
 	local character = Instance.new("Model")
