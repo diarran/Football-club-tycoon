@@ -1117,6 +1117,8 @@ return {
 	["race.out.car"] = "Has salido del coche: carrera abandonada.",
 	["race.out.cheat"] = "Paso demasiado rápido para tu coche: carrera anulada para ti.",
 	["race.out.quit"] = "Has abandonado la carrera.",
+	["race.out.time"] = "Se acabó el tiempo: la carrera terminó antes de que cruzaras la meta.",
+	["race.adminDone"] = "Puesto {position} en {time} (modo ilimitado: sin premio).",
 	["race.banner.waiting"] = "{circuit} · {count}/{max} pilotos · salida en {seconds} s",
 	["race.banner.invite"] = "{host} organiza una carrera: {circuit} · {count}/{max} · salida en {seconds} s",
 	["race.banner.racing"] = "Punto {cp}/{total} · puesto {position}/{count} · {time}",
@@ -1129,5 +1131,5 @@ return {
 	["race.result.title"] = "Resultados de la carrera",
 	["race.result.line"] = "{position}. {name} · {time}",
 	["race.result.out"] = "— {name} · abandono",
-	["race.result.practice"] = "Carrera de entrenamiento: se necesitan al menos {min} pilotos en la salida para ganar FC Coins.",
+	["race.result.practice"] = "Carrera de entrenamiento: se necesitan al menos {min} pilotos que corran de verdad (llegados o a mitad de recorrido) para ganar FC Coins.",
 }

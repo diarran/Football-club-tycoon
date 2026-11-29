@@ -36,6 +36,7 @@ local EconomyService = require(script.Parent.EconomyService)
 local MatchService = require(script.Parent.MatchService)
 local ReputationService = require(script.Parent.ReputationService)
 local EventService = require(script.Parent.EventService)
+local ClubService = require(script.Parent.ClubService)
 
 local TournamentService = {}
 
@@ -130,6 +131,7 @@ local function finish(champion, finalScore: string)
 			data.club.stats.tournamentsWon += 1
 			ReputationService.OnTournamentWon(player)
 			PlayerDataService.MarkChanged(player)
+			pcall(ClubService.RefreshMuseumBoard, player) -- trophée du tournoi au musée
 			local info = {
 				tournamentId = state.id,
 				clubName = data.club.name,

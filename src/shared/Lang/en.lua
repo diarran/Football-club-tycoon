@@ -1118,6 +1118,8 @@ return {
 	["race.out.car"] = "You got out of your car: race abandoned.",
 	["race.out.cheat"] = "Checkpoint reached too fast for your car: race canceled for you.",
 	["race.out.quit"] = "You abandoned the race.",
+	["race.out.time"] = "Time's up: the race ended before you crossed the line.",
+	["race.adminDone"] = "Position {position} in {time} (unlimited mode: no reward).",
 	["race.banner.waiting"] = "{circuit} · {count}/{max} drivers · race starts in {seconds} s",
 	["race.banner.invite"] = "{host} is organizing a race: {circuit} · {count}/{max} · race starts in {seconds} s",
 	["race.banner.racing"] = "Checkpoint {cp}/{total} · position {position}/{count} · {time}",
@@ -1130,5 +1132,5 @@ return {
 	["race.result.title"] = "Race results",
 	["race.result.line"] = "{position}. {name} · {time}",
 	["race.result.out"] = "— {name} · did not finish",
-	["race.result.practice"] = "Practice race: you need at least {min} drivers at the start to earn FC Coins.",
+	["race.result.practice"] = "Practice race: you need at least {min} drivers who really race (finished or past halfway) to earn FC Coins.",
 }

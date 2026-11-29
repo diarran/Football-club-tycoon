@@ -39,6 +39,7 @@ local PlayerDataService = require(script.Parent.PlayerDataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MatchService = require(script.Parent.MatchService)
 local SquadService = require(script.Parent.SquadService)
+local ClubService = require(script.Parent.ClubService)
 
 local EuroService = {}
 
@@ -581,6 +582,10 @@ function EuroService.TryPlay(player: Player, tactic)
 	end
 	if coins > 0 then
 		EconomyService.Add(player, coins, ("euro:%d:%s:%d"):format(euro.edition, stage, #euro.history + 1))
+	end
+	-- Finale jouée ou coupe d'Europe gagnée : nouveau trophée dans les vitrines.
+	if stage ~= "group" then
+		pcall(ClubService.RefreshMuseumBoard, player)
 	end
 	local opponentInfo = entryInfo(data, euro.group[opponentIndex])
 	table.insert(euro.history, {

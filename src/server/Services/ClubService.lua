@@ -161,6 +161,13 @@ local function buildPlot(slotIndex: number, levels, clubName: string?, data)
 		end
 	end
 	model = model or buildFallbackPlot(slotIndex, clubName)
+	if data then
+		-- Trophées exposés dans ce décor (musée, salle des trophées, bureau, place) :
+		-- comparé après chaque match pour savoir s'il faut reconstruire.
+		pcall(function()
+			model:SetAttribute("TrophySig", ClubService.TrophySignature(data))
+		end)
+	end
 	plotModels[slotIndex] = model
 	return model
 end
@@ -187,12 +194,36 @@ local function teleportToPlot(player: Player)
 	end
 end
 
--- Tableau du palmarès du musée : mis à jour après un match, sans reconstruire
--- le terrain (rien n'est refait si les lignes n'ont pas changé).
+-- Empreinte des trophées gagnés (liste de Trophies.Earned + titres de D1).
+function ClubService.TrophySignature(data): string
+	local ids = {}
+	for _, trophy in Trophies.Earned(data.club.division, data.club.stats, data.trophies.titles) do
+		table.insert(ids, tostring(trophy.id))
+	end
+	return table.concat(ids, ",") .. "|" .. tostring(data.trophies.titles)
+end
+
+-- Après un match, une coupe, un tournoi, une saison… :
+--   - nouveau trophée gagné : le terrain est reconstruit (vitrines du musée,
+--     salle des trophées, bureau du président, place des champions) ;
+--   - sinon seul le tableau du palmarès est mis à jour, sans rien reconstruire
+--     (rien n'est refait si les lignes n'ont pas changé).
 function ClubService.RefreshMuseumBoard(player: Player): boolean
 	local slotIndex = slotByPlayer[player]
 	local data = PlayerDataService.GetData(player)
-	if not slotIndex or not data or not MuseumBoard then
+	if not slotIndex or not data then
+		return false
+	end
+	local plot = plotModels[slotIndex]
+	local okSig, signature = pcall(ClubService.TrophySignature, data)
+	if okSig and plot and plot:GetAttribute("TrophySig") ~= nil and plot:GetAttribute("TrophySig") ~= signature then
+		local okPlot, err = pcall(ClubService.RefreshPlot, player)
+		if not okPlot then
+			warn("[Club] vitrines non mises à jour : " .. tostring(err))
+		end
+		return okPlot
+	end
+	if not MuseumBoard then
 		return false
 	end
 	local ok, changed = pcall(MuseumBoard.refresh, plotModels[slotIndex], Museum.BoardLines(data))

@@ -29,6 +29,7 @@ local Net = require(Shared.Net)
 
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local EconomyService = require(script.Parent.EconomyService)
+local ClubService = require(script.Parent.ClubService)
 
 local DailyService = {}
 
@@ -106,6 +107,12 @@ function DailyService.Refresh(player: Player, login: boolean?)
 	if data.season.id ~= seasonId then
 		summary.season = closeSeason(player, data, seasonId)
 		changed = true
+		if summary.season and summary.season.rank == 1 then
+			-- Saison gagnée en cours de partie : trophée ajouté au musée.
+			task.defer(function()
+				pcall(ClubService.RefreshMuseumBoard, player)
+			end)
+		end
 	end
 
 	-- Récompense du jour.

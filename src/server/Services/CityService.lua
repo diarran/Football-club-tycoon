@@ -147,6 +147,36 @@ local function weld(chassis: BasePart, part: BasePart)
 	w.Parent = chassis
 end
 
+-- Groupes de collision des voitures des joueurs. Pendant une course, les voitures
+-- des pilotes (RACE_GROUP) traversent celles des autres joueurs (CAR_GROUP) :
+-- une voiture garée sur la grille ou au milieu du circuit ne bloque personne.
+-- Les pilotes se touchent entre eux et touchent toujours la route et le décor.
+CityService.CAR_GROUP = "PlayerCars"
+CityService.RACE_GROUP = "RaceCars"
+
+local function setCarGroup(model: Instance, group: string)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			pcall(function()
+				d.CollisionGroup = group
+			end)
+		end
+	end
+	model:SetAttribute("CarGroup", group)
+end
+
+local function registerCarGroups()
+	pcall(function()
+		local PhysicsService = game:GetService("PhysicsService")
+		for _, group in { CityService.CAR_GROUP, CityService.RACE_GROUP } do
+			if not PhysicsService:IsCollisionGroupRegistered(group) then
+				PhysicsService:RegisterCollisionGroup(group)
+			end
+		end
+		PhysicsService:CollisionGroupSetCollidable(CityService.CAR_GROUP, CityService.RACE_GROUP, false)
+	end)
+end
+
 local function setOwner(part: BasePart, owner: Player?)
 	pcall(function()
 		part:SetNetworkOwner(owner)
@@ -237,6 +267,7 @@ local function makeDrivable(player: Player, model: Model, def)
 	model:SetAttribute("MaxSpeed", def.speed)
 	model:SetAttribute("Accel", def.accel)
 	model:SetAttribute("Turn", def.turn)
+	setCarGroup(model, CityService.CAR_GROUP)
 	return seat, chassis, velocity, align
 end
 
@@ -249,6 +280,7 @@ function CityService.RaceHold(player: Player, cf: CFrame)
 		return
 	end
 	entry.model:SetAttribute("RaceFrozen", true)
+	setCarGroup(entry.model, CityService.RACE_GROUP)
 	setOwner(entry.chassis, nil)
 	entry.velocity.PlaneVelocity = Vector2.new(0, 0)
 	local look = cf.LookVector
@@ -272,6 +304,16 @@ function CityService.RaceRelease(player: Player)
 	if humanoid and entry.seat.Occupant == humanoid then
 		setOwner(entry.chassis, player)
 	end
+end
+
+-- Fin de course pour ce pilote (arrivée, abandon, course finie) : sa voiture
+-- redevient une voiture normale (collisions avec les autres joueurs).
+function CityService.RaceEnd(player: Player)
+	local entry = cars[player]
+	if entry and entry.model then
+		setCarGroup(entry.model, CityService.CAR_GROUP)
+	end
+	CityService.RaceRelease(player)
 end
 
 -- Pendant une course, pas d'autre voiture ni de téléportation (branché par RaceService).
@@ -911,6 +953,7 @@ function CityService.Cleanup()
 end
 
 function CityService.Init()
+	registerCarGroups()
 	local world = script.Parent.Parent:FindFirstChild("World")
 	local module = world and world:FindFirstChild("CityProperties")
 	if module then
