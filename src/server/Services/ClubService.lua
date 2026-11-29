@@ -261,12 +261,26 @@ function ClubService.FindPlayerByClubId(clubId: string): Player?
 	return nil
 end
 
+-- Autres services prévenus quand le terrain est reconstruit (villa, yacht et
+-- voiture de CityService suivent les couleurs et le nom du club).
+local plotListeners = {}
+
+function ClubService.OnPlotRefreshed(fn: (Player) -> ())
+	table.insert(plotListeners, fn)
+end
+
 -- Reconstruit le terrain du joueur (après une amélioration, un renommage…).
 function ClubService.RefreshPlot(player: Player)
 	local slotIndex = slotByPlayer[player]
 	local data = PlayerDataService.GetData(player)
 	if slotIndex and data then
 		buildPlot(slotIndex, data.buildings, data.club.name, data)
+		for _, fn in plotListeners do
+			local ok, err = pcall(fn, player)
+			if not ok then
+				warn("[Club] " .. tostring(err))
+			end
+		end
 	end
 end
 

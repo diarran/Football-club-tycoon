@@ -431,7 +431,24 @@ local RENDERERS = {
 	fuel = renderFuel,
 }
 
+-- Pendant le tutoriel, les boutons « Ma voiture » et « Ville » restent cachés :
+-- le nouveau joueur reste à son club jusqu'à son premier match.
+function CityController.HudVisible(): boolean
+	if type(profile) ~= "table" then
+		return false
+	end
+	local tutorial = profile.tutorial
+	return not (type(tutorial) == "table" and not tutorial.completed)
+end
+
 function CityController.Refresh()
+	local hud = CityController.HudVisible()
+	if carButton then
+		carButton.Visible = hud
+	end
+	if cityButton then
+		cityButton.Visible = hud
+	end
 	if carButton then
 		local out = profile and profile.city and profile.city.carOut
 		carButton.Text = if out then T("city.hud.park") else T("city.hud.car")
@@ -590,6 +607,7 @@ end
 function CityController.Init(parent: Instance)
 	gui = parent
 	buildHud(gui)
+	CityController.Refresh()
 	buildPopup(gui)
 	hookPrompts()
 	task.spawn(function()

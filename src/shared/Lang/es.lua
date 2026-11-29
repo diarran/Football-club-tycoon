@@ -898,6 +898,7 @@ return {
 	["city.carSelected"] = "{car} seleccionada.",
 	["city.error.unknownPaint"] = "Esta pintura no existe.",
 	["city.painted"] = "Nueva pintura: {paint}.",
+	["city.error.adminBank"] = "Modo ilimitado (código de admin): el banco está cerrado, sin préstamos ni inversiones.",
 	["city.error.loanOpen"] = "Ya tienes un préstamo en curso: amortízalo primero.",
 	["city.loanTaken"] = "Préstamo concedido: +{amount}. Tendrás que devolver {due}.",
 	["city.error.noLoan"] = "No tienes ningún préstamo que pagar.",
