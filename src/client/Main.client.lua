@@ -21,6 +21,7 @@ local DetailController = require(Controllers.DetailController)
 local CityController = require(Controllers.CityController)
 local CarController = require(Controllers.CarController)
 local TrafficController = require(Controllers.TrafficController)
+local NpcController = require(Controllers.NpcController)
 
 -- Chaque contrôleur démarre séparément : si l'un échoue (caméra, tutoriel…),
 -- le menu et le HUD restent utilisables et l'erreur s'affiche dans la sortie.
@@ -41,6 +42,7 @@ start("DetailController", DetailController.Init)
 start("CityController", CityController.Init, UIController.GetScreenGui())
 start("CarController", CarController.Init, UIController.GetScreenGui())
 start("TrafficController", TrafficController.Init)
+start("NpcController", NpcController.Init) -- PNJ : supporters, joueurs, gardiens, passants
 start("SoundController", function()
 	SoundController.Init()
 	-- Son de clic sur tous les boutons (menus, replay, tutoriel…).
@@ -85,6 +87,7 @@ UIController.OnSettingChanged = function(settingId, value)
 	elseif settingId == "details" then
 		DetailController.SetEnabled(value)
 		TrafficController.SetDetails(value)
+		NpcController.SetDetailsEnabled(value)
 	end
 end
 
@@ -95,8 +98,9 @@ UIController.OnLanguageChanged = function()
 end
 
 -- Ambiance du replay 3D : public, clameur et son de but.
-MatchReplayController.OnStart = function(crowdLevel, spectator)
+MatchReplayController.OnStart = function(crowdLevel, spectator, slotIndex)
 	SoundController.StartMatch(crowdLevel, spectator)
+	pcall(NpcController.MatchDay, slotIndex) -- les supporters rejoignent les tribunes
 	pcall(WeatherController.SetMatchMode, true) -- projecteurs du match
 end
 MatchReplayController.OnGoal = function()

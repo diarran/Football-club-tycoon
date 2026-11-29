@@ -951,4 +951,5 @@ return {
 	["city.hud.city"] = "City",
 	["city.hud.club"] = "My club",
 	["city.speed"] = "{speed} km/h",
+	["npc.supportersSummary"] = "Your fans have spent {coins} FC Coins at the Store and the Museum!",
 }
