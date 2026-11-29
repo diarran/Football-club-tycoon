@@ -286,6 +286,7 @@ return {
 	["challenge.error.cannotAfford"] = "You don't have enough FC Coins for this bet.",
 	["challenge.error.challengerCannotAfford"] = "Challenge canceled: You don't have enough FC Coins left to place a bet against {club}.",
 	["challenge.error.challengerBroke"] = "Challenge canceled: The opposing club no longer has enough FC Coins.",
+	["challenge.error.admin"] = "No challenges with a stake during unlimited money mode (admin code). Friendly matches are still possible.",
 	["challenge.error.notFound"] = "This challenge is no longer available.",
 	["challenge.expired"] = "Your challenge against {club} has expired.",
 	["challenge.refused"] = "{club} has declined your challenge.",

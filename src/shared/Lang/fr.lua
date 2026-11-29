@@ -286,6 +286,7 @@ return {
 	["challenge.error.cannotAfford"] = "Tu n'as pas assez de FC Coins pour cette mise.",
 	["challenge.error.challengerCannotAfford"] = "Défi annulé : tu n'as plus assez de FC Coins pour la mise contre {club}.",
 	["challenge.error.challengerBroke"] = "Défi annulé : le club adverse n'a plus assez de FC Coins.",
+	["challenge.error.admin"] = "Pas de défi avec mise pendant le mode argent illimité (code admin). Les matchs amicaux restent possibles.",
 	["challenge.error.notFound"] = "Ce défi n'est plus disponible.",
 	["challenge.expired"] = "Ton défi contre {club} a expiré.",
 	["challenge.refused"] = "{club} a refusé ton défi.",

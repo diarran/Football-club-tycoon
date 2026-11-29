@@ -33,6 +33,14 @@ TransferMarket.CHECK_SECONDS = 30 -- vérification des ventes des clubs présent
 TransferMarket.MAX_SHOWN = 40 -- offres affichées
 TransferMarket.MAX_NAME_LENGTH = 40
 
+-- Clé de la vitrine (MemoryStore) : les annonces les plus récentes d'abord
+-- (fin la plus lointaine en tête), pour que la lecture des 200 premières
+-- lignes montre toujours les dernières offres, quel que soit le vendeur.
+function TransferMarket.IndexKey(id: string, expiresAt: number): string
+	local rest = math.clamp(9999999999 - math.floor(tonumber(expiresAt) or 0), 0, 9999999999)
+	return string.format("%010d", rest) .. "_" .. id
+end
+
 local function round(amount: number, step: number): number
 	return math.floor(amount / step + 0.5) * step
 end

@@ -132,20 +132,30 @@ local function publish(player: Player, offer)
 	end
 	local ttl = math.max(1, offer.expiresAt - os.time())
 	pcall(function()
-		indexMap():SetAsync(offer.id, offer, ttl)
+		indexMap():SetAsync(TransferMarket.IndexKey(offer.id, offer.expiresAt), offer, ttl)
 	end)
 end
 
-local function unpublish(id: string)
+-- expiresAt sert à retrouver la clé de la vitrine ; inconnu, on la cherche
+-- dans les offres déjà lues (sinon la ligne disparaît seule à l'expiration,
+-- et l'achat relit toujours l'annonce).
+local function unpublish(id: string, expiresAt: number?)
+	local known = localIndex[id]
 	localIndex[id] = nil
 	for i, offer in cache.offers do
 		if offer.id == id then
+			expiresAt = expiresAt or offer.expiresAt
 			table.remove(cache.offers, i)
 			break
 		end
 	end
+	expiresAt = expiresAt or (known and known.expiresAt)
+	if not expiresAt then
+		return
+	end
+	local key = TransferMarket.IndexKey(id, expiresAt)
 	task.spawn(pcall, function()
-		indexMap():RemoveAsync(id)
+		indexMap():RemoveAsync(key)
 	end)
 end
 
@@ -300,12 +310,12 @@ local function settleListing(player: Player, data, entry, record): string
 	end
 	if record.status == "sold" then
 		payOut(player, data, entry.id, math.floor(tonumber(record.price) or entry.price))
-		unpublish(entry.id)
+		unpublish(entry.id, tonumber(record.expiresAt) or tonumber(entry.expiresAt))
 		return "sold"
 	end
 	if record.status ~= "open" then
 		returnFootballer(player, data, entry.id)
-		unpublish(entry.id)
+		unpublish(entry.id, tonumber(record.expiresAt) or tonumber(entry.expiresAt))
 		return "returned"
 	end
 	if entry.state ~= "open" then
@@ -321,13 +331,20 @@ local function settleListing(player: Player, data, entry, record): string
 end
 
 -- Passe une annonce à « cancelled » si elle est encore en vente, puis la règle.
+-- Annonce absente du DataStore : une annonce « cancelled » est écrite à sa
+-- place, pour qu'une création restée en route (réponse perdue, serveur
+-- arrêté) ne puisse plus jamais la mettre en vente une fois le footballeur
+-- rendu (sinon : footballeur en double chez le vendeur et chez l'acheteur).
 local function closeListing(player: Player, data, entry): string?
 	local store = recordsFor(player)
 	local seen = nil
 	local ok = pcall(function()
 		store:UpdateAsync(entry.id, function(current)
 			seen = if type(current) == "table" then table.clone(current) else nil
-			if type(current) ~= "table" or current.status ~= "open" then
+			if type(current) ~= "table" then
+				return { id = entry.id, seller = player.UserId, status = "cancelled", closedAt = os.time() }
+			end
+			if current.status ~= "open" then
 				return nil
 			end
 			current.status = "cancelled"
@@ -341,6 +358,42 @@ local function closeListing(player: Player, data, entry): string?
 		seen.status = "cancelled"
 	end
 	return settleListing(player, data, entry, seen)
+end
+
+-- Jeton d'un achat en cours : la réservation de l'annonce n'est acceptée
+-- que si ce jeton n'a pas été annulé.
+local function buyToken(player: Player, at): string
+	return player.UserId .. ":" .. tostring(at)
+end
+
+-- Achat payé dont on ne sait pas s'il a abouti. Lecture sûre (UpdateAsync,
+-- jamais la copie en cache de GetAsync) : vendu à ce joueur -> livré ;
+-- encore en vente -> ce jeton est annulé dans l'annonce dans la même
+-- opération (une réservation encore en route sera refusée), puis remboursé ;
+-- vendu à un autre, retiré ou absent -> remboursé.
+local function resolveBuying(player: Player, entry): (string?, any)
+	local store = recordsFor(player)
+	local token = buyToken(player, entry.at)
+	local seen = nil
+	local ok = pcall(function()
+		store:UpdateAsync(entry.id, function(current)
+			seen = if type(current) == "table" then table.clone(current) else nil
+			if type(current) ~= "table" or current.status ~= "open" then
+				return nil
+			end
+			local voided = if type(current.voided) == "table" then table.clone(current.voided) else {}
+			voided[token] = true
+			current.voided = voided
+			return current
+		end)
+	end)
+	if not ok then
+		return nil, nil -- réseau : on réessaiera à la prochaine vérification
+	end
+	if type(seen) == "table" and seen.status == "sold" and seen.buyer == player.UserId then
+		return "deliver", seen
+	end
+	return "refund", seen
 end
 
 -- Vérifie les annonces et les achats en cours d'un joueur présent.
@@ -361,7 +414,10 @@ function MarketService.Check(player: Player)
 				break
 			end
 			local readOk, record = readRecord(player, entry.id)
-			if readOk then
+			if readOk and type(record) ~= "table" then
+				-- Jamais publiée (ou lecture en retard) : fermée pour de bon, puis rendue.
+				closeListing(player, data, entry)
+			elseif readOk then
 				local result = settleListing(player, data, entry, record)
 				if result == "open" and now >= (tonumber(entry.expiresAt) or 0) then
 					if closeListing(player, data, entry) == "returned" then
@@ -374,16 +430,14 @@ function MarketService.Check(player: Player)
 			if not player.Parent then
 				break
 			end
-			local readOk, record = readRecord(player, entry.id)
-			if readOk then
-				if type(record) == "table" and record.status == "sold" and record.buyer == player.UserId then
-					if deliver(player, data, entry.id, record.f) then
-						notify(player, T(player, "market.bought", { name = record.f and record.f.name or "?" }), "success")
-					end
-				else
-					if refund(player, data, entry.id) then
-						notify(player, T(player, "market.refunded", { coins = entry.price }), "info")
-					end
+			local status, record = resolveBuying(player, entry)
+			if status == "deliver" then
+				if deliver(player, data, entry.id, record.f) then
+					notify(player, T(player, "market.bought", { name = record.f and record.f.name or "?" }), "success")
+				end
+			elseif status == "refund" then
+				if refund(player, data, entry.id) then
+					notify(player, T(player, "market.refunded", { coins = entry.price }), "info")
 				end
 			end
 		end
@@ -501,8 +555,16 @@ function MarketService.TryList(player: Player, footballerId, price): (boolean, s
 				return record
 			end)
 		end)
-		if not writeOk or not created then
+		if writeOk and not created then
+			-- Clé déjà prise par une autre annonce : celle-ci n'a jamais existé.
 			returnFootballer(player, data, id)
+			return false, T(player, "market.error.network")
+		end
+		if not writeOk then
+			-- Réponse perdue : l'annonce a peut-être été créée. On la ferme
+			-- (ou on écrit « cancelled » à sa place) avant de rendre le
+			-- footballeur ; sinon la vérification régulière s'en charge.
+			closeListing(player, data, entry)
 			return false, T(player, "market.error.network")
 		end
 		entry.state = "open"
@@ -578,7 +640,7 @@ function MarketService.TryBuy(player: Player, id): (boolean, string)
 		local offer = TransferMarket.SanitizeOffer(record)
 		local now = os.time()
 		if not offer or record.status ~= "open" or now >= offer.expiresAt then
-			unpublish(id)
+			unpublish(id, offer and offer.expiresAt)
 			return false, T(player, "market.error.gone")
 		end
 		if offer.seller == player.UserId then
@@ -595,6 +657,7 @@ function MarketService.TryBuy(player: Player, id): (boolean, string)
 		if not EconomyService.TrySpend(player, price, "market:buy") then
 			return false, T(player, "market.error.coins", { currency = Config.CURRENCY_NAME })
 		end
+		local token = buyToken(player, now)
 		table.insert(m.buying, { id = id, price = price, at = now })
 		PlayerDataService.MarkChanged(player)
 		if not isTemporary(player) and not PlayerDataService.Save(player) then
@@ -613,6 +676,7 @@ function MarketService.TryBuy(player: Player, id): (boolean, string)
 					or current.price ~= price
 					or current.seller == player.UserId
 					or os.time() >= (tonumber(current.expiresAt) or 0)
+					or (type(current.voided) == "table" and current.voided[token])
 				then
 					return nil
 				end
@@ -627,7 +691,7 @@ function MarketService.TryBuy(player: Player, id): (boolean, string)
 			-- Réponse inconnue : la vérification régulière livrera ou remboursera.
 			return false, T(player, "market.pending")
 		end
-		unpublish(id)
+		unpublish(id, offer.expiresAt)
 		if not claimed then
 			refund(player, data, id)
 			return false, T(player, "market.error.gone")
@@ -670,7 +734,12 @@ local function refreshCache()
 	if ok and type(items) == "table" then
 		for _, item in items do
 			local offer = TransferMarket.SanitizeOffer(item.value)
-			if offer and offer.id == item.key and offer.expiresAt > now and not seen[offer.id] then
+			if
+				offer
+				and item.key == TransferMarket.IndexKey(offer.id, offer.expiresAt)
+				and offer.expiresAt > now
+				and not seen[offer.id]
+			then
 				seen[offer.id] = true
 				table.insert(offers, offer)
 			end

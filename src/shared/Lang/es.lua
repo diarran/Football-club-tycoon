@@ -286,6 +286,7 @@ return {
 	["challenge.error.cannotAfford"] = "No tienes suficientes FC Coins para esta apuesta.",
 	["challenge.error.challengerCannotAfford"] = "Reto cancelado: ya no tienes suficientes FC Coins para la apuesta contra {club}.",
 	["challenge.error.challengerBroke"] = "Reto cancelado: el club rival ya no tiene suficientes FC Coins.",
+	["challenge.error.admin"] = "No hay desafíos con apuesta durante el modo de dinero ilimitado (código de administrador). Los partidos amistosos siguen disponibles.",
 	["challenge.error.notFound"] = "Este desafío ya no está disponible.",
 	["challenge.expired"] = "Tu desafío contra {club} ha caducado.",
 	["challenge.refused"] = "{club} ha rechazado tu desafío.",
