@@ -194,6 +194,15 @@ City.PAINTS = {
 	{ id = "red", color = Color3.fromRGB(190, 30, 40) },
 	{ id = "blue", color = Color3.fromRGB(30, 70, 170) },
 	{ id = "silver", color = Color3.fromRGB(170, 174, 182) },
+	-- Peintures spéciales du garage tuning (achetées une fois en FC Coins).
+	-- material / reflectance : rendu de la caisse. Purement visuel.
+	{ id = "pearl", price = 20000, color = Color3.fromRGB(244, 240, 230), material = "SmoothPlastic", reflectance = 0.3 },
+	{ id = "matte", price = 35000, color = Color3.fromRGB(34, 34, 38), material = "Slate", reflectance = 0 },
+	{ id = "candy", price = 60000, division = "D4", color = Color3.fromRGB(200, 16, 60), material = "Glass", reflectance = 0.2 },
+	{ id = "carbon", price = 90000, division = "D3", color = Color3.fromRGB(40, 42, 46), material = "DiamondPlate", reflectance = 0.05 },
+	{ id = "chrome", price = 150000, division = "D2", color = Color3.fromRGB(205, 210, 218), material = "Foil", reflectance = 0.45 },
+	-- Exclusif Robux (Monetization.lua, produit « car_vip_aurora ») : jamais en FC Coins.
+	{ id = "aurora", robux = true, color = Color3.fromRGB(120, 70, 255), material = "Glass", reflectance = 0.35 },
 }
 City.DEFAULT_PAINT = "club"
 
@@ -343,6 +352,91 @@ function City.GetRims(id: any)
 	return if type(id) == "string" then rimsById[id] else nil
 end
 
+--------------------------------------------------------------------------------
+-- Style (cosmétiques purement visuels : aucun effet sur la vitesse ni les courses)
+--------------------------------------------------------------------------------
+
+-- Une catégorie « simple » = un seul choix porté à la fois (le 1er est gratuit).
+-- price en FC Coins (acheté une fois), division = division minimale.
+City.STYLE = {
+	-- Néons sous la voiture (garage tuning). club = couleur principale du club.
+	neon = {
+		{ id = "none", price = 0 },
+		{ id = "club", price = 15000, club = true },
+		{ id = "blue", price = 25000, color = Color3.fromRGB(40, 140, 255) },
+		{ id = "pink", price = 25000, color = Color3.fromRGB(255, 60, 190) },
+		{ id = "green", price = 25000, color = Color3.fromRGB(60, 255, 120) },
+		{ id = "gold", price = 60000, division = "D3", color = Color3.fromRGB(255, 200, 70) },
+	},
+	-- Klaxons : speed = hauteur du son, beeps = nombre de coups.
+	horn = {
+		{ id = "classic", price = 0, speed = 1, beeps = 1 },
+		{ id = "sport", price = 5000, speed = 1.35, beeps = 2 },
+		{ id = "truck", price = 8000, speed = 0.6, beeps = 1 },
+		{ id = "melody", price = 20000, division = "D5", speed = 1.15, beeps = 3, notes = { 1, 1.26, 1.5 } },
+	},
+	-- Plaques d'immatriculation (avant et arrière) avec le nom du club.
+	plate = {
+		{ id = "classic", price = 0, back = Color3.fromRGB(240, 240, 236), text = Color3.fromRGB(25, 25, 30) },
+		{ id = "black", price = 4000, back = Color3.fromRGB(20, 20, 24), text = Color3.fromRGB(240, 240, 240) },
+		{ id = "club", price = 10000, club = true },
+		{ id = "gold", price = 30000, division = "D4", back = Color3.fromRGB(20, 20, 24), text = Color3.fromRGB(212, 175, 55) },
+	},
+	-- Coques du yacht (capitainerie, il faut avoir le yacht).
+	yacht = {
+		{ id = "classic", price = 0, hull = Color3.fromRGB(240, 238, 232) },
+		{ id = "club", price = 40000, club = true },
+		{ id = "midnight", price = 60000, hull = Color3.fromRGB(22, 24, 30), stripe = Color3.fromRGB(212, 175, 55) },
+		{ id = "gold", price = 200000, division = "D2", hull = Color3.fromRGB(212, 175, 55), stripe = Color3.fromRGB(20, 20, 24) },
+	},
+}
+-- Décorations de la villa (agence immobilière) : toutes affichées une fois achetées,
+-- on peut les masquer / remontrer gratuitement. villa = niveau de villa minimal.
+City.VILLA_DECOR = {
+	{ id = "lights", price = 20000, villa = 1 },
+	{ id = "jacuzzi", price = 50000, villa = 1 },
+	{ id = "statue", price = 80000, villa = 1 },
+	{ id = "helipad", price = 250000, villa = 2 },
+}
+City.HORN_COOLDOWN = 1.2 -- secondes entre deux coups de klaxon
+City.HORN_RANGE = 220 -- distance d'écoute du klaxon
+
+local styleById = {}
+for category, list in City.STYLE do
+	styleById[category] = {}
+	for i, item in list do
+		item.order = i
+		styleById[category][item.id] = item
+	end
+end
+local decorById = {}
+for i, item in City.VILLA_DECOR do
+	item.order = i
+	decorById[item.id] = item
+end
+
+function City.GetStyle(category: any, id: any)
+	local list = type(category) == "string" and styleById[category]
+	return if list and type(id) == "string" then list[id] else nil
+end
+
+function City.GetDecor(id: any)
+	return if type(id) == "string" then decorById[id] else nil
+end
+
+-- Clé de possession dans data.city.style.owned (« neon:blue », « paint:pearl »…).
+function City.StyleKey(category: string, id: string): string
+	return category .. ":" .. id
+end
+
+function City.DefaultStyle()
+	local style = { owned = {}, villa = {} }
+	for category, list in City.STYLE do
+		style[category] = list[1].id
+	end
+	return style
+end
+
 -- Vitesse maximale d'une voiture avec turbo et plein de super.
 function City.CarSpeed(car, turbo: number, fueled: boolean): number
 	local mult = 1 + City.TURBO_BONUS * math.clamp(turbo or 0, 0, #City.TURBO)
@@ -369,6 +463,7 @@ function City.Default()
 		fuelUntil = 0,
 		villa = 0, -- niveau de la villa (0 = pas de villa)
 		yacht = false,
+		style = City.DefaultStyle(), -- néons, klaxon, plaque, coque du yacht, déco de la villa, peintures spéciales
 	}
 end
 
@@ -396,7 +491,35 @@ function City.Sanitize(city)
 	if type(city.car) == "string" and clean.cars[city.car] then
 		clean.car = city.car
 	end
-	if City.GetPaint(city.paint) then
+	local style = type(city.style) == "table" and city.style or {}
+	if type(style.owned) == "table" then
+		for key, owned in style.owned do
+			if owned == true and type(key) == "string" then
+				local category, id = string.match(key, "^(%a+):(%a+)$")
+				local valid = if category == "paint" then City.GetPaint(id) ~= nil
+					elseif category == "villa" then City.GetDecor(id) ~= nil
+					else City.GetStyle(category, id) ~= nil
+				if valid then
+					clean.style.owned[key] = true
+				end
+			end
+		end
+	end
+	for category, list in City.STYLE do
+		local item = City.GetStyle(category, style[category])
+		if item and (item.id == list[1].id or clean.style.owned[City.StyleKey(category, item.id)]) then
+			clean.style[category] = item.id
+		end
+	end
+	if type(style.villa) == "table" then
+		for id, shown in style.villa do
+			if shown == true and clean.style.owned[City.StyleKey("villa", id)] then
+				clean.style.villa[id] = true
+			end
+		end
+	end
+	local paint = City.GetPaint(city.paint)
+	if paint and (not (paint.price or paint.robux) or clean.style.owned[City.StyleKey("paint", paint.id)]) then
 		clean.paint = city.paint
 	end
 	local bank = type(city.bank) == "table" and city.bank or {}

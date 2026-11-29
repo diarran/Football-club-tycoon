@@ -43,6 +43,13 @@ Audio.SOUNDS = {
 		volume = 0.35,
 		ids = { "rbxasset://sounds/button.wav", "rbxasset://sounds/switch.wav", "rbxasset://sounds/button.mp3" },
 	},
+	-- Klaxon des voitures (CarController) : la hauteur change selon le klaxon choisi.
+	-- Glisser un vrai son de klaxon dans ReplicatedStorage > Sons > « Klaxon ».
+	Klaxon = {
+		group = "Effects",
+		volume = 0.6,
+		ids = { "rbxasset://sounds/electronicpingshort.wav", "rbxasset://sounds/electronicpingshort.mp3" },
+	},
 	Piece = {
 		group = "Effects",
 		volume = 0.3,

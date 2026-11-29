@@ -96,20 +96,22 @@ Pour faire tester à quelques amis seulement : laisse le jeu privé et, dans
 
 Le jeu reste gratuit. La boutique ne vend que de l'apparence (4 objets exclusifs
 du Prestige : couleurs néon, projecteurs rubis, statue de cristal, maillot
-carbone), jamais d'avantage dans les matchs. Tant que tu ne fais rien, elle
+carbone, et la peinture de voiture « Aurore » au garage tuning), jamais
+d'avantage dans les matchs ni dans les courses. Tant que tu ne fais rien, elle
 reste **cachée** dans le jeu.
 
 1. Va sur [create.roblox.com](https://create.roblox.com), ouvre **Football Club Tycoon**.
 2. Dans le menu de gauche : **Monetization** puis **Developer Products**.
-3. Clique **Create a Developer Product** et crée ces 4 produits (nom au choix, prix conseillé) :
+3. Clique **Create a Developer Product** et crée ces 5 produits (nom au choix, prix conseillé) :
    - « Couleurs néon » : 99 Robux
    - « Projecteurs rubis » : 79 Robux
    - « Statue de cristal » : 149 Robux
    - « Maillot carbone » : 99 Robux
+   - « Peinture Aurore » (voiture) : 49 Robux
 4. Pour chaque produit, copie son **ID** (un grand nombre, bouton « Copy Product ID »).
-5. Envoie-moi les 4 IDs dans le chat en disant lequel est lequel : je les colle
+5. Envoie-moi les 5 IDs dans le chat en disant lequel est lequel : je les colle
    dans le jeu (fichier `src/shared/Monetization.lua`) et la boutique apparaît
-   dans l'onglet **Prestige**.
+   dans l'onglet **Prestige** (la peinture Aurore apparaît au **Garage tuning**).
 
 À savoir :
 - Le paiement est vérifié par le serveur du jeu : un achat n'est donné qu'une

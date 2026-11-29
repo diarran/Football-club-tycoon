@@ -162,6 +162,19 @@ rouge**.
     principale** dans **Prestige** : la villa, le yacht et ta voiture sortie prennent
     la nouvelle couleur tout de suite. Au **Garage tuning**, essaie des jantes ; à la
     **Station-service**, fais le plein.
+20 bis. **Style de la voiture, de la villa et du yacht** (code admin actif = tout est
+    gratuit) : sors ta voiture et va au **Garage tuning**. Sous **Peintures spéciales**,
+    choisis **Blanc nacré** : la voiture change tout de suite. Sous **Néons sous la
+    voiture**, choisis **Bleu** : une lumière bleue apparaît sous la voiture. Sous
+    **Plaques**, choisis **Noir et or** : le nom de ton club est écrit sur les plaques
+    avant et arrière. Sous **Klaxons**, choisis **Mélodie**, monte dans la voiture et
+    appuie sur le bouton **Klaxon** (à gauche du compteur, ou la touche H) : tu entends
+    3 notes et les phares clignotent. Ta vitesse ne change pas (aucun avantage en course).
+    À l'**Agence des collines**, sous **Décorations de la villa**, achète **Lumières du
+    jardin**, **Jacuzzi** et **Statue dorée** puis **Aller à ma villa** : elles sont dans
+    le jardin. Touche encore **Lumières du jardin** : elles disparaissent (gratuit pour
+    les remettre). L'**Héliport** demande la villa niveau 2. À la **Marina**, sous
+    **Coque du yacht**, choisis **Nuit et or** : le yacht devient noir avec une bande dorée.
 21. **Classement** : la carte **Classement mondial** et ses 3 boutons (Cette semaine,
     Meilleurs clubs, Trophées) ; dans Studio elle dit « Mode test : seulement les clubs
     de ce serveur ». Sur la place, le grand panneau **CLASSEMENT MONDIAL** change de

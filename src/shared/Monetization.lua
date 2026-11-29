@@ -22,12 +22,15 @@ Monetization.BOOST_ENABLED = false
 -- key : nom interne (ne change jamais : il sert dans les tests et les journaux).
 -- productId : ID du produit développeur Roblox (0 = pas encore créé, donc caché).
 -- cosmetic : objet exclusif de Cosmetics.EXCLUSIVE accordé une seule fois.
+-- cityStyle : objet exclusif de la ville (« paint:aurora ») accordé une seule fois.
 -- boost : { multiplier, minutes } accordé à chaque achat (cumulable en durée).
 Monetization.PRODUCTS = {
 	{ key = "colors_vip_neon", productId = 0, cosmetic = "colors_vip_neon" },
 	{ key = "lighting_vip_ruby", productId = 0, cosmetic = "lighting_vip_ruby" },
 	{ key = "statue_vip_crystal", productId = 0, cosmetic = "statue_vip_crystal" },
 	{ key = "kit_vip_carbon", productId = 0, cosmetic = "kit_vip_carbon" },
+	-- cityStyle : peinture exclusive de la voiture (City.PAINTS, robux = true), garage tuning.
+	{ key = "car_vip_aurora", productId = 0, cityStyle = "paint:aurora" },
 	{ key = "boost_income", productId = 0, boost = { multiplier = 1.5, minutes = 30 } },
 }
 
@@ -71,6 +74,16 @@ function Monetization.ByProductId(productId: any)
 	end
 	for _, product in Monetization.PRODUCTS do
 		if product.productId == productId and Monetization.IsAvailable(product) then
+			return product
+		end
+	end
+	return nil
+end
+
+-- Produit qui accorde cet objet exclusif de la ville (« paint:aurora »), disponible ou non.
+function Monetization.ForCityStyle(key: string)
+	for _, product in Monetization.PRODUCTS do
+		if product.cityStyle == key then
 			return product
 		end
 	end

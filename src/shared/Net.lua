@@ -69,6 +69,7 @@ Net.Events = {
 	"LeaderboardUpdated", -- (state) classement mondial (LeaderboardService)
 	"MarketUpdated", -- ({ offers, at }) offres du marché des transferts entre joueurs (MarketService)
 	"RaceUpdated", -- (state) course de voitures du serveur : salle d'attente, compte à rebours, positions, résultats (RaceService)
+	"CarHorn", -- (car: Model, hornId: string) coup de klaxon d'un joueur, joué par les clients proches (CarController)
 	"SupporterVisit", -- (slotIndex: number, kind: "shop"|"museum", coins: number) achat d'un supporter, à animer (NpcController)
 }
 
