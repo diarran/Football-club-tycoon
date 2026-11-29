@@ -276,7 +276,7 @@ end
 
 local function shop(parent: Instance, origin: CFrame, def)
 	local m = PartUtil.model(parent, "Shop", { CityPlace = "Shop" })
-	local o = frame(origin, def.x, def.z, facingBoulevard(def.z))
+	local o = frame(origin, def.x, def.z, def.rotY or facingBoulevard(def.z))
 	local w, h, d = 28, 9, 18
 	PartUtil.shell(m, o, v(w, h, d), {
 		wallColor = C.Charcoal,
@@ -355,6 +355,14 @@ end
 --------------------------------------------------------------------------------
 -- Construction
 --------------------------------------------------------------------------------
+
+-- Outils partagés avec les quartiers (CityDistricts).
+CityBuildings.frame = frame
+CityBuildings.sign = sign
+CityBuildings.counter = counter
+CityBuildings.displayCar = displayCar
+-- Café / restaurant avec terrasse : def = { key, x, z, awning, rotY? }.
+CityBuildings.shop = shop
 
 local TREES = {
 	{ -160, -42 }, { -300, 45 }, { -205, 45 }, { -160, -120 }, { -160, 130 },

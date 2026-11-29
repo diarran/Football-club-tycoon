@@ -132,6 +132,8 @@ local function onPlayerAdded(player: Player)
 	step("LeaderboardService.OnPlayerReady", LeaderboardService.OnPlayerReady, player)
 	-- Coupe d'Europe : photo du club publiée pour les autres serveurs (D3+).
 	step("EuroService.OnPlayerReady", EuroService.OnPlayerReady, player)
+	-- Villa et yacht du club dans les quartiers de la ville.
+	step("CityService.OnPlayerReady", CityService.OnPlayerReady, player)
 	if profile.temporary then
 		Net.FireClient(
 			"Notify",
