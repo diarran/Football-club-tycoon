@@ -48,6 +48,9 @@ Trophies.MILESTONES = {
 	{ id = "euroFinal_1", stat = "euroFinals", value = 1, tier = "silver" },
 	{ id = "euro_1", stat = "euroWon", value = 1, tier = "gold" },
 	{ id = "euro_5", stat = "euroWon", value = 5, tier = "gold" },
+	-- Ligues privées entre amis (PrivateLeagueService) : saisons terminées 1er.
+	{ id = "league_1", stat = "leaguesWon", value = 1, tier = "gold" },
+	{ id = "league_5", stat = "leaguesWon", value = 5, tier = "gold" },
 }
 
 -- Liste des trophées gagnés par un club, dans l'ordre de la vitrine.

@@ -71,6 +71,7 @@ local function defaultData()
 				seasonsWon = 0, -- saisons terminées à la 1re place (DailyService)
 				cupsWon = 0, -- Coupes nationales gagnées (CupService)
 				cupGiantKills = 0, -- victoires de coupe contre un club d'une division plus haute
+				leaguesWon = 0, -- saisons de ligue privée gagnées (PrivateLeagueService)
 			},
 		},
 		buildings = Buildings.DefaultLevels(),
@@ -121,6 +122,9 @@ local function defaultData()
 		-- Marché des transferts entre joueurs (MarketService, shared/TransferMarket.lua) :
 		-- joueurs en vitrine, achats payés en cours de validation.
 		market = { listings = {}, buying = {}, nextId = 1, sold = 0, bought = 0 },
+		-- Ligue privée entre amis (PrivateLeagueService, shared/PrivateLeague.lua) :
+		-- code de la ligue ("" = aucune), journées déjà payées par saison, plafond de la semaine.
+		league = { code = "", paid = {}, week = -1, weekCoins = 0 },
 		-- Musée du club (shared/Museum.lua) : meilleurs buteurs de l'histoire et
 		-- plus large victoire, affichés sur le tableau du palmarès.
 		museum = { scorers = {}, bestWin = { gf = 0, ga = 0 } },

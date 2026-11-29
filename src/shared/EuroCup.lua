@@ -139,8 +139,9 @@ end
 local POSITIONS = { GK = true, DEF = true, MID = true, ATT = true }
 
 -- Vérifie et nettoie une photo venue d'un autre serveur. Renvoie nil si elle
--- est inutilisable (jamais d'erreur).
-function EuroCup.SanitizeSnapshot(value)
+-- est inutilisable (jamais d'erreur). anyDivision : photo acceptée quelle que
+-- soit la division (ligues privées entre amis, ouvertes à tous).
+function EuroCup.SanitizeSnapshot(value, anyDivision: boolean?)
 	if type(value) ~= "table" then
 		return nil
 	end
@@ -151,7 +152,7 @@ function EuroCup.SanitizeSnapshot(value)
 	if type(value.n) ~= "string" or #value.n == 0 then
 		return nil
 	end
-	if not Divisions.Get(value.d) or not EuroCup.IsEligible(value.d) then
+	if not Divisions.Get(value.d) or (not anyDivision and not EuroCup.IsEligible(value.d)) then
 		return nil
 	end
 	if type(value.s) ~= "table" then

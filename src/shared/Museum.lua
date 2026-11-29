@@ -45,6 +45,8 @@ local MILESTONE_RANK: { [string]: { rank: number, shape: string } } = {
 	seasons_1 = { rank = 7, shape = "star" },
 	tournaments_10 = { rank = 8, shape = "star" },
 	tournaments_1 = { rank = 9, shape = "star" },
+	league_5 = { rank = 9.2, shape = "cup" },
+	league_1 = { rank = 9.4, shape = "cup" },
 	euroFinal_1 = { rank = 11, shape = "medal" },
 	wins_1000 = { rank = 12, shape = "medal" },
 	goals_5000 = { rank = 13, shape = "medal" },
