@@ -53,6 +53,7 @@ Net.Requests = {
 	"RequestAchievementClaim", -- () récupérer les primes des succès débloqués (AchievementService)
 	"RequestCampus", -- (action: string, ...) mode Création : parcelles et bâtiments (CampusService)
 	"RequestCity", -- (action: string, arg) centre-ville : voitures, banque, hôtel, déplacements (CityService)
+	"RequestRace", -- (action: string, arg) courses en ville : "create" (circuitId), "join", "leave", "start" (RaceService)
 	"RequestMarket", -- (action: string, ...) marché entre joueurs : "browse", "list" (footballerId, prix), "cancel" (id), "buy" (id) (MarketService)
 }
 
@@ -67,6 +68,7 @@ Net.Events = {
 	"Notify", -- (message: string, kind: string)
 	"LeaderboardUpdated", -- (state) classement mondial (LeaderboardService)
 	"MarketUpdated", -- ({ offers, at }) offres du marché des transferts entre joueurs (MarketService)
+	"RaceUpdated", -- (state) course de voitures du serveur : salle d'attente, compte à rebours, positions, résultats (RaceService)
 	"SupporterVisit", -- (slotIndex: number, kind: "shop"|"museum", coins: number) achat d'un supporter, à animer (NpcController)
 }
 

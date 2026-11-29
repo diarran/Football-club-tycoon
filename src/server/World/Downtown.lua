@@ -25,6 +25,7 @@ local PartUtil = require(World:WaitForChild("PartUtil"))
 local Props = require(World:WaitForChild("Props"))
 local CityBuildings = require(World:WaitForChild("CityBuildings"))
 local CityDistricts = require(World:WaitForChild("CityDistricts"))
+local RaceTrack = require(World:WaitForChild("RaceTrack"))
 
 local Downtown = {}
 
@@ -268,6 +269,8 @@ function Downtown.build(parent: Instance): Model
 	end
 
 	CityBuildings.build(model, origin)
+	-- Portique « Départ des courses » et ligne à damier (courses entre joueurs).
+	RaceTrack.build(model, origin)
 	-- Décor fixe : pas de contacts ni d'ombres inutiles (performances téléphone).
 	PartUtil.optimize(model)
 

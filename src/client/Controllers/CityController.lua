@@ -17,6 +17,7 @@ local City = require(Shared.City)
 local Divisions = require(Shared.Divisions)
 local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
+local Race = require(Shared.Race)
 
 local player = Players.LocalPlayer
 
@@ -421,7 +422,36 @@ local function renderFuel(city)
 	add(card(lines), 10)
 end
 
+-- Départ des courses : choix du circuit, records et gains du jour.
+local function renderRace(_city)
+	local stats = profile and type(profile.race) == "table" and profile.race or {}
+	add(label(T("city.race.intro"), { TextColor3 = COLORS.muted, TextSize = 15 }), 1)
+	add(label(T("city.race.rules", {
+		max = Race.DAILY_REWARDS,
+		left = stats.rewardsLeft or Race.DAILY_REWARDS,
+		wins = stats.wins or 0,
+	}), { TextSize = 15 }), 2)
+	local best = type(stats.best) == "table" and stats.best or {}
+	for i, circuit in Race.CIRCUITS do
+		local record = best[circuit.id]
+		local action = button(T("city.race.create"), function()
+			Net.Get("RequestRace"):FireServer("create", circuit.id)
+			CityController.Close()
+		end, { Name = "Race_" .. circuit.id, Size = UDim2.new(0, 200, 0, 44) })
+		add(card({
+			label(T("race.circuit." .. circuit.id), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold, LayoutOrder = 1 }),
+			label(T("race.desc." .. circuit.id, {
+				km = string.format("%.1f", circuit.length * 0.3 / 1000),
+				points = #circuit.checkpoints,
+			}), { TextColor3 = COLORS.muted, TextSize = 15, LayoutOrder = 2 }),
+			label(if record then T("city.race.best", { time = Race.FormatTime(record) }) else T("city.race.noBest"), { TextSize = 15, LayoutOrder = 3 }),
+			row({ action }),
+		}), 10 + i)
+	end
+end
+
 local RENDERERS = {
+	race = renderRace,
 	dealer = renderDealer,
 	bank = renderBank,
 	hotel = renderHotel,
