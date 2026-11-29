@@ -59,13 +59,94 @@ function ModelLoader.IsReady(key: string): boolean
 	return cache[key] ~= nil
 end
 
+-- Habillage des modèles Blender : le nom de chaque MeshPart finit par son matériau
+-- (« Siege_Verre », « Stade_Nord_Accent »…). On applique le matériau Roblox et les
+-- couleurs du club (Accent / Siege = couleur principale, Siege2 = couleur secondaire).
+type Finish = { material: Enum.Material, color: Color3?, transparency: number?, reflectance: number?, shadow: boolean? }
+local FINISH: { [string]: Finish } = {
+	Noir = { material = Enum.Material.Metal, color = Color3.fromRGB(22, 22, 25) },
+	Pierre = { material = Enum.Material.Slate, color = Color3.fromRGB(42, 41, 40) },
+	Or = { material = Enum.Material.Metal, color = Color3.fromRGB(212, 168, 76) },
+	Accent = { material = Enum.Material.Metal },
+	Verre = { material = Enum.Material.Glass, color = Color3.fromRGB(70, 88, 100), transparency = 0.35, reflectance = 0.2, shadow = false },
+	Beton = { material = Enum.Material.Concrete, color = Color3.fromRGB(150, 148, 143) },
+	Metal = { material = Enum.Material.DiamondPlate, color = Color3.fromRGB(165, 167, 172) },
+	Toit = { material = Enum.Material.Metal, color = Color3.fromRGB(70, 73, 78) },
+	Interieur = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(205, 196, 182) },
+	Lumiere = { material = Enum.Material.Neon, color = Color3.fromRGB(255, 226, 180), shadow = false },
+	Siege = { material = Enum.Material.SmoothPlastic },
+	Siege2 = { material = Enum.Material.SmoothPlastic },
+	Gazon = { material = Enum.Material.Grass, color = Color3.fromRGB(60, 120, 50) },
+}
+
+export type Palette = { primary: Color3, secondary: Color3 }
+
+local function suffix(name: string): string
+	return string.match(name, "([^_]+)$") or name
+end
+
+function ModelLoader.Dress(model: Model, palette: Palette?, solid: { [string]: boolean }?)
+	for _, part in model:GetDescendants() do
+		if not part:IsA("BasePart") then
+			continue
+		end
+		local key = suffix(part.Name)
+		local finish = FINISH[key]
+		if finish then
+			for _, child in part:GetChildren() do
+				if child:IsA("SurfaceAppearance") then
+					child:Destroy() -- sinon la couleur choisie ici serait ignorée
+				end
+			end
+			part.Material = finish.material
+			local color = finish.color
+			if palette then
+				if key == "Accent" or key == "Siege" then
+					color = palette.primary
+				elseif key == "Siege2" then
+					color = palette.secondary
+				end
+			end
+			if color then
+				part.Color = color
+			end
+			part.Transparency = finish.transparency or 0
+			part.Reflectance = finish.reflectance or 0
+			if finish.shadow == false then
+				part.CastShadow = false
+			end
+		end
+		if solid then
+			local isSolid = solid[key] == true
+			part.CanCollide = isSolid
+			part.CanQuery = isSolid
+		end
+		part.CanTouch = false
+	end
+end
+
 -- Pose une copie du modèle `key` dans `parent`, mise à l'échelle pour tenir dans
 -- `size` (studs) et posée au sol en `cframe`. nil si le modèle n'est pas prêt.
-function ModelLoader.Place(key: string, parent: Instance, cframe: CFrame, size: Vector3): Model?
+-- Sans `size`, on prend la taille exacte de Models.FIT (décalage et rotation compris).
+function ModelLoader.Place(key: string, parent: Instance, cframe: CFrame, size: Vector3?, palette: Palette?): Model?
 	local source = cache[key]
 	if not source then
 		return nil
 	end
+	local fit = Models.FIT[key]
+	if not size then
+		if not fit then
+			return nil
+		end
+		size = fit.size
+		if fit.rotY and fit.rotY ~= 0 then
+			cframe = cframe * CFrame.Angles(0, math.rad(fit.rotY), 0)
+		end
+		if fit.offset then
+			cframe = cframe * CFrame.new(fit.offset)
+		end
+	end
+	assert(size)
 	local copy = source:Clone()
 	local _, extents = copy:GetBoundingBox()
 	local scale = math.min(size.X / extents.X, size.Y / extents.Y, size.Z / extents.Z)
@@ -76,6 +157,7 @@ function ModelLoader.Place(key: string, parent: Instance, cframe: CFrame, size: 
 	-- Bas du modèle posé sur `cframe`, centré.
 	copy:PivotTo(cframe * CFrame.new(0, newExtents.Y / 2, 0) * (box:Inverse() * copy:GetPivot()))
 	copy.Name = key
+	ModelLoader.Dress(copy, palette, fit and fit.solid)
 	copy.Parent = parent
 	return copy
 end

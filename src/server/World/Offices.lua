@@ -7,6 +7,8 @@
 	Niveau 3 : immeuble moderne sur 2 étages, façade vitrée, enseigne au nom du club.
 	Niveau 4 : immeuble de 3 étages, bandeau aux couleurs secondaires, salle de réunion.
 	Niveau 5 : siège du club sur 4 étages, écusson géant sur le toit, antenne.
+	           Si le modèle Blender « ClubHeadquarters » est publié (Shared/Models.lua),
+	           le bâtiment en blocs est remplacé par ce modèle détaillé.
 
 	Un ProximityPrompt « Gérer le club » (nommé ManageClubPrompt) est placé à la porte.
 	Pour l'instant il ne déclenche RIEN : la logique sera branchée plus tard par
@@ -19,6 +21,7 @@ local WorldConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local Locale = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Locale"))
 local Brand = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Brand"))
 local PartUtil = require(script.Parent:WaitForChild("PartUtil"))
+local ModelLoader = require(script.Parent:WaitForChild("ModelLoader"))
 
 type BuildContext = PartUtil.BuildContext
 
@@ -39,6 +42,22 @@ function Offices.build(parent: Instance, origin: CFrame, level: number, ctx: Bui
 	local size = SIZES[level] or SIZES[1]
 	PartUtil.anchor(model, origin, Vector2.new(size.X, size.Z), size.Y)
 
+	-- Niveau 5 : modèle Blender détaillé s'il est disponible (sinon version en blocs).
+	local mesh = if level >= 5
+		then ModelLoader.Place("ClubHeadquarters", model, origin, nil, { primary = ctx.primary, secondary = ctx.secondary })
+		else nil
+	local doorPos: Vector3
+	if mesh then
+		doorPos = Vector3.new(0, 0.6, -7.2) -- porte du hall, en retrait sous l'auvent
+	else
+		doorPos = Offices.buildParts(model, origin, level, size, ctx)
+	end
+	Offices.decorate(model, origin, level, size, ctx, doorPos, mesh ~= nil)
+	return model
+end
+
+-- Bâtiment en blocs (Parts) : coque, bureau, auvent, aileron, salle de réunion.
+function Offices.buildParts(model: Model, origin: CFrame, level: number, size: Vector3, ctx: BuildContext): Vector3
 	local style: PartUtil.ShellStyle
 	if level <= 1 then
 		style = { wallColor = C.Brick, wallMaterial = Enum.Material.Brick, roofColor = C.ConcreteDark, windows = true }
@@ -108,9 +127,14 @@ function Offices.build(parent: Instance, origin: CFrame, level: number, ctx: Bui
 			Enum.Material.Wood
 		)
 	end
+	return doorPos
+end
+
+-- Écusson, enseigne au nom du club et point d'interaction (communs aux deux versions).
+function Offices.decorate(model: Model, origin: CFrame, level: number, size: Vector3, ctx: BuildContext, doorPos: Vector3, isMesh: boolean)
 	-- Niveau 5 : écusson géant (disque + bord) sur le toit et antenne.
 	if level >= 5 then
-		local roofTop = 0.4 + size.Y + 0.6
+		local roofTop = if isMesh then 30.05 else 0.4 + size.Y + 0.6
 		PartUtil.block(model, origin, "CrestStand", Vector3.new(1, 3, 1), Vector3.new(0, roofTop, 0), C.MetalDark, Enum.Material.Metal)
 		PartUtil.box(
 			model,
@@ -152,12 +176,13 @@ function Offices.build(parent: Instance, origin: CFrame, level: number, ctx: Bui
 	end
 
 		local signText = if level >= 3 then string.upper(ctx.clubName) else "world.offices"
+	-- Sur le modèle Blender, l'enseigne se loge entre les deux filets dorés de la couronne.
 	local sign = PartUtil.frontSign(
 		model,
 		origin,
 		signText,
-		Vector2.new(math.min(size.X * 0.6, 16), 1.8),
-		Vector3.new(0, 0.4 + size.Y - 1.8, -size.Z / 2 - 0.4),
+		Vector2.new(math.min(size.X * 0.6, 16), if isMesh then 1.3 else 1.8),
+		if isMesh then Vector3.new(3.6, 28.92, -9.65) else Vector3.new(0, 0.4 + size.Y - 1.8, -size.Z / 2 - 0.4),
 		C.SignText,
 		C.SignBack
 	)
@@ -192,8 +217,6 @@ function Offices.build(parent: Instance, origin: CFrame, level: number, ctx: Bui
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = promptPart
-
-	return model
 end
 
 return Offices
