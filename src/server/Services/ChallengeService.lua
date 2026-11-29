@@ -14,6 +14,12 @@
 	championnat. Seul le club défié peut accepter son défi.
 	Anti-spam : un défi envoyé à la fois, délai entre deux envois, nombre de
 	défis reçus limité, adversaire bloqué un moment après un refus.
+
+	Match amical (mise 0, avec n'importe quel club du serveur, voir
+	shared/Friends.lua) : chaque club choisit son style (à l'envoi pour
+	l'organisateur, à l'acceptation pour l'invité), petit bonus limité par
+	jour, même paire bloquée quelques minutes après un amical, bilan face à
+	face enregistré et score annoncé aux autres joueurs du serveur.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +28,8 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
+local Friends = require(Shared.Friends)
+local Tactics = require(Shared.Tactics)
 
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -35,6 +43,7 @@ local C = Config.Challenge
 local challenges = {} -- [id] = { id, from, to, stake, expiresAt }
 local lastSentAt = {} -- [Player] = os.clock()
 local pairBlockedUntil = {} -- ["fromId:toId"] = os.clock()
+local friendlyPairUntil = {} -- ["petitId:grandId"] = os.clock() : amical déjà joué
 local nextId = 0
 
 local function isAllowedStake(stake): boolean
@@ -46,13 +55,24 @@ local function isAllowedStake(stake): boolean
 	return false
 end
 
--- Match amical : défi sans mise entre deux amis Roblox.
+-- Match amical : défi sans mise, entre amis Roblox ou non.
 local function isFriendly(challenge): boolean
-	return challenge.stake == 0 and FriendService.AreFriends(challenge.from, challenge.to)
+	return challenge.stake == 0
 end
 
 local function pairKey(from: Player, to: Player): string
 	return from.UserId .. ":" .. to.UserId
+end
+
+-- Même clé quel que soit l'organisateur (A → B ou B → A).
+local function friendlyKey(a: Player, b: Player): string
+	local x, y = math.min(a.UserId, b.UserId), math.max(a.UserId, b.UserId)
+	return x .. ":" .. y
+end
+
+-- Style choisi par le client, ou nil (on garde alors le dernier style du club).
+local function chosenTactic(tactic): string?
+	return if Tactics.IsValid(tactic) then tactic else nil
 end
 
 -- Envoie à un joueur la liste de ses défis (reçus et envoyé).
@@ -68,6 +88,7 @@ local function sendState(player: Player)
 			stake = challenge.stake,
 			expiresIn = math.max(0, math.ceil(challenge.expiresAt - now)),
 			friendly = isFriendly(challenge),
+			friend = FriendService.AreFriends(challenge.from, challenge.to),
 		}
 		if challenge.to == player then
 			local data = PlayerDataService.GetData(challenge.from)
@@ -105,7 +126,7 @@ local function remove(challenge, reason: string?)
 	end
 end
 
-function ChallengeService.TrySend(player: Player, targetId, stake)
+function ChallengeService.TrySend(player: Player, targetId, stake, tactic)
 	local data = PlayerDataService.GetData(player)
 	if not data then
 		return false, Locale.TP(player, "error.profileNotLoaded")
@@ -134,6 +155,10 @@ function ChallengeService.TrySend(player: Player, targetId, stake)
 	if (pairBlockedUntil[pairKey(player, target)] or 0) > now then
 		return false, Locale.TP(player, "challenge.error.recentlyRefused")
 	end
+	local friendlyLeft = (friendlyPairUntil[friendlyKey(player, target)] or 0) - now
+	if stake == 0 and friendlyLeft > 0 then
+		return false, Locale.TP(player, "friendly.error.pairCooldown", { minutes = math.ceil(friendlyLeft / 60) })
+	end
 	local incoming = 0
 	for _, challenge in challenges do
 		if challenge.to == target then
@@ -148,7 +173,14 @@ function ChallengeService.TrySend(player: Player, targetId, stake)
 	end
 
 	nextId += 1
-	local challenge = { id = nextId, from = player, to = target, stake = stake, expiresAt = now + C.EXPIRE_SECONDS }
+	local challenge = {
+		id = nextId,
+		from = player,
+		to = target,
+		stake = stake,
+		tactic = chosenTactic(tactic),
+		expiresAt = now + C.EXPIRE_SECONDS,
+	}
 	challenges[challenge.id] = challenge
 	lastSentAt[player] = now
 	task.delay(C.EXPIRE_SECONDS, function()
@@ -172,7 +204,7 @@ function ChallengeService.TrySend(player: Player, targetId, stake)
 end
 
 -- Le club défié accepte (accept = true) ou refuse.
-function ChallengeService.TryRespond(player: Player, challengeId, accept)
+function ChallengeService.TryRespond(player: Player, challengeId, accept, tactic)
 	local challenge = type(challengeId) == "number" and challenges[challengeId] or nil
 	if not challenge or challenge.to ~= player then
 		return false, Locale.TP(player, "challenge.error.notFound")
@@ -190,8 +222,17 @@ function ChallengeService.TryRespond(player: Player, challengeId, accept)
 		remove(challenge)
 		return false, Locale.TP(player, "error.opponentUnavailable")
 	end
+	-- Chaque club joue avec ses titulaires et le style qu'il a choisi.
+	home.tactic = challenge.tactic or home.tactic
+	away.tactic = chosenTactic(tactic) or away.tactic
 	local stake = challenge.stake
 	local friendly = isFriendly(challenge)
+	-- Deux invitations croisées : un seul amical pour la même paire.
+	local friendlyLeft = (friendlyPairUntil[friendlyKey(challenger, player)] or 0) - os.clock()
+	if friendly and friendlyLeft > 0 then
+		remove(challenge)
+		return false, Locale.TP(player, "friendly.error.pairCooldown", { minutes = math.ceil(friendlyLeft / 60) })
+	end
 	-- Vérification puis double débit sans pause : impossible de payer deux fois.
 	if not EconomyService.CanAfford(challenger, stake) then
 		remove(challenge, "challenge.error.challengerCannotAfford")
@@ -219,15 +260,22 @@ function ChallengeService.TryRespond(player: Player, challengeId, accept)
 		EconomyService.Add(challenger, stake, "challenge:draw")
 		EconomyService.Add(player, stake, "challenge:draw")
 	end
-	-- Match amical : petit bonus pour chacun (limité par jour).
-	local friendlyBonus = {}
+	-- Match amical : petit bonus pour chacun, un peu plus pour le gagnant
+	-- (limité par jour), bilan face à face, même paire bloquée un moment.
+	local friendlyBonus, records = {}, {}
 	if friendly then
-		friendlyBonus[challenger] = FriendService.GrantFriendlyBonus(challenger)
-		friendlyBonus[player] = FriendService.GrantFriendlyBonus(player)
+		friendlyBonus[challenger] = FriendService.GrantFriendlyBonus(challenger, winner == challenger)
+		friendlyBonus[player] = FriendService.GrantFriendlyBonus(player, winner == player)
+		local function outcomeOf(viewer)
+			return if winner == nil then "Draw" elseif winner == viewer then "Win" else "Loss"
+		end
+		records[challenger] = FriendService.RecordFriendly(challenger, player.UserId, outcomeOf(challenger))
+		records[player] = FriendService.RecordFriendly(player, challenger.UserId, outcomeOf(player))
+		friendlyPairUntil[friendlyKey(challenger, player)] = os.clock() + Friends.FRIENDLY_PAIR_COOLDOWN_SECONDS
 	end
 
 	-- Chaque club reçoit le résultat de son point de vue.
-	local function resultFor(viewer: Player, mine, theirs, myGoals, theirGoals, flip: boolean)
+	local function resultFor(viewer: Player, mine, theirs, myGoals, theirGoals, flip: boolean, other: Player)
 		local events = {}
 		for _, event in score.events do
 			local side = event.side
@@ -248,11 +296,37 @@ function ChallengeService.TryRespond(player: Player, challengeId, accept)
 			stake = stake,
 			coinsChange = if outcome == "Win" then stake elseif outcome == "Loss" then -stake else 0,
 			friendly = friendly,
+			friend = FriendService.AreFriends(viewer, other),
 			friendlyBonus = friendlyBonus[viewer] or 0,
+			record = records[viewer],
+			myTactic = Tactics.Sanitize(mine.tactic),
+			theirTactic = Tactics.Sanitize(theirs.tactic),
 		}
 	end
-	Net.FireClient("MatchResult", challenger, resultFor(challenger, home, away, score.homeGoals, score.awayGoals, false))
-	Net.FireClient("MatchResult", player, resultFor(player, away, home, score.awayGoals, score.homeGoals, true))
+	Net.FireClient(
+		"MatchResult",
+		challenger,
+		resultFor(challenger, home, away, score.homeGoals, score.awayGoals, false, player)
+	)
+	Net.FireClient("MatchResult", player, resultFor(player, away, home, score.awayGoals, score.homeGoals, true, challenger))
+	-- Score de l'amical annoncé aux autres clubs du serveur.
+	if friendly then
+		for _, other in PlayerDataService.GetLoadedPlayers() do
+			if other ~= challenger and other ~= player and other.Parent then
+				Net.FireClient(
+					"Notify",
+					other,
+					Locale.TP(other, "friendly.announce", {
+						home = home.name,
+						away = away.name,
+						homeGoals = score.homeGoals,
+						awayGoals = score.awayGoals,
+					}),
+					"info"
+				)
+			end
+		end
+	end
 	PlayerDataService.MarkChanged(challenger)
 	PlayerDataService.MarkChanged(player)
 	sendState(challenger)
@@ -271,10 +345,12 @@ function ChallengeService.OnPlayerLeaving(player: Player)
 		end
 	end
 	lastSentAt[player] = nil
-	for key in pairBlockedUntil do
-		local a, b = key:match("^(%d+):(%d+)$")
-		if tonumber(a) == player.UserId or tonumber(b) == player.UserId then
-			pairBlockedUntil[key] = nil
+	for _, map in { pairBlockedUntil, friendlyPairUntil } do
+		for key in map do
+			local a, b = key:match("^(%d+):(%d+)$")
+			if tonumber(a) == player.UserId or tonumber(b) == player.UserId then
+				map[key] = nil
+			end
 		end
 	end
 end
@@ -294,11 +370,11 @@ function ChallengeService.Init()
 			Net.FireClient("Notify", player, message, if ok then "success" else "error")
 		end
 	end
-	Net.Handle("RequestChallenge", function(player, targetId, stake)
-		reply(player, ChallengeService.TrySend(player, targetId, stake))
+	Net.Handle("RequestChallenge", function(player, targetId, stake, tactic)
+		reply(player, ChallengeService.TrySend(player, targetId, stake, tactic))
 	end)
-	Net.Handle("RequestChallengeResponse", function(player, challengeId, accept)
-		reply(player, ChallengeService.TryRespond(player, challengeId, accept))
+	Net.Handle("RequestChallengeResponse", function(player, challengeId, accept, tactic)
+		reply(player, ChallengeService.TryRespond(player, challengeId, accept, tactic))
 	end)
 end
 

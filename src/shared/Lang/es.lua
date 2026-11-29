@@ -438,6 +438,12 @@ return {
 	["friends.friendlySent"] = "Partido amistoso propuesto a {club}. A la espera de su respuesta…",
 	["friends.friendlyResult"] = "¡Partido amistoso finalizado!",
 	["friends.friendlyBonus"] = "Bonificación por partido amistoso: +{coins}",
+	["friendly.error.pairCooldown"] = "Acabáis de jugar un partido amistoso juntos. Volved a jugar en {minutes} min.",
+	["friendly.yourTactic"] = "Tu estilo para este partido: {tactic}. Puedes cambiarlo en la lista de estilos, más abajo en esta pestaña, antes de aceptar.",
+	["friendly.help"] = "Partido amistoso con cualquier club del servidor: sin apuesta, +{coins} FC Coins para cada uno y +{win} para el ganador. Bonificaciones restantes hoy: {count} / {max}.",
+	["friendly.styles"] = "Tu estilo: {mine} · Su estilo: {theirs}",
+	["friendly.record"] = "Resultados frente a {club}: {wins} V · {draws} E · {losses} D",
+	["friendly.announce"] = "Partido amistoso: {home} {homeGoals} - {awayGoals} {away}",
 	["friends.welcome"] = "¡Bienvenido! Te has unido al juego gracias a un amigo: +{coins} FC Coins",
 	["friends.inviteReward"] = "¡Un amigo se ha unido al juego gracias a tu invitación! +{coins} FC Coins",
 	-- Classement mondial (LeaderboardService)

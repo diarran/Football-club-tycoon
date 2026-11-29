@@ -438,6 +438,12 @@ return {
 	["friends.friendlySent"] = "Friendly match proposed to {club}. Awaiting their response…",
 	["friends.friendlyResult"] = "Friendly match over!",
 	["friends.friendlyBonus"] = "Friendly Match Bonus: +{coins}",
+	["friendly.error.pairCooldown"] = "You just played a friendly match together. Play again in {minutes} min.",
+	["friendly.yourTactic"] = "Your style for this match: {tactic}. You can change it in the list of styles, further down on this tab, before accepting.",
+	["friendly.help"] = "Friendly match against any club on the server: no stakes, +{coins} FC Coins for each player, and +{win} for the winner. Remaining bonuses today: {count} / {max}.",
+	["friendly.styles"] = "Your style: {mine} · Their style: {theirs}",
+	["friendly.record"] = "Record against {club}: {wins} W · {draws} D · {losses} L",
+	["friendly.announce"] = "Friendly match: {home} {homeGoals} - {awayGoals} {away}",
 	["friends.welcome"] = "Welcome! You joined the game through a friend: +{coins} FC Coins",
 	["friends.inviteReward"] = "A friend joined the game thanks to your invitation! +{coins} FC Coins",
 	-- Classement mondial (LeaderboardService)
