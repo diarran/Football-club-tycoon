@@ -270,6 +270,89 @@ function City.HotelPrice(division: any): number
 end
 
 --------------------------------------------------------------------------------
+-- Quartiers autour du centre-ville
+--------------------------------------------------------------------------------
+
+-- Collines des villas au nord (z négatif) : plateau surélevé, rampe dans le
+-- prolongement du boulevard nord-sud, un terrain de villa par club (emplacement 1 à 6).
+City.HILL = {
+	z1 = -300, -- pied de la rampe (bord nord du centre-ville)
+	plateau = -420, -- début du plateau
+	z2 = -650, -- fond du plateau
+	height = 18, -- hauteur du plateau
+	road = 40, -- largeur de la route qui monte (comme le boulevard)
+}
+City.VILLA_LOTS = {}
+for i, x in { -80, -180, -280, 80, 180, 280 } do
+	City.VILLA_LOTS[i] = { x = x, z = -530, size = 84 }
+end
+-- Agence immobilière (en haut de la montée, côté est de la route).
+City.PLACES.Realty = { x = 58, z = -445, size = Vector2.new(30, 22) }
+
+-- Bord de mer au sud (z positif) : route côtière, zone tuning à l'ouest, plage et marina.
+City.COAST = {
+	road = 330, -- axe de la route côtière
+	roadWidth = 24,
+	lot = 345, -- début des terrains au sud de la route
+	sea = 455, -- début de la mer
+	z2 = 700, -- fin de la mer
+	tuningEnd = -50, -- la zone tuning va de l'ouest jusqu'à x = -50
+}
+City.PLACES.Tuning = { x = -230, z = 395, size = Vector2.new(60, 40) }
+City.PLACES.Station = { x = -110, z = 395, size = Vector2.new(44, 30) }
+City.PLACES.MarinaOffice = { x = 60, z = 400, size = Vector2.new(28, 20) }
+-- Pontons et anneaux : un yacht par club (emplacement 1 à 6).
+City.PIERS = { 150, 260 } -- x des deux pontons
+City.MOORINGS = {}
+for i = 1, 6 do
+	local pier = City.PIERS[(i - 1) // 3 + 1]
+	local side = if i % 2 == 0 then 1 else -1
+	City.MOORINGS[i] = { x = pier + side * 13, z = City.COAST.sea + 30 + ((i - 1) % 3) * 45, side = side }
+end
+
+-- Villa du président : 3 niveaux (plus grande, piscine, garage double).
+City.VILLA_LEVELS = {
+	{ price = 60000, division = "D5" },
+	{ price = 250000, division = "D3" },
+	{ price = 900000, division = "D1" },
+}
+-- Yacht du club, amarré à la marina.
+City.YACHT_PRICE = 350000
+City.YACHT_DIVISION = "D3"
+
+-- Garage tuning : jantes et turbo de toutes ses voitures.
+City.RIMS = {
+	{ id = "chrome", price = 0, color = Color3.fromRGB(196, 198, 204) },
+	{ id = "black", price = 3000, color = Color3.fromRGB(26, 26, 28) },
+	{ id = "gold", price = 15000, color = Color3.fromRGB(212, 175, 55) },
+	{ id = "club", price = 8000 }, -- couleur secondaire du club
+}
+City.DEFAULT_RIMS = "chrome"
+City.TURBO = { { price = 10000 }, { price = 40000 }, { price = 120000 } }
+City.TURBO_BONUS = 0.08 -- +8 % de vitesse maximale par niveau
+-- Station-service : plein de super = +10 % de vitesse pendant 10 minutes.
+City.FUEL_PRICE = 300
+City.FUEL_BONUS = 0.1
+City.FUEL_SECONDS = 600
+
+local rimsById = {}
+for _, rims in City.RIMS do
+	rimsById[rims.id] = rims
+end
+function City.GetRims(id: any)
+	return if type(id) == "string" then rimsById[id] else nil
+end
+
+-- Vitesse maximale d'une voiture avec turbo et plein de super.
+function City.CarSpeed(car, turbo: number, fueled: boolean): number
+	local mult = 1 + City.TURBO_BONUS * math.clamp(turbo or 0, 0, #City.TURBO)
+	if fueled then
+		mult += City.FUEL_BONUS
+	end
+	return math.floor(car.speed * mult + 0.5)
+end
+
+--------------------------------------------------------------------------------
 -- Données du joueur (data.city)
 --------------------------------------------------------------------------------
 
@@ -280,6 +363,12 @@ function City.Default()
 		paint = City.DEFAULT_PAINT,
 		bank = { loan = 0, invest = 0, investAt = 0 },
 		hotelAt = 0,
+		rims = City.DEFAULT_RIMS,
+		rimsOwned = { [City.DEFAULT_RIMS] = true }, -- jantes achetées (on peut revenir dessus gratuitement)
+		turbo = 0,
+		fuelUntil = 0,
+		villa = 0, -- niveau de la villa (0 = pas de villa)
+		yacht = false,
 	}
 end
 
@@ -315,6 +404,20 @@ function City.Sanitize(city)
 	clean.bank.invest = nonNegative(bank.invest)
 	clean.bank.investAt = nonNegative(bank.investAt)
 	clean.hotelAt = nonNegative(city.hotelAt)
+	if type(city.rimsOwned) == "table" then
+		for id, owned in city.rimsOwned do
+			if owned == true and City.GetRims(id) then
+				clean.rimsOwned[id] = true
+			end
+		end
+	end
+	if City.GetRims(city.rims) and clean.rimsOwned[city.rims] then
+		clean.rims = city.rims
+	end
+	clean.turbo = math.min(nonNegative(city.turbo), #City.TURBO)
+	clean.fuelUntil = nonNegative(city.fuelUntil)
+	clean.villa = math.min(nonNegative(city.villa), #City.VILLA_LEVELS)
+	clean.yacht = city.yacht == true
 	return clean
 end
 

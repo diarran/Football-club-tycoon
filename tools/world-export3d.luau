@@ -6,6 +6,15 @@
 ]]
 local Workspace = mock.env.game:GetService("Workspace")
 mock.run(MODULES.WorldPreview)
+-- Aperçu des quartiers : quelques villas (niveaux 1 à 3) et yachts de clubs.
+if MODULES.CityProperties then
+	local Props = mock.run(MODULES.CityProperties)
+	local gold, black = Color3.fromRGB(212, 175, 55), Color3.fromRGB(20, 20, 24)
+	for slot = 1, 3 do
+		Props.BuildVilla(Workspace, slot, slot, if slot == 2 then Color3.fromRGB(200, 40, 50) else black, gold, "FC Aperçu")
+		Props.BuildYacht(Workspace, slot, if slot == 2 then Color3.fromRGB(30, 80, 180) else black, gold, "FC Aperçu")
+	end
+end
 
 local function r(n: number): string
 	return string.format("%.3f", n)

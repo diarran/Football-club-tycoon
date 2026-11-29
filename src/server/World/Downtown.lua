@@ -24,6 +24,7 @@ local World = script.Parent
 local PartUtil = require(World:WaitForChild("PartUtil"))
 local Props = require(World:WaitForChild("Props"))
 local CityBuildings = require(World:WaitForChild("CityBuildings"))
+local CityDistricts = require(World:WaitForChild("CityDistricts"))
 
 local Downtown = {}
 
@@ -184,6 +185,7 @@ end
 function Downtown.build(parent: Instance): Model
 	local existing = parent:FindFirstChild(CityConfig.NAME)
 	if existing and existing:IsA("Model") then
+		CityDistricts.build(parent)
 		return existing
 	end
 	local model = PartUtil.model(nil, CityConfig.NAME, { Facility = "City" })
@@ -270,6 +272,8 @@ function Downtown.build(parent: Instance): Model
 	PartUtil.optimize(model)
 
 	model.Parent = parent
+	-- Quartiers voisins (collines des villas, bord de mer) : modèles séparés.
+	CityDistricts.build(parent)
 	return model
 end
 

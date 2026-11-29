@@ -12,7 +12,13 @@
 	  "loan" / "repay"       emprunter le maximum de sa division / rembourser ce qu'on peut
 	  "invest" / "withdraw"  placer un quart du plafond / tout retirer (intérêts après 4 h)
 	  "hotel"                mise au vert : toute l'équipe retrouve son énergie
-	  "goto", "city"|"club"  aller en ville / revenir à son club
+	  "goto", "city"|"club"|"villa"  aller en ville / revenir à son club / à sa villa
+	Quartiers :
+	  "villa"                acheter la villa du président, puis l'agrandir (3 niveaux)
+	  "yacht"                acheter le yacht du club (marina)
+	  "rims", rimsId         jantes de toutes ses voitures (achetées une fois)
+	  "turbo"                turbo niveau suivant (+8 % de vitesse max par niveau)
+	  "fuel"                 plein de super : +10 % de vitesse pendant 10 minutes
 	Le serveur vérifie tout et débite une seule fois.
 
 	Voiture : un Model par joueur dans Workspace.PlayerCars, physique simple et
@@ -38,6 +44,9 @@ local ClubIdentity = require(Shared.ClubIdentity)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local EconomyService = require(script.Parent.EconomyService)
 local ClubService = require(script.Parent.ClubService)
+
+-- Constructeur des villas et yachts (dossier World), chargé dans Init comme WorldBuilder.
+local CityProperties = nil
 
 local CityService = {}
 
@@ -83,6 +92,19 @@ local function paintColor(player: Player, data): Color3
 		return paint.color
 	end
 	return clubColor(player, data)
+end
+
+-- Couleur des jantes : « club » = couleur secondaire du club.
+local function rimsColor(player: Player, data): Color3
+	local rims = City.GetRims(data.city.rims) or City.GetRims(City.DEFAULT_RIMS)
+	if rims and rims.color then
+		return rims.color
+	end
+	return ClubIdentity.Resolve(data, ClubService.GetSlot(player) or 1).secondary
+end
+
+local function fueled(city): boolean
+	return city.fuelUntil > os.time()
 end
 
 --------------------------------------------------------------------------------
@@ -258,7 +280,14 @@ function CityService.TrySpawnCar(player: Player): (boolean, string)
 	local cf = CFrame.lookAt(pos, pos + flat)
 
 	local model = CarModels.Build(def.shape, paintColor(player, data), cf, "Car_" .. player.UserId)
+	local rims = rimsColor(player, data)
+	for _, part in model:GetChildren() do
+		if part.Name == "Rim" and part:IsA("BasePart") then
+			part.Color = rims
+		end
+	end
 	local seat, chassis, velocity, align = makeDrivable(player, model, def)
+	model:SetAttribute("MaxSpeed", City.CarSpeed(def, city.turbo, fueled(city)))
 	model.Parent = carsFolder()
 	setOwner(chassis, nil)
 	local entry = { model = model, seat = seat, chassis = chassis, velocity = velocity, align = align, idleSince = os.clock() }
@@ -274,18 +303,26 @@ function CityService.TrySpawnCar(player: Player): (boolean, string)
 	return true, T(player, "city.carSpawned", { car = carLabel(player, def.id) })
 end
 
--- Repeint la voiture déjà sortie (sans la reconstruire).
+-- Repeint la voiture déjà sortie (sans la reconstruire) et met à jour sa vitesse max.
 local function repaint(player: Player, data)
 	local model = CityService.GetCar(player)
 	if not model then
 		return
 	end
 	local color = paintColor(player, data)
-	for _, name in { "Body", "Roof" } do
-		local part = model:FindFirstChild(name)
-		if part then
-			part.Color = color
+	local rims = rimsColor(player, data)
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") then
+			if part.Name == "Body" or part.Name == "Roof" then
+				part.Color = color
+			elseif part.Name == "Rim" then
+				part.Color = rims
+			end
 		end
+	end
+	local def = City.GetCar(model:GetAttribute("CarId"))
+	if def then
+		model:SetAttribute("MaxSpeed", City.CarSpeed(def, data.city.turbo, fueled(data.city)))
 	end
 end
 
@@ -493,8 +530,152 @@ function CityService.TryGoto(player: Player, target): (boolean, string)
 	elseif target == "club" then
 		ClubService.TeleportToPlot(player)
 		return true, T(player, "city.backHome")
+	elseif target == "villa" then
+		local data = PlayerDataService.GetData(player)
+		local slot = ClubService.GetSlot(player)
+		local lot = slot and City.VILLA_LOTS[slot]
+		if not data or not lot or City.Sanitize(data.city).villa < 1 then
+			return false, T(player, "city.error.noVilla")
+		end
+		-- Devant la maison, dans l'allée.
+		local pos = City.ToWorld(Vector3.new(lot.x + lot.size / 2 - 10, City.HILL.height + 3, lot.z + lot.size / 2 - 4))
+		-- Chargement progressif : le décor autour de la villa arrive avant le joueur.
+		pcall(function()
+			player:RequestStreamAroundAsync(pos, 5)
+		end)
+		character:PivotTo(CFrame.lookAt(pos, pos - Vector3.new(0, 0, 1)))
+		return true, T(player, "city.villa.welcome")
 	end
 	return false, T(player, "city.error.unknownAction")
+end
+
+--------------------------------------------------------------------------------
+-- Quartiers : villa, yacht, garage tuning, station-service
+--------------------------------------------------------------------------------
+
+local function removeProperty(name: string)
+	local existing = Workspace:FindFirstChild(name)
+	if existing then
+		existing:Destroy()
+	end
+end
+
+-- (Re)construit la villa et le yacht du club du joueur à son emplacement.
+function CityService.RefreshProperties(player: Player)
+	local slot = ClubService.GetSlot(player)
+	local data = PlayerDataService.GetData(player)
+	if not slot or not data or not CityProperties then
+		return
+	end
+	local city = City.Sanitize(data.city)
+	local identity = ClubIdentity.Resolve(data, slot)
+	local name = data.club and data.club.name
+	removeProperty(CityProperties.VillaName(slot))
+	removeProperty(CityProperties.YachtName(slot))
+	if city.villa > 0 then
+		CityProperties.BuildVilla(Workspace, slot, city.villa, identity.primary, identity.secondary, name)
+	end
+	if city.yacht then
+		CityProperties.BuildYacht(Workspace, slot, identity.primary, identity.secondary, name)
+	end
+end
+
+function CityService.OnPlayerReady(player: Player)
+	CityService.RefreshProperties(player)
+end
+
+function CityService.TryVilla(player: Player): (boolean, string)
+	local data, city = cityOf(player)
+	if not data then
+		return false, T(player, "error.profileNotLoaded")
+	end
+	local nextLevel = city.villa + 1
+	local def = City.VILLA_LEVELS[nextLevel]
+	if not def then
+		return false, T(player, "city.error.villaMax")
+	end
+	if not Campus.DivisionAllows(data.club.division, def.division) then
+		return false, T(player, "city.error.division", { division = def.division })
+	end
+	if not EconomyService.TrySpend(player, def.price, "city:villa:" .. nextLevel) then
+		return notEnough(player)
+	end
+	city.villa = nextLevel
+	CityService.RefreshProperties(player)
+	return true, T(player, if nextLevel == 1 then "city.villaBought" else "city.villaUpgraded", { level = nextLevel })
+end
+
+function CityService.TryYacht(player: Player): (boolean, string)
+	local data, city = cityOf(player)
+	if not data then
+		return false, T(player, "error.profileNotLoaded")
+	end
+	if city.yacht then
+		return false, T(player, "city.error.alreadyOwned")
+	end
+	if not Campus.DivisionAllows(data.club.division, City.YACHT_DIVISION) then
+		return false, T(player, "city.error.division", { division = City.YACHT_DIVISION })
+	end
+	if not EconomyService.TrySpend(player, City.YACHT_PRICE, "city:yacht") then
+		return notEnough(player)
+	end
+	city.yacht = true
+	CityService.RefreshProperties(player)
+	return true, T(player, "city.yachtBought")
+end
+
+function CityService.TryRims(player: Player, id): (boolean, string)
+	local data, city = cityOf(player)
+	if not data then
+		return false, T(player, "error.profileNotLoaded")
+	end
+	local rims = City.GetRims(id)
+	if not rims then
+		return false, T(player, "city.error.unknownRims")
+	end
+	if not city.rimsOwned[rims.id] then
+		if not EconomyService.TrySpend(player, rims.price, "city:rims:" .. rims.id) then
+			return notEnough(player)
+		end
+		city.rimsOwned[rims.id] = true
+	end
+	city.rims = rims.id
+	repaint(player, data)
+	return true, T(player, "city.rimsDone", { rims = T(player, "city.rims." .. rims.id) })
+end
+
+function CityService.TryTurbo(player: Player): (boolean, string)
+	local data, city = cityOf(player)
+	if not data then
+		return false, T(player, "error.profileNotLoaded")
+	end
+	local nextLevel = city.turbo + 1
+	local def = City.TURBO[nextLevel]
+	if not def then
+		return false, T(player, "city.error.turboMax")
+	end
+	if not EconomyService.TrySpend(player, def.price, "city:turbo:" .. nextLevel) then
+		return notEnough(player)
+	end
+	city.turbo = nextLevel
+	repaint(player, data)
+	return true, T(player, "city.turboDone", { level = nextLevel, percent = math.floor(City.TURBO_BONUS * 100 * nextLevel + 0.5) })
+end
+
+function CityService.TryFuel(player: Player): (boolean, string)
+	local data, city = cityOf(player)
+	if not data then
+		return false, T(player, "error.profileNotLoaded")
+	end
+	if fueled(city) then
+		return false, T(player, "city.error.fuelFull", { minutes = math.ceil((city.fuelUntil - os.time()) / 60) })
+	end
+	if not EconomyService.TrySpend(player, City.FUEL_PRICE, "city:fuel") then
+		return notEnough(player)
+	end
+	city.fuelUntil = os.time() + City.FUEL_SECONDS
+	repaint(player, data)
+	return true, T(player, "city.fuelDone", { minutes = City.FUEL_SECONDS // 60 })
 end
 
 --------------------------------------------------------------------------------
@@ -519,6 +700,11 @@ local ACTIONS = {
 	withdraw = CityService.TryWithdraw,
 	hotel = CityService.TryHotel,
 	["goto"] = CityService.TryGoto,
+	villa = CityService.TryVilla,
+	yacht = CityService.TryYacht,
+	rims = CityService.TryRims,
+	turbo = CityService.TryTurbo,
+	fuel = CityService.TryFuel,
 }
 
 function CityService.Handle(player: Player, action, ...): (boolean, string)
@@ -550,12 +736,23 @@ function CityService.Snapshot(player: Player, data)
 		hotelPrice = City.HotelPrice(division),
 		hotelReadyIn = hotelWait,
 		carOut = cars[player] ~= nil,
+		rims = city.rims,
+		rimsOwned = table.clone(city.rimsOwned),
+		turbo = city.turbo,
+		fuelLeft = math.max(0, city.fuelUntil - now),
+		villa = city.villa,
+		yacht = city.yacht,
 	}
 end
 
 function CityService.OnPlayerLeaving(player: Player)
 	CityService.DespawnCar(player)
 	lastSpawn[player] = nil
+	local slot = ClubService.GetSlot(player)
+	if slot and CityProperties then
+		removeProperty(CityProperties.VillaName(slot))
+		removeProperty(CityProperties.YachtName(slot))
+	end
 end
 
 -- Voitures abandonnées (trop longtemps sans conducteur) ou tombées : rangées.
@@ -570,11 +767,29 @@ function CityService.Cleanup()
 			if player.Parent == Players then
 				PlayerDataService.MarkChanged(player)
 			end
+		else
+			-- Plein de super terminé : la vitesse max redescend.
+			local data = PlayerDataService.GetData(player)
+			local def = City.GetCar(model:GetAttribute("CarId"))
+			if data and def then
+				local city = City.Sanitize(data.city)
+				model:SetAttribute("MaxSpeed", City.CarSpeed(def, city.turbo, fueled(city)))
+			end
 		end
 	end
 end
 
 function CityService.Init()
+	local world = script.Parent.Parent:FindFirstChild("World")
+	local module = world and world:FindFirstChild("CityProperties")
+	if module then
+		local ok, result = pcall(require, module)
+		if ok then
+			CityProperties = result
+		else
+			warn("[City] Impossible de charger CityProperties : " .. tostring(result))
+		end
+	end
 	PlayerDataService.AddSnapshotField("city", CityService.Snapshot)
 	Net.Handle("RequestCity", function(player, action, a)
 		local ok, message = CityService.Handle(player, action, a)
