@@ -8,35 +8,51 @@ Roblox n'accepte que les modèles envoyés par **ton compte**. Claude ne peut pa
 faire à ta place. Tu importes le fichier, tu le publies, tu me donnes le numéro : c'est tout.
 Si un numéro est faux ou vide, le jeu garde simplement la version en blocs.
 
-Premier modèle disponible : **le bus du club** (dépôt des véhicules du mode Création).
+Modèles disponibles :
+
+| Fichier | Ce que c'est | Où il apparaît | Nom à me donner |
+|---|---|---|---|
+| `bus_du_club.fbx` | Bus du club | Dépôt des véhicules (mode Création) | « bus » |
+| `siege_du_club.fbx` | Siège du club, 4 étages vitrés | Bureaux au niveau 5 | « siège » |
+| `stade_du_club.fbx` | Les 4 tribunes du stade | Tribunes au niveau 5 | « stade » |
+
+Les images d'aperçu sont dans les fichiers du projet, dossier **apercus/blender**.
+Le stade est un gros modèle : l'import prend une ou deux minutes, c'est normal.
 
 ---
 
 ## Étape 1. Récupérer le fichier
 
-Dans les fichiers du projet Claude, dossier **modeles-3d** : `bus_du_club.fbx`
-(l'image `bus_du_club.png` montre à quoi il ressemble).
-Télécharge-le sur ton ordinateur. Il est aussi sur GitHub, dossier `assets/models`.
+Dans les fichiers du projet Claude, dossier **modeles-3d** : par exemple `siege_du_club.fbx`.
+Télécharge-le sur ton ordinateur. Les fichiers sont aussi sur GitHub, dossier `assets/models`.
 
 ## Étape 2. L'importer dans Roblox Studio
 
 1. Ouvre ton jeu dans Roblox Studio.
 2. En haut, onglet **Accueil** (Home), clique sur **Importer 3D** (Import 3D).
-3. Choisis `bus_du_club.fbx`. Une fenêtre d'aperçu s'ouvre : clique sur **Importer**.
-4. Le bus apparaît dans la scène.
+3. Choisis le fichier (par exemple `siege_du_club.fbx`). Une fenêtre d'aperçu s'ouvre.
+4. Laisse tous les réglages comme ils sont et clique sur **Importer**.
+5. Le modèle apparaît dans la scène. Les couleurs peuvent sembler ternes : c'est normal,
+   le jeu met lui-même le verre, l'or, le béton et les couleurs de ton club.
 
 ## Étape 3. Le publier sur Roblox
 
-1. Dans la fenêtre **Explorateur** (à droite), clic droit sur le bus (`bus_du_club`).
+1. Dans la fenêtre **Explorateur** (à droite), clic droit sur le modèle (`siege_du_club`).
 2. Choisis **Enregistrer sur Roblox…** (Save to Roblox).
-3. Donne-lui un nom (« Bus du club »), puis **Envoyer** (Submit).
-4. Clic droit à nouveau sur le bus, puis **Copier l'ID de la ressource** (Copy Asset ID).
-5. Tu peux ensuite supprimer le bus de la scène : le jeu le placera lui-même.
+3. Donne-lui un nom (« Siège du club »), puis **Envoyer** (Submit).
+4. Clic droit à nouveau sur le modèle, puis **Copier l'ID de la ressource** (Copy Asset ID).
+5. Tu peux ensuite supprimer le modèle de la scène : le jeu le placera lui-même.
+
+Recommence les étapes 2 et 3 pour chaque fichier.
 
 ## Étape 4. Me donner le numéro
 
-Colle simplement le numéro dans le chat Claude (par exemple « bus : 1234567890 »).
-Je le mets dans le jeu (fichier `src/shared/Models.lua`) et je vérifie.
+Colle simplement les numéros dans le chat Claude, par exemple :
+« bus : 1234567890, siège : 2345678901, stade : 3456789012 ».
+Je les mets dans le jeu (fichier `src/shared/Models.lua`) et je vérifie.
+
+Si après ça un bâtiment apparaît tourné dans le mauvais sens ou décalé, dis-le moi
+simplement (« le siège est à l'envers ») : je corrige d'une ligne.
 
 ---
 
@@ -48,6 +64,15 @@ Je le mets dans le jeu (fichier `src/shared/Models.lua`) et je vérifie.
   l'échelle de la place prévue, puis reconstruit les terrains. Tant que rien n'est
   chargé, `ModelLoader.Place` renvoie `nil` et le code garde sa version en Parts.
 - Le jeu doit appartenir au même compte (ou groupe) que le modèle publié.
-- Fabriquer un modèle : `tools/blender/bus_du_club.py`, lancé avec Blender ou le
-  module Python `bpy` (`python3 tools/blender/bus_du_club.py -- assets/models`).
-  Un objet par matériau pour que l'Importateur 3D crée des MeshParts simples.
+- Fabriquer un modèle : `tools/blender/*.py`, lancés avec Blender ou le module Python
+  `bpy` (`pip install bpy`), par exemple
+  `python3 tools/blender/stade_du_club.py -- assets/models --render apercus`.
+  `fc_kit.py` regroupe les outils communs (1 unité = 1 stud, avant vers -Y).
+- Un objet par matériau (et par tribune pour le stade) : chaque MeshPart reste sous
+  20 000 triangles. Le nom finit par le matériau (`_Verre`, `_Accent`, `_Beton`…) :
+  `ModelLoader.Dress` applique le matériau Roblox, les couleurs du club, et coupe les
+  collisions de tout ce qui n'est pas listé dans `Models.FIT[...].solid`.
+- `Models.FIT` donne la taille exacte de chaque modèle (sortie « boîte » des scripts),
+  le décalage et une rotation de secours (`rotY`) si l'import arrive tourné.
+- Siège : 4 260 triangles, 8 MeshParts. Stade : environ 43 000 triangles, 40 MeshParts
+  (4 tribunes), angles libres pour les pylônes et écrans du terrain.
