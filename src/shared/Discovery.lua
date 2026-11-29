@@ -91,6 +91,18 @@ Discovery.LIST = {
 		end,
 	},
 	{
+		id = "league",
+		icon = "🏆",
+		reward = 200,
+		unlock = { played = 10 },
+		go = { tab = "Ranking" },
+		done = function(data)
+			local league = data.league
+			return type(league) == "table"
+				and ((type(league.code) == "string" and league.code ~= "") or tableCount(league.paid) > 0)
+		end,
+	},
+	{
 		id = "market",
 		icon = "🔁",
 		reward = 300,

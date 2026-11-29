@@ -2133,6 +2133,149 @@ local function friendsCard(profile)
 		content
 end
 
+-- Ligue privée entre amis : créer, rejoindre avec un code, classement de la saison.
+local function privateLeagueCard(profile)
+	local league = profile.league
+	if not league then
+		return
+	end
+	local function request(action: string, arg)
+		Net.Get("RequestLeague"):FireServer(action, arg)
+	end
+	local muted = { TextColor3 = COLORS.muted, TextSize = 16 }
+	local children = { label("🏆 " .. T("league.title"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold }) }
+	local function add(child)
+		table.insert(children, child)
+	end
+	if league.locked then
+		add(label(T("league.lockedUnlimited"), muted))
+	elseif league.code == "" then
+		add(label(T("league.help", { max = league.maxMembers, rounds = league.rounds }), muted))
+		add(button(T("league.create"), function()
+			request("create")
+		end, { Name = "LeagueCreateButton", Size = UDim2.new(1, 0, 0, 44) }))
+		local codeBox = create("TextBox", {
+			Name = "LeagueCodeBox",
+			BackgroundColor3 = COLORS.panel,
+			ClearTextOnFocus = false,
+			Font = Enum.Font.GothamBold,
+			PlaceholderText = T("league.codePlaceholder"),
+			Text = state.leagueDraft or "", -- gardé si l'onglet se redessine pendant la saisie
+			TextColor3 = COLORS.text,
+			TextSize = 18,
+			Size = UDim2.new(1, -130, 0, 44),
+		}, { corner(8) })
+		codeBox:GetPropertyChangedSignal("Text"):Connect(function()
+			state.leagueDraft = codeBox.Text
+		end)
+		local join = button(T("league.join"), function()
+			state.leagueDraft = nil
+			request("join", codeBox.Text)
+		end, { Name = "LeagueJoinButton", Size = UDim2.new(0, 120, 0, 44), Position = UDim2.new(1, -120, 0, 0) })
+		add(create("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44) }, { codeBox, join }))
+	elseif league.loading then
+		add(label(T("league.loading"), muted))
+	else
+		add(label(T("league.nameOf", { club = league.name }), { Font = Enum.Font.GothamBold }))
+		add(label(T("league.shareCode"), muted))
+		-- Code sélectionnable pour le copier et l'envoyer aux amis.
+		add(create("TextBox", {
+			Name = "LeagueCode",
+			BackgroundColor3 = COLORS.background,
+			ClearTextOnFocus = false,
+			TextEditable = false,
+			Font = Enum.Font.GothamBold,
+			Text = league.code,
+			TextColor3 = COLORS.gold,
+			TextSize = 22,
+			Size = UDim2.new(1, 0, 0, 40),
+		}, { corner(8) }))
+		local names = {}
+		for _, m in league.members or {} do
+			table.insert(names, (if m.owner then "⭐ " else "") .. m.name)
+		end
+		add(label(T("league.members", { count = #names, max = league.maxMembers }) .. "  " .. table.concat(names, ", "), {
+			TextSize = 16,
+		}))
+		if league.status == "waiting" then
+			add(label(T("league.waiting", { min = league.minHumans }), muted))
+		elseif league.status == "running" then
+			add(label(T("league.running", {
+				season = league.season,
+				played = league.played,
+				rounds = league.rounds,
+				time = formatDuration(league.nextIn or 0),
+			}), { TextSize = 16 }))
+			if not league.inSeason then
+				add(label(T("league.nextSeason"), muted))
+			end
+		elseif league.status == "done" then
+			add(label(
+				if league.myPlace
+					then T("league.doneMine", { season = league.season, place = league.myPlace })
+					else T("league.done", { season = league.season }),
+				{ TextSize = 16, TextColor3 = COLORS.gold }
+			))
+		end
+		for _, row in league.standings or {} do
+			add(label(T("league.row", {
+				position = row.position,
+				name = row.name,
+				pts = row.pts,
+				w = row.w,
+				d = row.d,
+				l = row.l,
+			}), {
+				TextSize = 15,
+				Font = if row.me then Enum.Font.GothamBold else Enum.Font.Gotham,
+				TextColor3 = if row.me then COLORS.gold elseif row.human then COLORS.text else COLORS.muted,
+			}))
+		end
+		if league.lastResults then
+			add(label(T("league.lastRound", { round = league.lastRound }), { Font = Enum.Font.GothamBold, TextSize = 16 }))
+			for _, line in league.lastResults do
+				add(label(("%s %d - %d %s"):format(line.home, line.hg, line.ag, line.away), {
+					TextSize = 15,
+					TextColor3 = if line.mine then COLORS.gold else COLORS.muted,
+				}))
+			end
+		end
+		add(label(T("league.rewards", {
+			win = formatCoins(league.rewards.win),
+			draw = formatCoins(league.rewards.draw),
+			first = formatCoins(league.rewards.place1),
+			left = formatCoins(league.weekLeft),
+		}), muted))
+		if league.canStart then
+			add(button(T("league.start"), function()
+				request("start")
+			end, { Name = "LeagueStartButton", Size = UDim2.new(1, 0, 0, 44) }))
+		end
+		if league.isOwner then
+			for _, m in league.members or {} do
+				if not m.me then
+					add(buttonRow({
+						{
+							text = T("league.kick", { name = m.name }),
+							color = COLORS.disabled,
+							onClick = function()
+								request("kick", m.u)
+							end,
+						},
+					}))
+				end
+			end
+		end
+		add(button(T("league.leave"), function()
+			request("leave")
+		end, { Name = "LeagueLeaveButton", BackgroundColor3 = COLORS.error, Size = UDim2.new(1, 0, 0, 44) }))
+	end
+	if (league.leaguesWon or 0) > 0 then
+		add(label(T("league.myTitles", { count = league.leaguesWon }), { TextColor3 = COLORS.gold, TextSize = 15 }))
+	end
+	card(children).Parent = content
+end
+
 -- Classement mondial : tous les serveurs (ou ce serveur seulement en mode test).
 local function globalLeaderboardCard(profile)
 	local lb = state.leaderboard
@@ -2203,6 +2346,7 @@ end
 function renderers.Ranking(profile)
 	globalLeaderboardCard(profile)
 	friendsCard(profile)
+	privateLeagueCard(profile)
 	divisionTable(profile)
 	label(T("ranking.serverTitle"), { Font = Enum.Font.GothamBold }).Parent = content
 	if #state.clubs == 0 then

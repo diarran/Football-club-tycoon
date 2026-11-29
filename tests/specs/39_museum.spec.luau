@@ -178,6 +178,11 @@ H.test("musée en jeu : trophées, plaques, tableau du palmarès mis à jour apr
 	-- Matchs de championnat : les buteurs arrivent sur le tableau, sans reconstruire le terrain.
 	local goals = 0
 	for _ = 1, 12 do
+		-- Effectif de D7 en D3 : renforcé et reposé pour être sûr de marquer.
+		for _, footballer in data.squad do
+			footballer.rating = 95
+			footballer.energy = 100
+		end
 		local result = play(p)
 		if result then
 			goals += result.homeGoals or 0

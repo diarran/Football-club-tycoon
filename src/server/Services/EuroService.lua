@@ -53,7 +53,8 @@ local poolCache = { edition = -1, at = -math.huge, list = {}, ok = false }
 
 -- Photo du club ------------------------------------------------------------
 
-function EuroService.BuildSnapshot(player: Player, data)
+-- anyDivision : photo aussi pour un club sous la D3 (ligues privées).
+function EuroService.BuildSnapshot(player: Player, data, anyDivision: boolean?)
 	local team = MatchService.ClubTeam(player)
 	if not team then
 		return nil
@@ -72,7 +73,7 @@ function EuroService.BuildSnapshot(player: Player, data)
 		s = squad,
 		t = team.tactic,
 		b = team.bonus,
-	})
+	}, anyDivision)
 end
 
 local function poolMap(edition: number)
@@ -244,6 +245,9 @@ local function snapshotTeam(snap)
 		bonus = snap.b or 0,
 	}
 end
+
+-- Équipe jouable tirée d'une photo (aussi utilisée par les ligues privées).
+EuroService.SnapshotTeam = snapshotTeam
 
 local function entryTeam(player: Player, entry)
 	if entry.kind == "me" then

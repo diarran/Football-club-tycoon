@@ -213,6 +213,15 @@ rouge**.
     puis clique **Accepter**. Les deux voient le score, **« Ton style : … · Son style : … »**,
     le **Bilan face à …** et un petit bonus (+50, +75 pour le gagnant). Relance tout de
     suite un amical entre les mêmes clubs : un message dit **« Rejouez dans … min »**.
+25 ter. **Ligue privée entre amis** : dans **Classement**, le joueur 1 clique
+    **Créer une ligue** dans la carte **🏆 Ligue privée entre amis** : un code de
+    6 caractères s'affiche (par exemple **K7MPQ2**). Le joueur 2 tape ce code dans la case
+    **Code d'une ligue** puis clique **Rejoindre** : les deux voient **Clubs : 2 / 8** et
+    leurs deux noms. Le joueur 1 clique **Lancer la saison** : un message dit
+    **« 1re journée dans 10 min »**. Attends 10 minutes : la carte montre un classement de
+    8 clubs (les 2 vôtres + 6 clubs fictifs), les résultats de la **Journée 1** et un petit
+    gain en cas de victoire. Enfin le joueur 2 clique **Quitter la ligue** : la carte
+    revient aux boutons **Créer** / **Rejoindre**.
 26. **Visiteur et tournoi** : le joueur 2 va sur le terrain du joueur 1, qui lance un
     match : le joueur 2 voit le match se jouer, sans que sa caméra bouge. Environ
     **3 minutes** après le Start, inscris les deux joueurs au **tournoi** dans
