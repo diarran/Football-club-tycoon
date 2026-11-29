@@ -26,6 +26,8 @@ local player = Players.LocalPlayer
 
 local RaceController = {}
 
+RaceController.BANNER_LEFT = 368 -- juste après le cadre du club (UIController : HUD)
+
 local COLORS = {
 	panel = Color3.fromRGB(20, 21, 26),
 	card = Color3.fromRGB(36, 38, 46),
@@ -309,11 +311,13 @@ function RaceController.OnState(newState)
 end
 
 local function build(parent: Instance)
+	-- Bannière à droite du cadre du club (HUD : x 76 à 356) : rien ne se cache,
+	-- même sur un téléphone à l'horizontale ou un écran de 1280 px.
 	banner = create("Frame", {
 		Name = "RaceBanner",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 64),
-		Size = UDim2.new(0.9, 0, 0, 56),
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromOffset(RaceController.BANNER_LEFT, 12),
+		Size = UDim2.new(1, -(RaceController.BANNER_LEFT + 12), 0, 56),
 		BackgroundColor3 = COLORS.panel,
 		BackgroundTransparency = 0.1,
 		Visible = false,

@@ -44,6 +44,11 @@ Race.DAILY_REWARDS = 8
 -- Anti-triche : on refuse un passage atteint plus vite que la vitesse maximale
 -- de sa voiture ne le permet (avec une bonne marge pour les bosses et le réseau).
 Race.SPEED_TOLERANCE = 1.5
+-- Saut maximal toléré entre deux vérifications (secousses du réseau, bosses).
+Race.JUMP_MARGIN = 30
+-- Une course n'est payée que si au moins MIN_RACERS_REWARD pilotes ont vraiment
+-- couru : arrivés, ou au moins cette part des points de passage franchie.
+Race.ACTIVE_SHARE = 0.5
 
 local SCALE = { D7 = 1, D6 = 1.3, D5 = 1.6, D4 = 2.5, D3 = 3.5, D2 = 5, D1 = 6.5 }
 
@@ -171,6 +176,18 @@ function Race.MinSegmentTime(from: Vector3, point, speed: number): number
 	local flat = Vector3.new(center.X - from.X, 0, center.Z - from.Z).Magnitude
 	local distance = math.max(0, flat - point.r - 6)
 	return distance / (math.max(speed, 1) * Race.SPEED_TOLERANCE)
+end
+
+-- La voiture a-t-elle été déplacée plus loin que sa vitesse ne le permet entre
+-- deux vérifications (téléportation, voiture déplacée par un tricheur) ?
+function Race.Teleported(from: Vector3, to: Vector3, dt: number, speed: number): boolean
+	local flat = Vector3.new(to.X - from.X, 0, to.Z - from.Z).Magnitude
+	return flat > math.max(speed, 1) * Race.SPEED_TOLERANCE * math.max(dt, 0) + Race.JUMP_MARGIN
+end
+
+-- Points de passage à franchir pour compter comme « pilote actif ».
+function Race.ActiveCheckpoints(circuit): number
+	return math.max(1, math.ceil(#circuit.checkpoints * Race.ACTIVE_SHARE))
 end
 
 -- « 1:23.4 » : chrono lisible.

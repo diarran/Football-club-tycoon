@@ -49,14 +49,18 @@ local function drive(player, pos)
 	return entry, humanoid
 end
 
--- Fait passer la voiture par les points de passage, à une vitesse réaliste.
+-- Fait passer la voiture par les points de passage, à une vitesse réaliste :
+-- elle avance un peu à chaque vérification du serveur (pas de saut).
 local function runCircuit(entry, circuit, fromIndex, toIndex, speed)
 	local prev = entry.chassis.CFrame.Position
 	for i = fromIndex or 1, toIndex or #circuit.checkpoints do
-		local target = Race.CheckpointWorld(circuit.checkpoints[i])
+		local target = Race.CheckpointWorld(circuit.checkpoints[i]) + Vector3.new(0, 2, 0)
 		local distance = (Vector3.new(target.X, 0, target.Z) - Vector3.new(prev.X, 0, prev.Z)).Magnitude
-		H.advance(distance / (speed or 40))
-		entry.chassis.CFrame = CFrame.new(target + Vector3.new(0, 2, 0))
+		local steps = math.max(1, math.ceil(distance / (speed or 40) / Race.TICK))
+		for k = 1, steps do
+			H.advance(Race.TICK)
+			entry.chassis.CFrame = CFrame.new(prev + (target - prev) * (k / steps))
+		end
 		H.advance(Race.TICK * 2)
 		prev = target
 	end
@@ -238,8 +242,12 @@ H.test("plafond du jour : au-delà de 8 courses payées, plus de FC Coins", func
 	H.advance(Race.COUNTDOWN + 0.5)
 	local circuit = Race.GetCircuit("boulevard")
 	entryA.chassis.CFrame = CFrame.new(Race.GridCFrame(1).Position)
-	runCircuit(entryA, circuit, 1, nil, 50)
-	-- Bruno abandonne : la course se termine.
+	-- Bruno a vraiment couru (au moins la moitié du circuit) puis abandonne.
+	entryB.chassis.CFrame = CFrame.new(Race.GridCFrame(2).Position)
+	runCircuit(entryA, circuit, 1, 4, 50)
+	runCircuit(entryB, circuit, 1, Race.ActiveCheckpoints(circuit), 60)
+	runCircuit(entryA, circuit, 5, nil, 50)
+	H.eq(lastState(a).phase, "racing", "Bruno roule encore")
 	H.ok(request(b, "RequestRace", "leave"), "Bruno abandonne")
 	H.eq(lastState(a).phase, "done", "terminée")
 	H.eq(dataA.coins, before, "pas de gain au-delà du plafond")
@@ -305,9 +313,9 @@ H.test("temps limite : la course s'arrête 45 s après l'arrivée du premier", f
 	H.ok(request(a, "RequestRace", "create", "boulevard"), "organisée")
 	H.ok(request(b, "RequestRace", "join"), "rejointe")
 	H.ok(request(a, "RequestRace", "start"), "départ")
-	H.advance(Race.COUNTDOWN + 0.5)
 	entryA.chassis.CFrame = CFrame.new(Race.GridCFrame(1).Position)
 	entryB.chassis.CFrame = CFrame.new(Race.GridCFrame(2).Position)
+	H.advance(Race.COUNTDOWN + 0.5)
 	runCircuit(entryA, Race.GetCircuit("boulevard"), 1, nil, 50)
 	H.eq(lastState(a).phase, "racing", "Bruno roule encore")
 	H.advance(Race.AFTER_WINNER + 1)

@@ -231,7 +231,10 @@ rouge**.
     l'arrivée, le tableau **Résultats de la course** montre le classement et les FC Coins
     gagnés (+500 pour le premier en Division 7). Seul, la course est un entraînement :
     chrono et record, mais pas de FC Coins. Descendre de la voiture pendant la course =
-    abandon au bout de 3 secondes.
+    abandon au bout de 3 secondes. Pendant la course, ta voiture **passe à travers** les
+    voitures des joueurs qui ne courent pas (une voiture garée sur la ligne ne bloque
+    personne), puis redevient normale à l'arrivée. Sur téléphone, la bannière de la
+    course est en haut à droite du cadre du club, sans le cacher.
 
 **Dans le jeu publié (sauvegarde active)**
 

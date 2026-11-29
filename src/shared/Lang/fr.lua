@@ -1118,6 +1118,8 @@ return {
 	["race.out.car"] = "Tu es sorti de ta voiture : course abandonnée.",
 	["race.out.cheat"] = "Passage trop rapide pour ta voiture : course annulée pour toi.",
 	["race.out.quit"] = "Tu as abandonné la course.",
+	["race.out.time"] = "Temps écoulé : course terminée sans toi à l'arrivée.",
+	["race.adminDone"] = "Place {position} en {time} (mode illimité : pas de gain).",
 	["race.banner.waiting"] = "{circuit} · {count}/{max} pilotes · départ dans {seconds} s",
 	["race.banner.invite"] = "{host} organise une course : {circuit} · {count}/{max} · départ dans {seconds} s",
 	["race.banner.racing"] = "Point {cp}/{total} · place {position}/{count} · {time}",
@@ -1130,7 +1132,7 @@ return {
 	["race.result.title"] = "Résultats de la course",
 	["race.result.line"] = "{position}. {name} · {time}",
 	["race.result.out"] = "— {name} · abandon",
-	["race.result.practice"] = "Course d'entraînement : il faut au moins {min} pilotes au départ pour gagner des FC Coins.",
+	["race.result.practice"] = "Course d'entraînement : il faut au moins {min} pilotes qui roulent vraiment (arrivés ou à mi-parcours) pour gagner des FC Coins.",
 	-- Style des voitures, villas et yachts (CityService.TryStyle)
 	["city.horn"] = "Klaxon",
 	["city.error.robuxOnly"] = "Cet objet exclusif s'achète seulement avec des Robux.",

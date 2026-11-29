@@ -1117,6 +1117,8 @@ return {
 	["race.out.car"] = "Você saiu do carro: corrida abandonada.",
 	["race.out.cheat"] = "Velocidade excessiva para o seu carro: corrida cancelada para você.",
 	["race.out.quit"] = "Você abandonou a corrida.",
+	["race.out.time"] = "Tempo esgotado: a corrida terminou antes de você cruzar a linha.",
+	["race.adminDone"] = "Posição {position} em {time} (modo ilimitado: sem prêmio).",
 	["race.banner.waiting"] = "{circuit} · {count}/{max} pilotos · largada em {seconds} s",
 	["race.banner.invite"] = "{host} está organizando uma corrida: {circuit} · {count}/{max} · largada em {seconds} s",
 	["race.banner.racing"] = "Ponto {cp}/{total} · posição {position}/{count} · {time}",
@@ -1129,7 +1131,7 @@ return {
 	["race.result.title"] = "Resultados da corrida",
 	["race.result.line"] = "{position}. {name} · {time}",
 	["race.result.out"] = "— {name} · desistência",
-	["race.result.practice"] = "Corrida de treino: são necessários pelo menos {min} pilotos na largada para ganhar FC Coins.",
+	["race.result.practice"] = "Corrida de treino: são necessários pelo menos {min} pilotos que corram de verdade (chegaram ou passaram da metade) para ganhar FC Coins.",
 	-- Style des voitures, villas et yachts (CityService.TryStyle)
 	["city.horn"] = "Buzina",
 	["city.error.robuxOnly"] = "Este item exclusivo só pode ser comprado com Robux.",

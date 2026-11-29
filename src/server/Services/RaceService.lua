@@ -160,8 +160,28 @@ end
 
 local function release(r)
 	if r.player.Parent then
-		pcall(CityService.RaceRelease, r.player)
+		pcall(CityService.RaceEnd, r.player)
 	end
+end
+
+-- Mode illimité (code admin) : il court pour le plaisir, sans gain ni effet sur
+-- les gains des autres (pas de course payée « admin + double compte »).
+local function unlimited(player: Player): boolean
+	local data = PlayerDataService.GetData(player)
+	return data ~= nil and type(data.admin) == "table" and data.admin.unlimited == true
+end
+
+-- Pilotes qui ont vraiment couru : arrivés, ou au moins la moitié des points de
+-- passage franchis. Un double compte resté immobile sur la grille ne compte pas.
+local function activeRacers(race): number
+	local need = Race.ActiveCheckpoints(race.circuit)
+	local n = 0
+	for _, r in race.racers do
+		if (r.finished or r.cp >= need) and not r.unlimited then
+			n += 1
+		end
+	end
+	return n
 end
 
 local function finish(race)
@@ -171,7 +191,7 @@ local function finish(race)
 	current = nil
 	race.phase = "done"
 	local list = rank(race)
-	local paid = race.started >= Race.MIN_RACERS_REWARD
+	local paid = race.started >= Race.MIN_RACERS_REWARD and activeRacers(race) >= Race.MIN_RACERS_REWARD
 	local now = os.time()
 	local day = math.floor(now / 86400)
 	for _, r in list do
@@ -193,14 +213,16 @@ local function finish(race)
 					stats.day = day
 					stats.rewarded = 0
 				end
-				if paid and stats.rewarded < Race.DAILY_REWARDS then
+				if paid and not r.unlimited and stats.rewarded < Race.DAILY_REWARDS then
 					local amount = Race.Reward(r.position, data.club and data.club.division)
 					if EconomyService.Add(player, amount, "race:" .. race.circuit.id .. ":" .. r.position) then
 						stats.rewarded += 1
 						r.reward = amount
 					end
 				end
-				if r.reward then
+				if r.unlimited then
+					notify(player, "race.adminDone", { position = r.position, time = Race.FormatTime(r.time) }, "info")
+				elseif r.reward then
 					notify(player, "race.rewarded", { position = r.position, coins = r.reward, time = Race.FormatTime(r.time) }, "success")
 				elseif not paid then
 					notify(player, if record then "race.practiceRecord" else "race.practiceDone", { time = Race.FormatTime(r.time) }, "success")
@@ -265,6 +287,7 @@ local function startCountdown(race)
 			r.grid = Race.GridCFrame(index)
 			r.lastPos = r.grid.Position
 			r.maxSpeed = entry.model:GetAttribute("MaxSpeed") or 50
+			r.unlimited = unlimited(r.player)
 			pcall(CityService.RaceHold, r.player, r.grid)
 		end
 	end
@@ -285,6 +308,9 @@ local function startRacing(race)
 	race.endsAt = race.startAt + Race.MAX_SECONDS
 	for _, r in race.racers do
 		r.lastAt = race.startAt
+		-- Le serveur tenait la voiture sur la grille : on part de là où elle est.
+		r.tickPos = if r.chassis and r.chassis.Parent then r.chassis.CFrame.Position else r.grid.Position
+		r.tickAt = race.startAt
 		pcall(CityService.RaceRelease, r.player)
 	end
 	broadcast(race)
@@ -334,7 +360,19 @@ function RaceService.Step(race)
 					r.outSince = nil
 					local point = checkpoints[r.cp + 1]
 					local pos = r.chassis.CFrame.Position
-					if point and Race.Reached(point, pos) then
+					-- Vitesse lue à chaque tour : un plein de super pris en route compte.
+					local live = r.model:GetAttribute("MaxSpeed")
+					if type(live) == "number" and live > r.maxSpeed then
+						r.maxSpeed = live
+					end
+					-- Anti-téléportation entre deux vérifications (et faux départ pendant
+					-- le compte à rebours) : distance au sol impossible pour la voiture.
+					local jumped = Race.Teleported(r.tickPos or pos, pos, now - (r.tickAt or now), r.maxSpeed)
+					r.tickPos, r.tickAt = pos, now
+					if jumped then
+						drop(race, r, "cheat")
+						changed = true
+					elseif point and Race.Reached(point, pos) then
 						local elapsed = now - r.lastAt
 						if elapsed + 0.5 < Race.MinSegmentTime(r.lastPos, point, r.maxSpeed) then
 							drop(race, r, "cheat")
@@ -357,10 +395,7 @@ function RaceService.Step(race)
 	end
 	if now >= race.endsAt then
 		for _, r in race.racers do
-			if not r.finished and not r.out then
-				r.out = "time"
-				release(r)
-			end
+			drop(race, r, "time")
 		end
 		finish(race)
 		return
