@@ -15,6 +15,18 @@ local Models = {}
 Models.ASSET_IDS = {
 	-- Bus du club (assets/models/bus_du_club.fbx) : dépôt des véhicules du mode Création.
 	ClubBus = "",
+	-- Les 6 voitures de la ville (assets/models/voitures.fbx) : voitures des joueurs,
+	-- concessionnaire, circulation. Peinture, jantes et néons restent réglables.
+	CityCars = "",
+	-- Bâtiments du centre-ville (assets/models/centre_ville.fbx) : concessionnaire,
+	-- hôtel, banque, cafés, tours de bureaux, ballon géant du rond-point.
+	CityBuildings = "",
+}
+
+-- Lots : un seul fichier contient plusieurs modèles (pièces nommées « Pièce@Clé »).
+Models.BUNDLES = {
+	CityCars = true,
+	CityBuildings = true,
 }
 
 -- Numéro du modèle (nil si vide ou illisible).

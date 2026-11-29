@@ -7,16 +7,63 @@
 	arrière-plan au démarrage (Preload) et la construction du monde ne l'attend
 	jamais. ModelLoader.Place renvoie nil tant que le modèle n'est pas prêt ou
 	si le numéro est vide : l'appelant construit alors sa version en Parts.
+
+	Les « lots » (Models.BUNDLES : toutes les voitures, tout le centre-ville)
+	contiennent plusieurs modèles dont les pièces s'appellent « Pièce@Clé » :
+	ils sont rangés dans ReplicatedStorage.BlenderModels.<Clé> (voir MeshKit),
+	visibles aussi par les clients.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Models = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Models"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Models = require(Shared:WaitForChild("Models"))
+local MeshKit = require(Shared:WaitForChild("MeshKit"))
 
 local ModelLoader = {}
 
 local cache: { [string]: Model } = {}
 
-local function load(key: string, onReady: (() -> ())?)
+local function folder(): Folder
+	local f = ReplicatedStorage:FindFirstChild(MeshKit.FOLDER)
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = MeshKit.FOLDER
+		f.Parent = ReplicatedStorage
+	end
+	return f :: Folder
+end
+
+-- Range les pièces « Pièce@Clé » d'un lot dans BlenderModels.<Clé>. Renvoie le nombre de modèles.
+function ModelLoader.Unpack(root: Instance): number
+	local count = 0
+	for key, parts in MeshKit.Group(root) do
+		local model = Instance.new("Model")
+		model.Name = key
+		for _, p in parts do
+			local piece = MeshKit.SplitName(p.Name)
+			p.Name = piece or p.Name
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Parent = model
+		end
+		if model:FindFirstChild("MarkO") then
+			local old = folder():FindFirstChild(key)
+			if old then
+				old:Destroy()
+			end
+			model.Parent = folder()
+			count += 1
+		else
+			warn(("[ModelLoader] %s : repères MarkO/MarkF/MarkR absents, modèle ignoré"):format(key))
+			model:Destroy()
+		end
+	end
+	return count
+end
+
+local function load(key: string, onReady: ((string) -> ())?)
 	local id = Models.Id(key)
 	if not id then
 		return
@@ -26,6 +73,19 @@ local function load(key: string, onReady: (() -> ())?)
 	end)
 	if not ok or typeof(result) ~= "Instance" then
 		warn(("[ModelLoader] Modèle %s (%d) introuvable : version en blocs gardée (%s)"):format(key, id, tostring(result)))
+		return
+	end
+	for _, d in result:GetDescendants() do
+		if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("ModuleScript") then
+			d:Destroy() -- sécurité : jamais de code venu d'un modèle
+		end
+	end
+	if Models.BUNDLES[key] then
+		local count = ModelLoader.Unpack(result)
+		result:Destroy()
+		if count > 0 and onReady then
+			onReady(key)
+		end
 		return
 	end
 	local model = result:FindFirstChildWhichIsA("Model") or result
@@ -40,14 +100,14 @@ local function load(key: string, onReady: (() -> ())?)
 		model.Parent = nil
 		cache[key] = model
 		if onReady then
-			onReady()
+			onReady(key)
 		end
 	end
 end
 
 -- Lance le chargement de tous les modèles renseignés, sans attendre.
--- `onReady` est appelé après chaque modèle chargé (pour reconstruire les terrains).
-function ModelLoader.Preload(onReady: (() -> ())?)
+-- `onReady(clé)` est appelé après chaque modèle chargé (pour reconstruire les terrains).
+function ModelLoader.Preload(onReady: ((string) -> ())?)
 	for key in Models.ASSET_IDS do
 		if Models.Id(key) then
 			task.spawn(load, key, onReady)

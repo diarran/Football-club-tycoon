@@ -115,6 +115,9 @@ end
 -- Ballon géant du rond-point : sphère blanche, taches noires, socle noir et or.
 local function giantBall(parent: Instance, origin: CFrame)
 	local m = PartUtil.model(parent, "GiantBall")
+	-- Modèle Blender (MeshSwap) : socle et ballon ; l'îlot et les projecteurs restent.
+	m:SetAttribute("MeshKey", "CityBall")
+	m:SetAttribute("MeshFrame", origin)
 	local island = CityConfig.ISLAND
 	PartUtil.cylinder(m, origin, "Island", island * 2, 0.9, v(0, 0, 0), Color3.fromRGB(78, 126, 60), Enum.Material.Grass)
 	PartUtil.cylinder(m, origin, "IslandCurb", island * 2 + 1.6, 0.6, v(0, 0, 0), C.Curb, Enum.Material.Concrete)
