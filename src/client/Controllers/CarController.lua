@@ -65,6 +65,14 @@ function CarController.Step(seat, dt: number): number
 		state.speed = 0
 		state.yaw = yawOf(chassis.CFrame)
 	end
+	-- Course : voiture bloquée sur la grille pendant le compte à rebours.
+	if model:GetAttribute("RaceFrozen") then
+		state.speed = 0
+		state.yaw = yawOf(chassis.CFrame)
+		velocity.PlaneVelocity = Vector2.new(0, 0)
+		align.CFrame = CFrame.Angles(0, state.yaw, 0)
+		return 0
+	end
 	local maxSpeed = model:GetAttribute("MaxSpeed") or 50
 	local accel = model:GetAttribute("Accel") or 24
 	local turn = math.rad(model:GetAttribute("Turn") or 90)

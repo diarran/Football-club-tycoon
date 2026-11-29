@@ -135,6 +135,11 @@ function CityService.GetCar(player: Player)
 	return entry and entry.model or nil
 end
 
+-- Voiture sortie du joueur : { model, seat, chassis, velocity, align } (RaceService).
+function CityService.GetCarEntry(player: Player)
+	return cars[player]
+end
+
 local function weld(chassis: BasePart, part: BasePart)
 	local w = Instance.new("WeldConstraint")
 	w.Part0 = chassis
@@ -234,6 +239,47 @@ local function makeDrivable(player: Player, model: Model, def)
 	model:SetAttribute("Turn", def.turn)
 	return seat, chassis, velocity, align
 end
+
+-- Courses (RaceService) : voiture posée sur la grille et bloquée pendant le
+-- compte à rebours. Le serveur reprend la main sur la physique le temps du
+-- placement (pas de faux départ possible), puis la rend au pilote au départ.
+function CityService.RaceHold(player: Player, cf: CFrame)
+	local entry = cars[player]
+	if not entry then
+		return
+	end
+	entry.model:SetAttribute("RaceFrozen", true)
+	setOwner(entry.chassis, nil)
+	entry.velocity.PlaneVelocity = Vector2.new(0, 0)
+	local look = cf.LookVector
+	entry.align.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(look.X, 0, look.Z).Unit)
+	-- `cf` = centre de la voiture au sol ; le pivot du modèle est le châssis.
+	local dims = CarModels.Dimensions(entry.model:GetAttribute("Shape") or "sedan")
+	entry.model:PivotTo(cf * CFrame.new(0, CarModels.WHEEL / 2 + 0.1 + dims.body / 2, 0))
+	pcall(function()
+		player:RequestStreamAroundAsync(cf.Position, 5)
+	end)
+end
+
+function CityService.RaceRelease(player: Player)
+	local entry = cars[player]
+	if not entry then
+		return
+	end
+	entry.model:SetAttribute("RaceFrozen", nil)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
+	if humanoid and entry.seat.Occupant == humanoid then
+		setOwner(entry.chassis, player)
+	end
+end
+
+-- Pendant une course, pas d'autre voiture ni de téléportation (branché par RaceService).
+local busyCheck = nil
+function CityService.SetBusyCheck(fn)
+	busyCheck = fn
+end
+local BUSY_ACTIONS = { spawnCar = true, despawnCar = true, ["goto"] = true, selectCar = true }
 
 local function onOccupantChanged(player: Player, entry)
 	local seat, chassis = entry.seat, entry.chassis
@@ -792,6 +838,9 @@ function CityService.Handle(player: Player, action, ...): (boolean, string)
 	local fn = type(action) == "string" and ACTIONS[action]
 	if not fn then
 		return false, T(player, "city.error.unknownAction")
+	end
+	if BUSY_ACTIONS[action] and busyCheck and busyCheck(player) then
+		return false, T(player, "race.error.busy")
 	end
 	return fn(player, ...)
 end

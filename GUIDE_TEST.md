@@ -198,6 +198,19 @@ rouge**.
     et le joueur 1 reçoit **« Vendu ! … »** avec 90 % du prix. Revends un autre joueur
     puis clique **Retirer de la vente** : il revient dans l'équipe.
 
+28 ter. **Courses de voitures en ville** : les deux joueurs vont en ville (bouton **Ville**),
+    sortent leur voiture (**Ma voiture**) et montent dedans. Pendant la conduite, un bouton
+    **Courses** apparaît à côté du compteur (ou va au portique **« Départ des courses »** à
+    l'entrée du boulevard). Le joueur 1 clique **Organiser la course** sous **Grand
+    Boulevard** : le joueur 2 voit en haut **« … organise une course »** et clique
+    **Rejoindre**. Le joueur 1 clique **Départ !** : les deux voitures sont posées sur la
+    ligne à damier, bloquées pendant **3, 2, 1, Partez !**. Suivez la colonne dorée (le
+    prochain point de passage) ; en haut s'affichent le point, la place et le chrono. À
+    l'arrivée, le tableau **Résultats de la course** montre le classement et les FC Coins
+    gagnés (+500 pour le premier en Division 7). Seul, la course est un entraînement :
+    chrono et record, mais pas de FC Coins. Descendre de la voiture pendant la course =
+    abandon au bout de 3 secondes.
+
 **Dans le jeu publié (sauvegarde active)**
 
 29. **Retour au jeu** : joue un peu, quitte, attends **5 minutes** et reviens : ton

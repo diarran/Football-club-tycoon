@@ -44,6 +44,7 @@ local CampusService = require(Services.CampusService)
 local CityService = require(Services.CityService)
 local SupporterService = require(Services.SupporterService)
 local MarketService = require(Services.MarketService)
+local RaceService = require(Services.RaceService)
 
 -- Ordre d'initialisation : les données d'abord, puis ce qui en dépend.
 local ORDERED_SERVICES = {
@@ -73,6 +74,7 @@ local ORDERED_SERVICES = {
 	{ name = "CityService", module = CityService },
 	{ name = "SupporterService", module = SupporterService },
 	{ name = "MarketService", module = MarketService },
+	{ name = "RaceService", module = RaceService },
 	-- Après les autres : les succès lisent les titres mis à jour par CosmeticService.
 	{ name = "AchievementService", module = AchievementService },
 }
@@ -138,6 +140,8 @@ local function onPlayerAdded(player: Player)
 	step("CityService.OnPlayerReady", CityService.OnPlayerReady, player)
 	-- Marché des transferts : ventes conclues pendant l'absence, achats à valider.
 	step("MarketService.OnPlayerReady", MarketService.OnPlayerReady, player)
+	-- Course de voitures qui se prépare : bannière « Rejoindre ».
+	step("RaceService.OnPlayerReady", RaceService.OnPlayerReady, player)
 	if profile.temporary then
 		Net.FireClient(
 			"Notify",
@@ -155,6 +159,7 @@ local function onPlayerRemoving(player: Player)
 	step("FriendService.OnPlayerLeaving", FriendService.OnPlayerLeaving, player)
 	step("LeaderboardService.OnPlayerLeaving", LeaderboardService.OnPlayerLeaving, player)
 	step("EuroService.OnPlayerLeaving", EuroService.OnPlayerLeaving, player)
+	step("RaceService.OnPlayerLeaving", RaceService.OnPlayerLeaving, player)
 	step("CityService.OnPlayerLeaving", CityService.OnPlayerLeaving, player)
 	step("MarketService.OnPlayerLeaving", MarketService.OnPlayerLeaving, player)
 	step("ClubService.OnPlayerLeaving", ClubService.OnPlayerLeaving, player)

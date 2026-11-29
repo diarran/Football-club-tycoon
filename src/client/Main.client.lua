@@ -22,6 +22,7 @@ local CityController = require(Controllers.CityController)
 local CarController = require(Controllers.CarController)
 local TrafficController = require(Controllers.TrafficController)
 local NpcController = require(Controllers.NpcController)
+local RaceController = require(Controllers.RaceController)
 
 -- Chaque contrôleur démarre séparément : si l'un échoue (caméra, tutoriel…),
 -- le menu et le HUD restent utilisables et l'erreur s'affiche dans la sortie.
@@ -42,6 +43,11 @@ start("DetailController", DetailController.Init)
 start("CityController", CityController.Init, UIController.GetScreenGui())
 start("CarController", CarController.Init, UIController.GetScreenGui())
 start("TrafficController", TrafficController.Init)
+-- Courses entre joueurs : bannière, compte à rebours, repère du point de passage.
+start("RaceController", RaceController.Init, UIController.GetScreenGui(), {
+	openCity = CityController.Open,
+	drivenSeat = CarController.DrivenSeat,
+})
 start("NpcController", NpcController.Init) -- PNJ : supporters, joueurs, gardiens, passants
 start("SoundController", function()
 	SoundController.Init()
