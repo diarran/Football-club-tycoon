@@ -42,7 +42,9 @@ function DiscoveryService.Mark(player: Player, id: string)
 	end
 end
 
--- Renvoie "granted", "notReady" ou "none", et la prime.
+-- Renvoie "granted", "notReady", "admin" ou "none", et la prime.
+-- Mode argent illimité (code admin) : la prime serait perdue au retour du vrai
+-- solde, elle reste donc « à récupérer » jusqu'à la fin de ce mode.
 function DiscoveryService.Claim(player: Player, id: any): (string, number?)
 	local data = PlayerDataService.GetData(player)
 	local entry = Discovery.Get(id)
@@ -55,6 +57,9 @@ function DiscoveryService.Claim(player: Player, id: any): (string, number?)
 	end
 	if not Discovery.IsUnlocked(data, entry.id) or not Discovery.IsDone(data, entry.id) then
 		return "notReady", nil
+	end
+	if type(data.admin) == "table" and data.admin.unlimited == true then
+		return "admin", nil
 	end
 	state.claimed[entry.id] = true
 	state.seen[entry.id] = true
@@ -79,6 +84,8 @@ function DiscoveryService.Handle(player: Player, action: any, arg: any)
 		local result, reward = DiscoveryService.Claim(player, arg)
 		if result == "granted" then
 			Net.FireClient("Notify", player, Locale.TP(player, "discovery.claimed", { coins = reward }), "success")
+		elseif result == "admin" then
+			Net.FireClient("Notify", player, Locale.TP(player, "discovery.error.admin"), "info")
 		end
 	elseif action == "quiet" and type(arg) == "boolean" then
 		local state = stateOf(data)

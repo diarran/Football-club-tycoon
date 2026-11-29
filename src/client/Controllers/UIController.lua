@@ -3136,6 +3136,16 @@ function UIController.GetSettings()
 	return state.settings
 end
 
+-- Menu, résultat de match ou accueil ouverts (les cartes de conseil s'effacent).
+function UIController.HasOpenWindow(): boolean
+	for _, frame in { panel, resultPopup, welcomePopup } do
+		if frame ~= nil and frame.Visible == true then
+			return true
+		end
+	end
+	return false
+end
+
 function UIController.SetMenuOpen(open: boolean)
 	panel.Visible = open
 	if open then

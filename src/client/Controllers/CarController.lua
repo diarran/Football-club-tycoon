@@ -173,13 +173,17 @@ function CarController.PlayHorn(car: Instance?, hornId: string?)
 		SoundController.PlayAt("Klaxon", chassis, horn.speed * note, (i - 1) * 0.22)
 	end
 	local lights = car:FindFirstChild("Headlights")
-	if lights and lights:IsA("BasePart") then
-		local original = lights.Color
+	-- Appel de phares : jamais deux à la fois (deux klaxons rapprochés par le
+	-- réseau laissaient les phares blancs et agrandis pour toujours).
+	if lights and lights:IsA("BasePart") and not lights:GetAttribute("Flashing") then
+		lights:SetAttribute("Flashing", true)
+		local original, size = lights.Color, lights.Size
 		lights.Color = Color3.fromRGB(255, 255, 255)
-		lights.Size = Vector3.new(lights.Size.X, lights.Size.Y * 1.6, lights.Size.Z)
+		lights.Size = Vector3.new(size.X, size.Y * 1.6, size.Z)
 		task.delay(0.22 * horn.beeps + 0.15, function()
 			lights.Color = original
-			lights.Size = Vector3.new(lights.Size.X, lights.Size.Y / 1.6, lights.Size.Z)
+			lights.Size = size
+			lights:SetAttribute("Flashing", nil)
 		end)
 	end
 	return true

@@ -206,12 +206,13 @@ local function divisionIndex(id): number
 	return if division then division.index else 1
 end
 
-function Discovery.IsDone(data, id: string): boolean
+-- state : data.discovery déjà réparé (évite de le refaire 20 fois par instantané).
+local function isDone(data, id: string, state): boolean
 	local entry = byId[id]
 	if not entry or type(data) ~= "table" then
 		return false
 	end
-	local state = Discovery.Sanitize(data.discovery)
+	state = state or Discovery.Sanitize(data.discovery)
 	if state.claimed[id] then
 		return true
 	end
@@ -219,9 +220,13 @@ function Discovery.IsDone(data, id: string): boolean
 	return ok and result == true
 end
 
+function Discovery.IsDone(data, id: string): boolean
+	return isDone(data, id, nil)
+end
+
 -- Débloquée ? Renvoie aussi la règle manquante : "tutorial", "played",
 -- "division" ou "after" (pour l'explication du panneau).
-function Discovery.IsUnlocked(data, id: string): (boolean, string?)
+local function isUnlocked(data, id: string, state): (boolean, string?)
 	local entry = byId[id]
 	if not entry or type(data) ~= "table" then
 		return false, nil
@@ -240,10 +245,14 @@ function Discovery.IsUnlocked(data, id: string): (boolean, string?)
 	if rule.played and played < rule.played and club.division == Divisions.STARTING_DIVISION then
 		return false, "played"
 	end
-	if rule.after and not Discovery.IsDone(data, rule.after) then
+	if rule.after and not isDone(data, rule.after, state) then
 		return false, "after"
 	end
 	return true, nil
+end
+
+function Discovery.IsUnlocked(data, id: string): (boolean, string?)
+	return isUnlocked(data, id, nil)
 end
 
 -- État de chaque découverte pour l'instantané client :
@@ -253,11 +262,11 @@ function Discovery.Snapshot(data)
 	local state = Discovery.Sanitize(data.discovery)
 	local list = {}
 	for _, entry in Discovery.LIST do
-		local unlocked, lock = Discovery.IsUnlocked(data, entry.id)
+		local unlocked, lock = isUnlocked(data, entry.id, state)
 		local status
 		if state.claimed[entry.id] then
 			status = "claimed"
-		elseif Discovery.IsDone(data, entry.id) then
+		elseif isDone(data, entry.id, state) then
 			-- Réussie avant d'être débloquée (ancien club) : prime dès le déblocage.
 			status = if unlocked then "ready" else "locked"
 		elseif unlocked then

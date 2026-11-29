@@ -1198,6 +1198,7 @@ return {
 	["discovery.done"] = "✓ Feito",
 	["discovery.close"] = "Fechar",
 	["discovery.claimed"] = "Descoberta bem-sucedida: +{coins} FC!",
+	["discovery.error.admin"] = "Prêmio guardado para depois: resgate-o após o modo de dinheiro ilimitado (código de administrador).",
 	["discovery.tips"] = "Cartas de orientação",
 	["discovery.marker"] = "📍 {name} · {m} m",
 	["discovery.lock.tutorial"] = "É desbloqueado ao final do tutorial.",

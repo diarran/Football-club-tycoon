@@ -1199,6 +1199,7 @@ return {
 	["discovery.done"] = "✓ Fait",
 	["discovery.close"] = "Fermer",
 	["discovery.claimed"] = "Découverte réussie : +{coins} FC !",
+	["discovery.error.admin"] = "Prime gardée pour plus tard : récupère-la après le mode argent illimité (code admin).",
 	["discovery.tips"] = "Cartes de conseil",
 	["discovery.marker"] = "📍 {name} · {m} m",
 	["discovery.lock.tutorial"] = "Se débloque à la fin du tutoriel.",

@@ -184,7 +184,36 @@ end
 
 -- Repère sur la carte -----------------------------------------------------
 
+-- Le serveur publie la position de chaque guichet (attribut « CityCounter_<kind> »
+-- de Workspace) : avec le chargement progressif du décor (StreamingEnabled), le
+-- guichet lointain n'existe pas encore chez le client. Le repère se pose alors
+-- sur un petit point invisible local, et on évite de parcourir tout le monde.
+local anchor: BasePart? = nil
+
+local function anchorAt(position: Vector3): BasePart
+	if not anchor or not anchor.Parent then
+		local p = Instance.new("Part")
+		p.Name = "DiscoveryAnchor"
+		p.Size = Vector3.new(1, 1, 1)
+		p.Transparency = 1
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Parent = workspace
+		anchor = p
+	end
+	local a = anchor :: BasePart
+	a.CFrame = CFrame.new(position)
+	return a
+end
+
 local function findCounter(kind: string): BasePart?
+	local published = workspace:GetAttribute("CityCounter_" .. kind)
+	if typeof(published) == "Vector3" then
+		return anchorAt(published)
+	end
 	for _, d in workspace:GetDescendants() do
 		if d:IsA("BasePart") and d:GetAttribute("CityCounter") == kind then
 			return d
@@ -298,7 +327,35 @@ local function hideCard()
 	end
 end
 
-local function showCard(item, kind: string)
+-- Carte cachée (sans être oubliée) pendant un match, une course, le menu
+-- ou une fenêtre de la ville ouverte : elle ne couvre jamais leurs boutons.
+local function blocked(): boolean
+	return (hooks.busy and hooks.busy()) == true
+		or (hooks.covered and hooks.covered()) == true
+		or (panel ~= nil and panel.Visible == true)
+end
+
+-- Sous la bannière du tutoriel / des objectifs de départ (en haut au centre) :
+-- sur téléphone ou tablette, elle s'étend jusque sous la carte.
+local CARD_TOP = 72
+local function placeCard()
+	if not cardFrame or not gui then
+		return
+	end
+	local top = CARD_TOP
+	local tutorial = gui:FindFirstChild("Tutorial")
+	if tutorial and tutorial.Visible == true then
+		local ok, bottom = pcall(function()
+			return tutorial.AbsolutePosition.Y + tutorial.AbsoluteSize.Y
+		end)
+		if ok and type(bottom) == "number" and bottom + 8 > top then
+			top = math.floor(bottom + 8)
+		end
+	end
+	cardFrame.Position = UDim2.new(1, -12, 0, top)
+end
+
+local function showCard(item, kind: string, again: boolean?)
 	cardItem = { id = item.id, kind = kind }
 	local entry = Discovery.Get(item.id)
 	local icon = entry and entry.icon or "✨"
@@ -316,15 +373,12 @@ local function showCard(item, kind: string)
 		cardMain.TextColor3 = COLORS.text
 	end
 	cardLater.Text = T("discovery.later")
-	cardFrame.Visible = true
-	if kind == "new" then
+	placeCard()
+	cardFrame.Visible = not blocked()
+	if kind == "new" and not again then
 		lastCardAt = os.clock()
 		request("seen", item.id) -- plus jamais remontrée, même après reconnexion
 	end
-end
-
-local function busy(): boolean
-	return (hooks.busy and hooks.busy()) == true
 end
 
 -- Choisit la carte à montrer (au plus une).
@@ -338,11 +392,13 @@ function DiscoveryController.MaybeShowCard()
 		local still = item
 			and ((cardItem.kind == "ready" and item.state == "ready") or (cardItem.kind == "new" and item.state == "open"))
 		if still then
+			placeCard()
+			cardFrame.Visible = not blocked()
 			return
 		end
 		hideCard()
 	end
-	if busy() or (panel and panel.Visible) then
+	if blocked() then
 		return
 	end
 	while #readyQueue > 0 do
@@ -497,10 +553,7 @@ function DiscoveryController.Refresh()
 		-- Langue changée : retraduit la carte affichée.
 		local item = itemById(cardItem.id)
 		if item then
-			local kind = cardItem.kind
-			local saved = lastCardAt
-			showCard(item, kind)
-			lastCardAt = saved
+			showCard(item, cardItem.kind, true)
 		end
 	end
 end
@@ -659,7 +712,8 @@ local function buildPanel(parent: Instance)
 	})
 end
 
--- hooks : openTab(tabId), inCity() -> bool, busy() -> bool (match en cours…)
+-- hooks : openTab(tabId), inCity() -> bool, busy() -> bool (match en cours…),
+-- covered() -> bool (menu ou fenêtre de la ville ouverts : carte cachée)
 function DiscoveryController.Init(parent: Instance, options)
 	gui = parent
 	hooks = options or {}
