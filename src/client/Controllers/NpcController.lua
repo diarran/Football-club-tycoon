@@ -75,6 +75,7 @@ local freePopups = {}
 local zones = {} -- [slot] = zone
 local pending = {} -- arrivées échelonnées : { at, slot, kind, coins }
 local pedestrians = 0
+local layoutDirty = false -- un bâtiment du mode Création vient d'arriver (chargement progressif)
 
 --------------------------------------------------------------------------------
 -- Outils
@@ -662,7 +663,7 @@ function NpcController.Rescan()
 			populate(zone)
 		else
 			zone.layoutTimer += RESCAN_EVERY
-			if zone.layoutTimer >= LAYOUT_EVERY then
+			if layoutDirty or zone.layoutTimer >= LAYOUT_EVERY then
 				zone.layoutTimer = 0
 				local signature = readLayout(zone)
 				if signature ~= zone.signature then
@@ -673,6 +674,7 @@ function NpcController.Rescan()
 			end
 		end
 	end
+	layoutDirty = false
 	-- Budget baissé (option Détails coupée) : les moins importants s'en vont.
 	while #agents > budget() do
 		local weakest, weakestPriority = nil, math.huge
@@ -959,6 +961,14 @@ function NpcController.Init()
 	f.Parent = workspace
 	folder = f
 	Net.Get("SupporterVisit").OnClientEvent:Connect(NpcController.OnVisit)
+	-- Chargement progressif du décor (StreamingEnabled) : les bâtiments lointains
+	-- arrivent plus tard ; on relit alors la disposition du terrain (musée, PC…).
+	-- Les trajets, eux, viennent de WorldConfig et ne dépendent d'aucune pièce.
+	workspace.DescendantAdded:Connect(function(d)
+		if d.Name == "GamingSeat" or d.Name == "Campus" or d:GetAttribute("CampusBuilding") ~= nil then
+			layoutDirty = true
+		end
+	end)
 	if RunService.Heartbeat then
 		RunService.Heartbeat:Connect(function(dt)
 			local ok, err = pcall(NpcController.Step, dt)
