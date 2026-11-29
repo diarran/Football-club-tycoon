@@ -120,7 +120,8 @@ H.test("musée construit : visites en plus, résumé de temps en temps", functio
 	local visits = SupporterService.VisitsFor(data)
 	H.eq(#visits, 2, "boutique + musée")
 	H.eq(visits[2].kind, "museum", "musée")
-	H.eq(visits[2].coins, Npc.MuseumSpend(1), "prix du musée")
+	-- D2 : 5 montées exposées dans les 4 vitrines du niveau 1 -> +2 FC Coins (Museum.VisitBonus).
+	H.eq(visits[2].coins, Npc.MuseumSpend(1) + 2, "prix du musée avec ses vitrines remplies")
 	H.clearSent()
 	for _ = 1, Npc.SUMMARY_EVERY do
 		SupporterService.Tick(p)

@@ -25,6 +25,7 @@ local Divisions = require(Shared.Divisions)
 local Locale = require(Shared.Locale)
 local MatchReplay = require(Shared.MatchReplay)
 local Monetization = require(Shared.Monetization)
+local Museum = require(Shared.Museum)
 local Net = require(Shared.Net)
 local PlayerConfig = require(Shared.PlayerConfig)
 local Staff = require(Shared.Staff)
@@ -415,6 +416,9 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 		stats.losses += 1
 	end
 
+	-- Musée : meilleurs buteurs de l'histoire et plus large victoire (tableau du palmarès).
+	Museum.RecordMatch(data, score.events, "home", score.homeGoals, score.awayGoals)
+
 	-- Division : chaque match validé rapporte des points ; la montée est vérifiée ici.
 	local previousDivision = data.club.division
 	data.club.divisionPoints += Config.DivisionPoints[outcome]
@@ -455,6 +459,7 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 	PlayerDataService.MarkChanged(player)
 	TutorialService.Complete(player, "FirstMatch")
 	ClubService.BroadcastClubs()
+	ClubService.RefreshMuseumBoard(player)
 
 	-- Replay 3D : construit en dernier, il ne peut rien changer à ce qui précède.
 	local okReplay, replay = pcall(MatchService.BuildReplay, player, data, home, away, score, opponentData, opponentSlot)

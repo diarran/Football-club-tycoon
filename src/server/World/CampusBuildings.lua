@@ -14,9 +14,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WorldConfig"))
 local PartUtil = require(script.Parent:WaitForChild("PartUtil"))
 local Props = require(script.Parent:WaitForChild("Props"))
+local MuseumBoard = require(script.Parent:WaitForChild("MuseumBoard"))
+local Museum = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Museum"))
 
 type BuildContext = PartUtil.BuildContext
-export type Extra = { trophies: { any }?, titles: number? }
+-- trophies = Trophies.Earned(...) ; titles = titres de D1 ; palmares = Museum.BoardLines(data).
+export type Extra = { trophies: { any }?, titles: number?, palmares: { any }? }
 
 local CampusBuildings = {}
 
@@ -68,8 +71,63 @@ local function cup(parent: Instance, origin: CFrame, pos: Vector3, tier: string?
 	PartUtil.detail(PartUtil.ball(parent, origin, "TrophyBowl", 1.1 * s, pos + v(0, 1.6, 0) * s, color, Enum.Material.Metal))
 end
 
--- Vitrine : socle sombre, cloche de verre et (si gagné) un trophée du club.
-local function vitrine(parent: Instance, origin: CFrame, pos: Vector3, trophy: any?)
+-- Trophée 3D selon sa forme (Museum.Exhibits) ; `pos` = centre de sa base.
+local function trophyModel(parent: Instance, origin: CFrame, pos: Vector3, shape: string?, tier: string?, s: number, accent: Color3)
+	local metal = Enum.Material.Metal
+	local color = TIER_COLORS[tier or "gold"] or TIER_COLORS.gold
+	local off = { canCollide = false }
+	local function cyl(name: string, d: number, h: number, y: number, c: Color3, mat: Enum.Material?)
+		return PartUtil.cylinder(parent, origin, name, d * s, h * s, pos + v(0, y * s, 0), c, mat or metal, off)
+	end
+	if shape == "euro" then
+		-- Coupe d'Europe : grande coupe d'argent aux immenses anses.
+		local silver = TIER_COLORS.silver
+		cyl("TrophyBase", 0.9, 0.25, 0, TRIM)
+		cyl("TrophyStem", 0.35, 0.5, 0.25, silver)
+		cyl("TrophyBody", 0.85, 1.1, 0.75, silver)
+		PartUtil.detail(cyl("TrophyRim", 1.05, 0.12, 1.85, silver))
+		for _, side in { -1, 1 } do
+			PartUtil.detail(PartUtil.box(parent, origin, "TrophyEar", v(0.12, 1.0, 0.7) * s, pos + v(side * 0.62, 1.3, 0) * s, silver, metal, off))
+		end
+	elseif shape == "league" then
+		-- Titre de champion de D1 : coupe dorée à couvercle et anses.
+		PartUtil.block(parent, origin, "TrophyBase", v(0.9, 0.3, 0.9) * s, pos, TRIM, Enum.Material.Marble, off)
+		cyl("TrophyStem", 0.3, 0.5, 0.3, color)
+		PartUtil.box(parent, origin, "TrophyBowl", v(1.1, 1.1, 1.1) * s, pos + v(0, 1.3, 0) * s, color, metal, { canCollide = false, shape = Enum.PartType.Ball })
+		PartUtil.detail(cyl("TrophyLid", 0.7, 0.15, 1.75, color))
+		PartUtil.detail(PartUtil.box(parent, origin, "TrophyKnob", v(0.3, 0.3, 0.3) * s, pos + v(0, 2.05, 0) * s, color, metal, { canCollide = false, shape = Enum.PartType.Ball }))
+		for _, side in { -1, 1 } do
+			PartUtil.detail(PartUtil.box(parent, origin, "TrophyHandle", v(0.15, 0.6, 0.15) * s, pos + v(side * 0.65, 1.35, 0) * s, color, metal, off))
+		end
+	elseif shape == "cup" then
+		-- Coupe nationale : haute coupe à anses.
+		cyl("TrophyBase", 0.8, 0.25, 0, TRIM)
+		cyl("TrophyStem", 0.25, 0.45, 0.25, color)
+		cyl("TrophyBody", 0.75, 0.9, 0.7, color)
+		for _, side in { -1, 1 } do
+			PartUtil.detail(PartUtil.box(parent, origin, "TrophyHandle", v(0.12, 0.5, 0.4) * s, pos + v(side * 0.48, 1.2, 0) * s, color, metal, off))
+		end
+	elseif shape == "star" then
+		-- Saisons et tournois : globe sur une colonne de marbre.
+		PartUtil.block(parent, origin, "TrophyBase", v(0.8, 0.5, 0.8) * s, pos, Color3.fromRGB(236, 234, 228), Enum.Material.Marble, off)
+		cyl("TrophyColumn", 0.3, 0.7, 0.5, color)
+		PartUtil.box(parent, origin, "TrophyGlobe", v(0.8, 0.8, 0.8) * s, pos + v(0, 1.6, 0) * s, color, metal, { canCollide = false, shape = Enum.PartType.Ball })
+	elseif shape == "shield" then
+		-- Montée de division : bouclier rond aux couleurs du club sur un support.
+		PartUtil.block(parent, origin, "TrophyBase", v(0.8, 0.25, 0.5) * s, pos, TRIM, metal, off)
+		PartUtil.box(parent, origin, "TrophyShield", v(0.15, 1.4, 1.4) * s, pos + v(0, 1.0, 0) * s, color, metal, { canCollide = false, shape = Enum.PartType.Cylinder, rotY = 90 })
+		PartUtil.detail(PartUtil.box(parent, origin, "TrophyCrest", v(0.08, 0.8, 0.8) * s, pos + v(0, 1.0, -0.1) * s, accent, Enum.Material.SmoothPlastic, { canCollide = false, shape = Enum.PartType.Cylinder, rotY = 90 }))
+	else
+		-- Record du bilan : médaille sur une plaque en bois.
+		PartUtil.block(parent, origin, "TrophyBase", v(0.8, 0.25, 0.5) * s, pos, TRIM, metal, off)
+		PartUtil.block(parent, origin, "TrophyPlate", v(1.0, 1.2, 0.15) * s, pos + v(0, 0.25, 0) * s, C.WoodDark, Enum.Material.Wood, off)
+		PartUtil.box(parent, origin, "TrophyMedal", v(0.1, 0.6, 0.6) * s, pos + v(0, 0.9, -0.12) * s, color, metal, { canCollide = false, shape = Enum.PartType.Cylinder, rotY = 90 })
+	end
+end
+
+-- Vitrine : socle sombre, cloche de verre, le trophée du club (s'il est gagné)
+-- et une plaque dorée avec son nom (ou « à gagner » si la vitrine est vide).
+local function vitrine(parent: Instance, origin: CFrame, pos: Vector3, trophy: any?, accent: Color3)
 	PartUtil.block(parent, origin, "VitrineBase", v(2.4, 2.6, 2.4), pos, TRIM, Enum.Material.Metal)
 	PartUtil.detail(PartUtil.block(parent, origin, "VitrineTrim", v(2.5, 0.12, 2.5), pos + v(0, 2.6, 0), C.Gold, Enum.Material.Metal))
 	PartUtil.block(parent, origin, "VitrineGlass", v(2.2, 2.6, 2.2), pos + v(0, 2.72, 0), PartUtil.GLASS, Enum.Material.Glass, {
@@ -77,7 +135,13 @@ local function vitrine(parent: Instance, origin: CFrame, pos: Vector3, trophy: a
 		castShadow = false,
 	})
 	if trophy then
-		cup(parent, origin, pos + v(0, 2.72, 0), trophy.tier, 0.9)
+		trophyModel(parent, origin, pos + v(0, 2.72, 0), trophy.shape, trophy.tier, 0.9, accent)
+	end
+	local plaque = PartUtil.box(parent, origin, "VitrinePlaque", v(2.1, 0.6, 0.08), pos + v(0, 1.75, -1.24), TRIM, Enum.Material.Metal, { canCollide = false })
+	if trophy then
+		PartUtil.label(plaque, Enum.NormalId.Front, trophy.key, C.Gold, nil, trophy.params)
+	else
+		PartUtil.label(plaque, Enum.NormalId.Front, "museum.caseEmpty", Color3.fromRGB(170, 170, 170))
 	end
 end
 
@@ -198,7 +262,8 @@ function CampusBuildings.Museum(parent: Instance, origin: CFrame, level: number,
 	local model = PartUtil.model(parent, "Museum")
 	local sizes = { v(26, 11, 20), v(32, 12, 24), v(40, 15, 28) }
 	local size = sizes[level] or sizes[1]
-	local trophies = (extra and extra.trophies) or {}
+	local exhibits = Museum.Exhibits((extra and extra.trophies) or {})
+	model:SetAttribute("Exhibits", math.min(#exhibits, Museum.Cases(level)))
 	slab(model, origin, Vector2.new(size.X + 6, size.Z + 10), Enum.Material.Marble, Color3.fromRGB(226, 222, 214))
 	PartUtil.shell(model, origin, size, {
 		wallColor = Color3.fromRGB(232, 230, 224),
@@ -211,15 +276,25 @@ function CampusBuildings.Museum(parent: Instance, origin: CFrame, level: number,
 		doorWidth = 6,
 	})
 	sign(model, origin, "campus.Museum.sign", math.min(size.X * 0.6, 20), v(0, 0.4 + size.Y - 1.6, -size.Z / 2 - 0.4))
-	-- Vitrines (4, 8, 12) en deux rangées : un vrai trophée du club dans chacune, si gagné.
-	local count = level * 4
+	-- Vitrines (4, 8, 12) en deux rangées : les vrais trophées du club, du plus
+	-- prestigieux (devant, près de l'entrée) au moins prestigieux.
+	local count = Museum.Cases(level)
 	local perRow = count / 2
 	for i = 1, count do
 		local row = if i <= perRow then 0 else 1
 		local col = (i - 1) % perRow
 		local x = -size.X / 2 + 4 + col * (size.X - 8) / math.max(1, perRow - 1)
-		vitrine(model, origin, v(x, 0.4, -2 + row * 7), trophies[i])
+		vitrine(model, origin, v(x, 0.4, -2 + row * 7), exhibits[i], ctx.primary)
 	end
+	-- Tableau du palmarès sur le mur de gauche (titres, coupes, bilan, buteurs).
+	local boardH = math.min(8, size.Y - 3)
+	local boardW = math.min(12, size.Z - 6)
+	local boardX = -size.X / 2 + 0.75
+	PartUtil.block(model, origin, "PalmaresFrame", v(0.15, boardH + 0.5, boardW + 0.5), v(boardX, 1.25, 1.5), C.Gold, Enum.Material.Metal, { canCollide = false })
+	local panel = PartUtil.block(model, origin, MuseumBoard.PANEL_NAME, v(0.2, boardH, boardW), v(boardX + 0.1, 1.5, 1.5), Color3.fromRGB(24, 26, 32), Enum.Material.SmoothPlastic, {
+		canCollide = false,
+	})
+	MuseumBoard.fill(panel, extra and extra.palmares)
 	-- Photos encadrées sur le mur du fond (cadre doré, image aux couleurs du club).
 	for i = 0, level + 1 do
 		local x = -size.X / 2 + 4 + i * (size.X - 8) / (level + 1)
@@ -244,8 +319,14 @@ function CampusBuildings.Museum(parent: Instance, origin: CFrame, level: number,
 				rotY = -side * 90,
 			})
 		end
+		-- Le plus beau trophée du club, en géant (une coupe dorée tant qu'il n'en a pas).
 		PartUtil.block(model, origin, "GiantPlinth", v(3, 1.6, 3), v(0, 0.4, 5.5), TRIM, Enum.Material.Marble)
-		cup(model, origin, v(0, 2, 5.5), "gold", 2.2)
+		local best = exhibits[1]
+		if best then
+			trophyModel(model, origin, v(0, 2, 5.5), best.shape, best.tier, 1.8, ctx.primary)
+		else
+			cup(model, origin, v(0, 2, 5.5), "gold", 2.2)
+		end
 	end
 	return model
 end

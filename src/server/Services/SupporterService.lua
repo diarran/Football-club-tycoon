@@ -18,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Npc = require(Shared.Npc)
 local WorldConfig = require(Shared.WorldConfig)
 local Campus = require(Shared.Campus)
+local Museum = require(Shared.Museum)
 local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 
@@ -38,7 +39,8 @@ function SupporterService.VisitsFor(data): { { kind: string, coins: number } }
 	end
 	local shopLevel = type(data.buildings) == "table" and data.buildings.Shop or 1
 	table.insert(visits, { kind = "shop", coins = Npc.ShopSpend(shopLevel) })
-	local museum = Npc.MuseumSpend(Campus.Level(data.campus, "Museum"))
+	local museumLevel = Campus.Level(data.campus, "Museum")
+	local museum = if museumLevel > 0 then Npc.MuseumSpend(museumLevel, Museum.TrophyCount(data)) else 0
 	if museum > 0 then
 		table.insert(visits, { kind = "museum", coins = museum })
 	end

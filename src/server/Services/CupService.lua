@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Divisions = require(Shared.Divisions)
 local Locale = require(Shared.Locale)
+local Museum = require(Shared.Museum)
 local NationalCup = require(Shared.NationalCup)
 local Net = require(Shared.Net)
 local Tactics = require(Shared.Tactics)
@@ -31,6 +32,7 @@ local Weather = require(Shared.Weather)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MatchService = require(script.Parent.MatchService)
+local ClubService = require(script.Parent.ClubService)
 local SquadService = require(script.Parent.SquadService)
 local ReputationService = require(script.Parent.ReputationService)
 
@@ -176,7 +178,10 @@ function CupService.TryPlay(player: Player, tactic)
 	end
 	-- Réputation : tour gagné, exploit, coupe gagnée (conférence de presse possible).
 	local reputation = ReputationService.OnCupRound(player, data, won, giantKill, champion)
+	-- Musée : buteurs et plus large victoire comptent aussi en coupe.
+	Museum.RecordMatch(data, score.events, "home", score.homeGoals, score.awayGoals)
 	PlayerDataService.MarkChanged(player)
+	ClubService.RefreshMuseumBoard(player)
 
 	local stage = NationalCup.STAGES[round]
 

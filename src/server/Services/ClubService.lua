@@ -23,6 +23,7 @@ local Divisions = require(Shared.Divisions)
 local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 local Trophies = require(Shared.Trophies)
+local Museum = require(Shared.Museum)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 
 local ClubService = {}
@@ -34,6 +35,7 @@ local renaming = {} -- [Player] = true pendant un filtrage de nom
 local rng = Random.new()
 
 local WorldBuilder = nil
+local MuseumBoard = nil -- World/MuseumBoard (tableau du palmarès), chargé avec WorldBuilder
 
 -- Terrains ---------------------------------------------------------------
 
@@ -141,6 +143,7 @@ local function styleOf(data)
 		decor = decor, -- WorldBuilder ne garde que les décorations
 		trophies = Trophies.Earned(data.club.division, data.club.stats, data.trophies.titles),
 		titles = data.trophies.titles,
+		palmares = Museum.BoardLines(data), -- tableau du palmarès du musée
 		campus = data.campus, -- mode Création : parcelles et bâtiments placés
 		division = data.club.division,
 	}
@@ -182,6 +185,22 @@ local function teleportToPlot(player: Player)
 		end)
 		character:PivotTo(target)
 	end
+end
+
+-- Tableau du palmarès du musée : mis à jour après un match, sans reconstruire
+-- le terrain (rien n'est refait si les lignes n'ont pas changé).
+function ClubService.RefreshMuseumBoard(player: Player): boolean
+	local slotIndex = slotByPlayer[player]
+	local data = PlayerDataService.GetData(player)
+	if not slotIndex or not data or not MuseumBoard then
+		return false
+	end
+	local ok, changed = pcall(MuseumBoard.refresh, plotModels[slotIndex], Museum.BoardLines(data))
+	if not ok then
+		warn("[Club] tableau du musée non mis à jour : " .. tostring(changed))
+		return false
+	end
+	return changed == true
 end
 
 -- Retour au club (bouton « Mon club » du centre-ville, CityService).
@@ -414,6 +433,11 @@ function ClubService.Init()
 		local ok, result = pcall(require, builderModule)
 		if ok then
 			WorldBuilder = result
+			local boardModule = world:FindFirstChild("MuseumBoard")
+			if boardModule then
+				local okBoard, board = pcall(require, boardModule)
+				MuseumBoard = if okBoard then board else nil
+			end
 			-- Modèles Blender publiés (Shared/Models.lua) : chargés en arrière-plan ;
 			-- les terrains sont reconstruits quand un modèle arrive.
 			local loaderModule = world:FindFirstChild("ModelLoader")
