@@ -23,6 +23,7 @@ local CarController = require(Controllers.CarController)
 local TrafficController = require(Controllers.TrafficController)
 local NpcController = require(Controllers.NpcController)
 local RaceController = require(Controllers.RaceController)
+local DiscoveryController = require(Controllers.DiscoveryController)
 
 -- Chaque contrôleur démarre séparément : si l'un échoue (caméra, tutoriel…),
 -- le menu et le HUD restent utilisables et l'erreur s'affiche dans la sortie.
@@ -47,6 +48,19 @@ start("TrafficController", TrafficController.Init)
 start("RaceController", RaceController.Init, UIController.GetScreenGui(), {
 	openCity = CityController.Open,
 	drivenSeat = CarController.DrivenSeat,
+})
+-- « Nouveautés » : découvertes progressives, carte de conseil, repère sur la carte.
+start("DiscoveryController", DiscoveryController.Init, UIController.GetScreenGui(), {
+	openTab = function(tabId)
+		UIController.SetMenuOpen(true)
+		UIController.OpenTab(tabId)
+	end,
+	inCity = CityController.InCity,
+	busy = function()
+		local race = RaceController.GetState()
+		local racing = type(race) == "table" and (race.phase == "countdown" or race.phase == "racing")
+		return MatchReplayController.IsPlaying() or racing
+	end,
 })
 start("NpcController", NpcController.Init) -- PNJ : supporters, joueurs, gardiens, passants
 start("SoundController", function()
@@ -101,6 +115,7 @@ UIController.OnLanguageChanged = function()
 	TutorialController.RefreshLanguage()
 	WorldTextController.RefreshAll()
 	CityController.Refresh()
+	pcall(DiscoveryController.Refresh)
 end
 
 -- Ambiance du replay 3D : public, clameur et son de but.
@@ -123,6 +138,7 @@ local function onProfile(profile)
 	UIController.SetProfile(profile)
 	CityController.SetProfile(profile)
 	TutorialController.Update(profile)
+	pcall(DiscoveryController.SetProfile, profile)
 end
 
 Net.Get("ProfileUpdated").OnClientEvent:Connect(onProfile)

@@ -355,6 +355,11 @@ local busyCheck = nil
 function CityService.SetBusyCheck(fn)
 	busyCheck = fn
 end
+-- Action réussie (« Nouveautés » : aller en ville, sortir sa voiture…).
+local actionListeners = {}
+function CityService.OnAction(fn)
+	table.insert(actionListeners, fn)
+end
 local BUSY_ACTIONS = { spawnCar = true, despawnCar = true, ["goto"] = true, selectCar = true }
 
 local function onOccupantChanged(player: Player, entry)
@@ -1060,7 +1065,13 @@ function CityService.Handle(player: Player, action, ...): (boolean, string)
 	if BUSY_ACTIONS[action] and busyCheck and busyCheck(player) then
 		return false, T(player, "race.error.busy")
 	end
-	return fn(player, ...)
+	local ok, message = fn(player, ...)
+	if ok then
+		for _, listener in actionListeners do
+			pcall(listener, player, action, ...)
+		end
+	end
+	return ok, message
 end
 
 function CityService.Snapshot(player: Player, data)

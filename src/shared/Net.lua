@@ -56,6 +56,7 @@ Net.Requests = {
 	"RequestRace", -- (action: string, arg) courses en ville : "create" (circuitId), "join", "leave", "start" (RaceService)
 	"RequestLeague", -- (action: string, arg) ligues privées : "create", "join" (code), "leave", "start", "kick" (userId), "refresh" (PrivateLeagueService)
 	"RequestMarket", -- (action: string, ...) marché entre joueurs : "browse", "list" (footballerId, prix), "cancel" (id), "buy" (id) (MarketService)
+	"RequestDiscovery", -- (action: string, arg) « Nouveautés » : "seen" (id), "claim" (id), "quiet" (bool) (DiscoveryService)
 }
 
 -- Serveur -> client (notifications)
