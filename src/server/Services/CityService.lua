@@ -52,6 +52,7 @@ local CityService = {}
 
 local cars = {} -- [Player] = { model, seat, chassis, idleSince }
 local lastSpawn = setmetatable({}, { __mode = "k" }) -- [Player] = os.clock()
+local lookKeys = setmetatable({}, { __mode = "k" }) -- [Player] = couleurs + nom + niveaux de la villa et du yacht construits
 
 local function T(player, key, params)
 	return Locale.TP(player, key, params)
@@ -383,10 +384,24 @@ end
 -- Banque
 --------------------------------------------------------------------------------
 
+-- Code admin (mode illimité) : rien n'est débité et le vrai solde revient à la
+-- fin. Un prêt, un remboursement ou un placement fait pendant ce mode créerait
+-- ou effacerait de l'argent réel : la banque est fermée.
+local function adminBlocked(player: Player, data): (boolean, string?)
+	if data.admin and data.admin.unlimited then
+		return true, T(player, "city.error.adminBank")
+	end
+	return false, nil
+end
+
 function CityService.TryLoan(player: Player): (boolean, string)
 	local data, city = cityOf(player)
 	if not data then
 		return false, T(player, "error.profileNotLoaded")
+	end
+	local blocked, why = adminBlocked(player, data)
+	if blocked then
+		return false, why :: string
 	end
 	if city.bank.loan > 0 then
 		return false, T(player, "city.error.loanOpen")
@@ -402,6 +417,10 @@ function CityService.TryRepay(player: Player): (boolean, string)
 	local data, city = cityOf(player)
 	if not data then
 		return false, T(player, "error.profileNotLoaded")
+	end
+	local blocked, why = adminBlocked(player, data)
+	if blocked then
+		return false, why :: string
 	end
 	local loan = city.bank.loan
 	if loan <= 0 then
@@ -425,7 +444,7 @@ function CityService.RepayFromMatch(player: Player, data, reward: number): numbe
 	end
 	data.city = City.Sanitize(data.city)
 	local loan = data.city.bank.loan
-	if loan <= 0 or type(reward) ~= "number" or reward <= 0 then
+	if loan <= 0 or type(reward) ~= "number" or reward <= 0 or (data.admin and data.admin.unlimited) then
 		return 0
 	end
 	local cut = math.min(loan, math.floor(reward * City.LOAN_REPAY_SHARE))
@@ -443,6 +462,10 @@ function CityService.TryInvest(player: Player): (boolean, string)
 	local data, city = cityOf(player)
 	if not data then
 		return false, T(player, "error.profileNotLoaded")
+	end
+	local blocked, why = adminBlocked(player, data)
+	if blocked then
+		return false, why :: string
 	end
 	local cap = City.InvestMax(data.club.division)
 	local room = cap - city.bank.invest
@@ -462,6 +485,10 @@ function CityService.TryWithdraw(player: Player): (boolean, string)
 	local data, city = cityOf(player)
 	if not data then
 		return false, T(player, "error.profileNotLoaded")
+	end
+	local blocked, why = adminBlocked(player, data)
+	if blocked then
+		return false, why :: string
 	end
 	if city.bank.invest <= 0 then
 		return false, T(player, "city.error.noInvest")
@@ -560,6 +587,23 @@ local function removeProperty(name: string)
 	end
 end
 
+local function colorKey(c: Color3): string
+	return string.format("%d,%d,%d", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+end
+
+-- Ce qui se voit sur la villa et le yacht : emplacement, couleurs, nom, niveaux.
+local function lookKey(slot: number, data, city): string
+	local identity = ClubIdentity.Resolve(data, slot)
+	return table.concat({
+		tostring(slot),
+		colorKey(identity.primary),
+		colorKey(identity.secondary),
+		tostring(data.club and data.club.name),
+		tostring(city.villa),
+		tostring(city.yacht),
+	}, "|")
+end
+
 -- (Re)construit la villa et le yacht du club du joueur à son emplacement.
 function CityService.RefreshProperties(player: Player)
 	local slot = ClubService.GetSlot(player)
@@ -570,6 +614,7 @@ function CityService.RefreshProperties(player: Player)
 	local city = City.Sanitize(data.city)
 	local identity = ClubIdentity.Resolve(data, slot)
 	local name = data.club and data.club.name
+	lookKeys[player] = lookKey(slot, data, city)
 	removeProperty(CityProperties.VillaName(slot))
 	removeProperty(CityProperties.YachtName(slot))
 	if city.villa > 0 then
@@ -577,6 +622,25 @@ function CityService.RefreshProperties(player: Player)
 	end
 	if city.yacht then
 		CityProperties.BuildYacht(Workspace, slot, identity.primary, identity.secondary, name)
+	end
+end
+
+-- Terrain reconstruit (couleurs, motif, nom du club…) : la voiture sortie est
+-- repeinte, et la villa et le yacht ne sont reconstruits que si leurs couleurs
+-- ou le nom du club ont vraiment changé (pas à chaque amélioration du stade).
+function CityService.OnPlotRefreshed(player: Player)
+	local data = PlayerDataService.GetData(player)
+	local slot = ClubService.GetSlot(player)
+	if not data or not slot then
+		return
+	end
+	data.city = City.Sanitize(data.city)
+	repaint(player, data)
+	if not CityProperties or (data.city.villa < 1 and not data.city.yacht) then
+		return
+	end
+	if lookKeys[player] ~= lookKey(slot, data, data.city) then
+		CityService.RefreshProperties(player)
 	end
 end
 
@@ -748,6 +812,7 @@ end
 function CityService.OnPlayerLeaving(player: Player)
 	CityService.DespawnCar(player)
 	lastSpawn[player] = nil
+	lookKeys[player] = nil
 	local slot = ClubService.GetSlot(player)
 	if slot and CityProperties then
 		removeProperty(CityProperties.VillaName(slot))
@@ -791,6 +856,7 @@ function CityService.Init()
 		end
 	end
 	PlayerDataService.AddSnapshotField("city", CityService.Snapshot)
+	ClubService.OnPlotRefreshed(CityService.OnPlotRefreshed)
 	Net.Handle("RequestCity", function(player, action, a)
 		local ok, message = CityService.Handle(player, action, a)
 		Net.FireClient("Notify", player, message, if ok then "success" else "error")

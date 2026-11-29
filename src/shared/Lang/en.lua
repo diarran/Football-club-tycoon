@@ -899,6 +899,7 @@ return {
 	["city.carSelected"] = "{car} selected.",
 	["city.error.unknownPaint"] = "This paint doesn't exist.",
 	["city.painted"] = "New paint: {paint}.",
+	["city.error.adminBank"] = "Unlimited mode (admin code): the bank is closed, no loans or investments.",
 	["city.error.loanOpen"] = "You already have a loan: pay it off first.",
 	["city.loanTaken"] = "Loan granted: +{amount}. You'll need to pay back {due}.",
 	["city.error.noLoan"] = "You don't have any loans to pay off.",
