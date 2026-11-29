@@ -108,6 +108,9 @@ local function defaultData()
 		-- Amis (FriendService) : bonus de bienvenue reçu, amis déjà comptés
 		-- pour la prime d'invitation ({ ["UserId"] = true }), matchs amicaux du jour.
 		friends = { welcomeClaimed = false, referred = {}, rewardsGiven = 0, friendlyDay = -1, friendlyCount = 0 },
+		-- Marché des transferts entre joueurs (MarketService, shared/TransferMarket.lua) :
+		-- joueurs en vitrine, achats payés en cours de validation.
+		market = { listings = {}, buying = {}, nextId = 1, sold = 0, bought = 0 },
 		tutorial = { step = 1, completed = false },
 		-- Objectifs de départ après le tutoriel (OnboardingService, shared/Onboarding.lua).
 		onboarding = { goal = 1, done = false },

@@ -39,6 +39,7 @@ local Staff = require(Shared.Staff)
 local Tactics = require(Shared.Tactics)
 local Weather = require(Shared.Weather)
 local Training = require(Shared.Training)
+local TransferMarket = require(Shared.TransferMarket)
 local TutorialSteps = require(Shared.TutorialSteps)
 local WorldConfig = require(Shared.WorldConfig)
 
@@ -859,9 +860,249 @@ local function transferControl(profile)
 	)
 end
 
+-- Marché des transferts entre joueurs (MarketService, shared/TransferMarket.lua).
+local function marketRequest(...)
+	Net.Get("RequestMarket"):FireServer(...)
+end
+
+local function marketEntryCard(profile)
+	local market = profile.market or {}
+	local children = {
+		label("🔁 " .. T("market.title"), { Font = Enum.Font.GothamBold }),
+	}
+	if not market.open then
+		table.insert(children, label(T("market.locked"), { TextColor3 = COLORS.muted, TextSize = 16 }))
+	else
+		table.insert(
+			children,
+			label(T("market.hint", { tax = math.floor(TransferMarket.TAX * 100) }), { TextColor3 = COLORS.muted, TextSize = 16 })
+		)
+		table.insert(
+			children,
+			buttonRow({
+				{
+					text = T("market.buyTab"),
+					onClick = function()
+						state.marketView = "buy"
+						state.marketOffers = nil
+						marketRequest("browse")
+						UIController.Refresh()
+					end,
+				},
+				{
+					text = T("market.sellTab") .. " (" .. #(market.listings or {}) .. "/" .. TransferMarket.MAX_LISTINGS .. ")",
+					onClick = function()
+						state.marketView = "sell"
+						UIController.Refresh()
+					end,
+				},
+			})
+		)
+	end
+	return card(children)
+end
+
+local function renderMarket(profile)
+	local market = profile.market or {}
+	local view = state.marketView
+	local listings = market.listings or {}
+	local slotsUsed = #profile.squad + #listings + (market.buying or 0)
+	local full = slotsUsed >= Config.MAX_SQUAD_SIZE
+	local header = {
+		label("🔁 " .. T("market.title"), { Font = Enum.Font.GothamBold }),
+		buttonRow({
+			{
+				text = T("market.buyTab"),
+				onClick = function()
+					state.marketView = "buy"
+					marketRequest("browse")
+					UIController.Refresh()
+				end,
+				color = if view == "buy" then COLORS.accent else COLORS.disabled,
+			},
+			{
+				text = T("market.sellTab"),
+				onClick = function()
+					state.marketView = "sell"
+					UIController.Refresh()
+				end,
+				color = if view == "sell" then COLORS.accent else COLORS.disabled,
+			},
+		}),
+		buttonRow({
+			{
+				text = T("market.back"),
+				onClick = function()
+					state.marketView = nil
+					UIController.Refresh()
+				end,
+				color = COLORS.disabled,
+			},
+		}),
+	}
+	if (market.buying or 0) > 0 then
+		table.insert(header, label(T("market.buyingPending"), { TextColor3 = COLORS.gold, TextSize = 16 }))
+	end
+	card(header).Parent = content
+
+	local function positionName(position)
+		return if PlayerConfig.Positions[position] then T("position." .. position) else tostring(position)
+	end
+
+	if view == "buy" then
+		local offers = state.marketOffers
+		local top = {
+			buttonRow({
+				{
+					text = T("market.refresh"),
+					onClick = function()
+						marketRequest("browse")
+					end,
+				},
+			}),
+		}
+		if full then
+			table.insert(top, label(T("market.squadFullHint"), { TextColor3 = COLORS.error, TextSize = 16 }))
+		end
+		if offers == nil then
+			table.insert(top, label(T("market.loading"), { TextColor3 = COLORS.muted, TextSize = 16 }))
+		elseif #offers == 0 then
+			table.insert(top, label(T("market.empty"), { TextColor3 = COLORS.muted, TextSize = 16 }))
+		end
+		card(top).Parent = content
+		for _, offer in offers or {} do
+			local children = {
+				label(offer.name, { Font = Enum.Font.GothamBold }),
+				label(
+					T("market.offerLine", {
+						position = positionName(offer.position),
+						age = offer.age,
+						rating = offer.rating,
+						potential = offer.potential,
+						club = offer.club,
+					}),
+					{ TextColor3 = COLORS.muted, TextSize = 16 }
+				),
+			}
+			if offer.mine then
+				table.insert(children, label(T("market.yours"), { TextColor3 = COLORS.gold, TextSize = 16 }))
+			else
+				table.insert(
+					children,
+					buttonRow({
+						{
+							text = T("market.buyButton", { price = formatCoins(offer.price) }),
+							onClick = function()
+								marketRequest("buy", offer.id)
+							end,
+							color = if not full and profile.coins >= offer.price then COLORS.accent else COLORS.disabled,
+						},
+					})
+				)
+			end
+			card(children).Parent = content
+		end
+		return
+	end
+
+	-- Vendre : annonces en cours, puis joueurs à mettre en vente.
+	local mine = {
+		label(T("market.myListings", { count = #listings, max = TransferMarket.MAX_LISTINGS }), { Font = Enum.Font.GothamBold }),
+	}
+	if #listings == 0 then
+		table.insert(mine, label(T("market.noListings"), { TextColor3 = COLORS.muted, TextSize = 16 }))
+	end
+	card(mine).Parent = content
+	for _, entry in listings do
+		local children = {
+			label(tostring(entry.name), { Font = Enum.Font.GothamBold }),
+			label(
+				if entry.state == "open"
+					then T("market.listingLine", {
+						position = positionName(entry.position),
+						rating = entry.rating,
+						price = formatCoins(entry.price or 0),
+						share = formatCoins(entry.share or 0),
+						time = formatDuration(entry.expiresIn or 0),
+					})
+					else T("market.listingPending"),
+				{ TextColor3 = COLORS.muted, TextSize = 16 }
+			),
+		}
+		if entry.state == "open" then
+			table.insert(
+				children,
+				buttonRow({
+					{
+						text = T("market.cancelButton"),
+						onClick = function()
+							marketRequest("cancel", entry.id)
+						end,
+						color = COLORS.disabled,
+					},
+				})
+			)
+		end
+		card(children).Parent = content
+	end
+	if #listings >= TransferMarket.MAX_LISTINGS then
+		return
+	end
+	card({
+		label(T("market.sellHint"), { TextColor3 = COLORS.muted, TextSize = 16 }),
+	}).Parent = content
+	local canSell = #profile.squad > Config.STARTING_PLAYERS
+	local now = os.time()
+	for _, footballer in profile.squad do
+		local children = {
+			label(footballer.name, { Font = Enum.Font.GothamBold }),
+			label(
+				T("squad.playerLine", {
+					position = positionName(footballer.position),
+					age = footballer.age,
+					rating = footballer.rating,
+					potential = footballer.potential,
+					energy = math.floor(footballer.energy or 0),
+				}),
+				{ TextColor3 = COLORS.muted, TextSize = 16 }
+			),
+		}
+		if footballer.adminMade then
+			table.insert(children, label(T("market.notSellable"), { TextColor3 = COLORS.muted, TextSize = 16 }))
+		elseif not Injuries.IsAvailable(footballer, now) then
+			table.insert(children, label(T("market.unavailableShort"), { TextColor3 = COLORS.muted, TextSize = 16 }))
+		elseif canSell then
+			table.insert(children, label(T("market.priceHint"), { TextColor3 = COLORS.muted, TextSize = 16 }))
+			local entries = {}
+			for _, price in TransferMarket.Presets(footballer.rating, footballer.potential) do
+				table.insert(entries, {
+					text = formatCoins(price),
+					onClick = function()
+						marketRequest("list", footballer.id, price)
+					end,
+				})
+			end
+			table.insert(children, buttonRow(entries))
+		end
+		card(children).Parent = content
+	end
+	if not canSell then
+		card({
+			label(T("error.squadMinimum", { min = Config.STARTING_PLAYERS }), { TextColor3 = COLORS.muted, TextSize = 16 }),
+		}).Parent = content
+	end
+end
+
 function renderers.Squad(profile)
+	if state.marketView and profile.market and profile.market.open then
+		renderMarket(profile)
+		return
+	end
+	state.marketView = nil
 	local squad = profile.squad
-	local full = #squad >= Config.MAX_SQUAD_SIZE
+	-- Joueurs en vente sur le marché et achats en cours : places réservées.
+	local reserved = #((profile.market or {}).listings or {}) + ((profile.market or {}).buying or 0)
+	local full = #squad + reserved >= Config.MAX_SQUAD_SIZE
 	card({
 		label(
 			T("squad.count", { count = #squad, max = Config.MAX_SQUAD_SIZE }),
@@ -879,6 +1120,7 @@ function renderers.Squad(profile)
 			}),
 	}).Parent =
 		content
+	marketEntryCard(profile).Parent = content
 
 	-- Centre de formation : jeunes repérés, à signer à bas prix.
 	local prospects = profile.prospects or {}
@@ -3080,6 +3322,17 @@ function UIController.SetLeaderboard(leaderboard)
 	end
 	state.leaderboard = leaderboard
 	if currentTab == "Ranking" then
+		UIController.Refresh()
+	end
+end
+
+-- Offres du marché des transferts entre joueurs (MarketService).
+function UIController.SetMarket(market)
+	if type(market) ~= "table" or type(market.offers) ~= "table" then
+		return
+	end
+	state.marketOffers = market.offers
+	if currentTab == "Squad" and state.marketView == "buy" then
 		UIController.Refresh()
 	end
 end

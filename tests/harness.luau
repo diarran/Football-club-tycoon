@@ -539,6 +539,12 @@ game:GetService("MemoryStoreService").GetSortedMap = function(_self, name)
 			maybeFail(s)
 			return if alive(key) then deepCopy(s.data[key]) else nil
 		end,
+		RemoveAsync = function(_, key)
+			maybeFail(s)
+			s.data[key] = nil
+			s.expires[key] = nil
+			s.writes += 1
+		end,
 		GetRangeAsync = function(_, direction, count)
 			maybeFail(s)
 			s.reads += 1

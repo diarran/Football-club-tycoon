@@ -31,7 +31,7 @@ Onglet **Test** > dans la zone **Clients and Servers**, choisis **Local Server**
 Joue dans les fenêtres des joueurs. Pour finir : **Cleanup** (ou Stop) dans la fenêtre
 principale.
 
-## 5. Ce qu'il faut vérifier (28 points, environ 55 minutes)
+## 5. Ce qu'il faut vérifier (29 points, environ 60 minutes)
 
 Note ✅ ou ❌ pour chaque point, avec son numéro. Si c'est ❌, fais une capture
 d'écran. Pendant tout le test, la fenêtre **Sortie** ne doit montrer **aucune ligne
@@ -181,10 +181,20 @@ rouge**.
 
 27. **Couleurs vues par l'autre** : le joueur 1 change ses couleurs dans **Prestige** ;
     le joueur 2 voit le terrain du joueur 1 se repeindre.
+28. **Marché des transferts entre joueurs** (dans Studio il est ouvert tout de suite ;
+    dans le vrai jeu, à partir de la Division 5). Si le code admin est actif, retape-le
+    pour revenir à ton vrai solde : le marché est fermé pendant l'argent illimité.
+    Il faut au moins 4 joueurs dans l'effectif pour vendre. Dans **Effectif**, la carte
+    **🔁 Marché des transferts entre joueurs** : le joueur 1 clique **Vendre**, puis un
+    des 3 prix sous un de ses joueurs : le joueur quitte son équipe et apparaît dans
+    **Tes joueurs en vente**. Le joueur 2 clique **Acheter** : il voit l'offre, clique
+    **Acheter · … FC** : le joueur arrive dans son effectif, son solde baisse du prix,
+    et le joueur 1 reçoit **« Vendu ! … »** avec 90 % du prix. Revends un autre joueur
+    puis clique **Retirer de la vente** : il revient dans l'équipe.
 
 **Dans le jeu publié (sauvegarde active)**
 
-28. **Retour au jeu** : joue un peu, quitte, attends **5 minutes** et reviens : ton
+29. **Retour au jeu** : joue un peu, quitte, attends **5 minutes** et reviens : ton
     solde, ton staff, tes contrats, tes titulaires, ta coupe et tes couleurs sont toujours là, et une
     fenêtre **« Pendant ton absence… »** indique ce que ton club a rapporté.
 

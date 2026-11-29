@@ -126,6 +126,26 @@ function SquadService.RefreshEnergy(data)
 	data.lastEnergyUpdate = now
 end
 
+-- Places occupées : effectif + joueurs en vitrine sur le marché des transferts
+-- (ils reviennent si l'annonce expire) + achats en cours de validation.
+function SquadService.SlotsUsed(data): number
+	local market = data.market
+	local extra = 0
+	if type(market) == "table" then
+		extra = (if type(market.listings) == "table" then #market.listings else 0)
+			+ (if type(market.buying) == "table" then #market.buying else 0)
+	end
+	return #data.squad + extra
+end
+
+-- Code admin (mode illimité) : un footballeur obtenu ou amélioré avec l'argent
+-- illimité ne pourra jamais être vendu sur le marché des transferts.
+local function tagAdmin(data, footballer)
+	if data.admin and data.admin.unlimited then
+		footballer.adminMade = true
+	end
+end
+
 function SquadService.GetSquad(player: Player)
 	local data = PlayerDataService.GetData(player)
 	return data and data.squad or {}
@@ -136,7 +156,7 @@ function SquadService.TryRecruit(player: Player): (boolean, string)
 	if not data then
 		return false, Locale.TP(player, "error.profileNotLoaded")
 	end
-	if #data.squad >= Config.MAX_SQUAD_SIZE then
+	if SquadService.SlotsUsed(data) >= Config.MAX_SQUAD_SIZE then
 		return false, Locale.TP(player, "error.squadFull", { max = Config.MAX_SQUAD_SIZE })
 	end
 	if not EconomyService.TrySpend(player, PlayerConfig.RECRUIT_COST, "recruit") then
@@ -148,6 +168,7 @@ function SquadService.TryRecruit(player: Player): (boolean, string)
 		PlayerConfig.RECRUIT_RATING_MIN,
 		PlayerConfig.RECRUIT_RATING_MAX
 	)
+	tagAdmin(data, footballer)
 	table.insert(data.squad, footballer)
 	PlayerDataService.MarkChanged(player)
 	DailyService.Track(player, "recruit") -- mission du jour
@@ -211,7 +232,7 @@ function SquadService.TrySignProspect(player: Player, prospectId): (boolean, str
 	if not index then
 		return false, Locale.TP(player, "error.unknownProspect")
 	end
-	if #data.squad >= Config.MAX_SQUAD_SIZE then
+	if SquadService.SlotsUsed(data) >= Config.MAX_SQUAD_SIZE then
 		return false, Locale.TP(player, "error.squadFull", { max = Config.MAX_SQUAD_SIZE })
 	end
 	local prospect = prospects[index]
@@ -231,6 +252,7 @@ function SquadService.TrySignProspect(player: Player, prospectId): (boolean, str
 		value = prospect.rating * 30,
 		salary = prospect.rating * 2,
 		youth = true, -- formé au club : progression accélérée
+		adminMade = if data.admin and data.admin.unlimited then true else nil,
 		xp = 0,
 		trainedAt = 0,
 		injuredUntil = 0,
@@ -318,6 +340,7 @@ function SquadService.TryTransfer(player: Player): (boolean, string)
 		market.ratingMax,
 		market.potentialBonusMax
 	)
+	tagAdmin(data, newcomer)
 	local slot = table.find(data.squad, weakest)
 	data.squad[slot] = newcomer
 	-- Le nouveau joueur prend la place du partant dans la composition.
@@ -457,6 +480,7 @@ function SquadService.TryTrain(player: Player, footballerId): (boolean, string)
 	local xp = Training.SessionXp(footballer, teamBonus, Staff.Effect(data.staff, "growthBonus") + Campus.Effect(data.campus, "growthBonus")) -- + complexe sportif
 	footballer.energy = math.max(0, footballer.energy - Training.SESSION_ENERGY)
 	footballer.trainedAt = os.time()
+	tagAdmin(data, footballer)
 	local gained = Training.AddXp(footballer, xp)
 	PlayerDataService.MarkChanged(player)
 	if gained > 0 then

@@ -150,6 +150,7 @@ end)
 Net.Get("ChallengeUpdated").OnClientEvent:Connect(UIController.SetChallenges)
 Net.Get("TournamentUpdated").OnClientEvent:Connect(UIController.SetTournament)
 Net.Get("LeaderboardUpdated").OnClientEvent:Connect(UIController.SetLeaderboard)
+Net.Get("MarketUpdated").OnClientEvent:Connect(UIController.SetMarket)
 
 -- État initial (si le profil était déjà chargé avant ce script).
 task.spawn(function()
