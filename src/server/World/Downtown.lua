@@ -266,6 +266,8 @@ function Downtown.build(parent: Instance): Model
 	end
 
 	CityBuildings.build(model, origin)
+	-- Décor fixe : pas de contacts ni d'ombres inutiles (performances téléphone).
+	PartUtil.optimize(model)
 
 	model.Parent = parent
 	return model

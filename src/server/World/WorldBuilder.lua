@@ -272,6 +272,7 @@ function WorldBuilder.buildDistrict(parent: Instance?): Model
 		return existing
 	end
 	local district = District.build(target)
+	PartUtil.optimize(district)
 	-- Centre-ville commerçant à l'est du quartier (concessionnaire, hôtel, banque…).
 	-- Une erreur ici ne doit jamais empêcher les clubs de s'installer.
 	local ok, err = pcall(Downtown.build, target)
@@ -340,6 +341,7 @@ function WorldBuilder.buildPlot(slotIndex: number, levelsOrOptions: { [string]: 
 	end
 	buildPrestige(plot, slotIndex, look, ctx)
 	CampusZone.build(plot, WorldConfig.getPlotCFrame(slotIndex), look.campus, ctx, { trophies = look.trophies or {}, titles = look.titles or 0 })
+	PartUtil.optimize(plot) -- allègement téléphone (contacts, rayons, petites ombres)
 
 	plot.Parent = Workspace
 	return plot
@@ -362,7 +364,9 @@ function WorldBuilder.setFacilityLevel(plot: Model, facilityId: string, level: n
 	if old then
 		old:Destroy()
 	end
-	return buildFacility(plot, slotIndex, facilityId, clampLevel(level), ctx)
+	local model = buildFacility(plot, slotIndex, facilityId, clampLevel(level), ctx)
+	PartUtil.optimize(model)
+	return model
 end
 
 function WorldBuilder.setClubName(plot: Model, clubName: string)

@@ -171,13 +171,19 @@ function TrafficController.UpdateLights(t: number?)
 		return main, cross
 	end
 	lastLights = key
+	local kept = {}
 	for _, part in signals do
+		if not part.Parent then
+			continue -- feu déchargé (trop loin) : oublié
+		end
+		table.insert(kept, part)
 		local axis = part:GetAttribute("SignalAxis")
 		local color = part:GetAttribute("SignalColor")
 		local lit = (if axis == "main" then main else cross) == color
 		part.Color = if lit then LIGHT_ON[color] else LIGHT_OFF
 		part.Material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	end
+	signals = kept
 	return main, cross
 end
 
@@ -238,8 +244,25 @@ local function findSignals(city: Instance)
 	lastLights = nil
 end
 
+-- Chargement progressif (StreamingEnabled) : les feux éloignés arrivent plus
+-- tard, ou repartent ; on suit les ajouts et on ignore les pièces retirées.
+local watching = false
+local function watchSignals()
+	if watching then
+		return
+	end
+	watching = true
+	workspace.DescendantAdded:Connect(function(d)
+		if d:IsA("BasePart") and d:GetAttribute("SignalColor") and not table.find(signals, d) then
+			table.insert(signals, d)
+			lastLights = nil
+		end
+	end)
+end
+
 function TrafficController.Attach(city: Instance)
 	findSignals(city)
+	watchSignals()
 	if not folder then
 		folder = Instance.new("Folder")
 		folder.Name = "Traffic"
