@@ -1304,7 +1304,7 @@ local function challengeCards()
 				T(
 					if challenge.friendly then "friends.friendlyIncomingTitle" else "challenge.incomingTitle",
 					{ club = challenge.clubName, owner = challenge.ownerName }
-				),
+				) .. (if challenge.friend then "  · " .. T("friends.tag") else ""),
 				{
 					Font = Enum.Font.GothamBold,
 					TextColor3 = COLORS.gold,
@@ -1316,11 +1316,17 @@ local function challengeCards()
 					else T("challenge.incomingLine", { stake = challenge.stake }),
 				{ TextSize = 16 }
 			),
+			-- Style joué si on accepte : celui choisi plus bas dans l'onglet.
+			label(T("friendly.yourTactic", { tactic = T("tactic." .. Tactics.Sanitize(state.selectedTactic)) }), {
+				TextSize = 14,
+				TextColor3 = COLORS.muted,
+				Name = "ChallengeTactic",
+			}),
 			buttonRow({
 				{
 					text = T("challenge.accept"),
 					onClick = function()
-						Net.Get("RequestChallengeResponse"):FireServer(challenge.id, true)
+						Net.Get("RequestChallengeResponse"):FireServer(challenge.id, true, state.selectedTactic)
 					end,
 				},
 				{
@@ -1388,14 +1394,14 @@ local function weatherCard()
 end
 
 function renderers.Matches(profile)
-	tournamentCard()
-	challengeCards()
 	-- Tactique : 5 styles sur 2 rangées (lisible au téléphone), puis ce que
 	-- bat le style choisi. Le premier affichage reprend le dernier style joué.
 	if not state.tacticLoaded then
 		state.tacticLoaded = true
 		state.selectedTactic = Tactics.Sanitize(profile.tactic)
 	end
+	tournamentCard()
+	challengeCards()
 	local mine = Tactics.Sanitize(state.selectedTactic)
 	local function tacticEntries(ids)
 		local entries = {}
@@ -1712,10 +1718,19 @@ function renderers.Matches(profile)
 				end,
 			})
 		end
+		local friendlyLeft = if profile.friends and type(profile.friends.friendlyLeft) == "number"
+			then profile.friends.friendlyLeft
+			else Friends.FRIENDLY_BONUS_PER_DAY
 		card({
 			label(T("challenge.stakeTitle"), { Font = Enum.Font.GothamBold }),
 			label(T("challenge.stakeHelp"), { TextColor3 = COLORS.muted, TextSize = 14 }),
 			buttonRow(entries),
+			label(T("friendly.help", {
+				coins = Friends.FRIENDLY_BONUS,
+				win = Friends.FRIENDLY_WIN_BONUS,
+				count = friendlyLeft,
+				max = Friends.FRIENDLY_BONUS_PER_DAY,
+			}), { TextColor3 = COLORS.accent, TextSize = 14, Name = "FriendlyHelp" }),
 		}).Parent =
 			content
 	end
@@ -1746,7 +1761,16 @@ function renderers.Matches(profile)
 						text = T("challenge.send", { stake = state.selectedStake }),
 						color = COLORS.accentDark,
 						onClick = function()
-							Net.Get("RequestChallenge"):FireServer(club.id, state.selectedStake)
+							Net.Get("RequestChallenge"):FireServer(club.id, state.selectedStake, state.selectedTactic)
+						end,
+					},
+				}),
+				-- Match amical : sans mise, avec le style choisi plus haut.
+				buttonRow({
+					{
+						text = "🤝 " .. T("friends.friendlyButton"),
+						onClick = function()
+							Net.Get("RequestChallenge"):FireServer(club.id, 0, state.selectedTactic)
 						end,
 					},
 				}),
@@ -1944,12 +1968,17 @@ function renderers.Ranking(profile)
 	for rank, club in state.clubs do
 		local friend = isFriendClub(profile, club.id)
 		local friendRow = nil
-		if friend then
+		-- Match amical possible avec tous les autres clubs du serveur.
+		if club.id ~= myId then
 			friendRow = buttonRow({
 				{
-					text = T("friends.friendlyButton"),
+					text = "🤝 " .. T("friends.friendlyButton"),
 					onClick = function()
-						Net.Get("RequestChallenge"):FireServer(club.id, 0)
+						Net.Get("RequestChallenge"):FireServer(
+							club.id,
+							0,
+							state.selectedTactic or (profile and profile.tactic)
+						)
 					end,
 				},
 			})
@@ -3289,6 +3318,31 @@ function UIController.ShowMatchResult(result)
 		if (result.friendlyBonus or 0) > 0 then
 			add(label(T("friends.friendlyBonus", { coins = formatCoins(result.friendlyBonus) }), {
 				TextColor3 = COLORS.accent,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}))
+		end
+		-- Amical : styles des deux clubs et bilan face à face.
+		if result.friendly and result.myTactic and result.theirTactic then
+			add(label(T("friendly.styles", {
+				mine = T("tactic." .. Tactics.Sanitize(result.myTactic)),
+				theirs = T("tactic." .. Tactics.Sanitize(result.theirTactic)),
+			}), {
+				Name = "FriendlyStyles",
+				TextColor3 = COLORS.muted,
+				TextSize = 14,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}))
+		end
+		if result.friendly and type(result.record) == "table" then
+			add(label(T("friendly.record", {
+				club = result.awayName or "",
+				wins = result.record.wins or 0,
+				draws = result.record.draws or 0,
+				losses = result.record.losses or 0,
+			}), {
+				Name = "FriendlyRecord",
+				TextColor3 = COLORS.gold,
+				TextSize = 14,
 				TextXAlignment = Enum.TextXAlignment.Center,
 			}))
 		end
