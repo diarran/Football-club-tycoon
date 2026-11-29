@@ -55,6 +55,7 @@ Net.Requests = {
 	"RequestCity", -- (action: string, arg) centre-ville : voitures, banque, hôtel, déplacements (CityService)
 	"RequestRace", -- (action: string, arg) courses en ville : "create" (circuitId), "join", "leave", "start" (RaceService)
 	"RequestMarket", -- (action: string, ...) marché entre joueurs : "browse", "list" (footballerId, prix), "cancel" (id), "buy" (id) (MarketService)
+	"RequestDiscovery", -- (action: string, arg) « Nouveautés » : "seen" (id), "claim" (id), "quiet" (bool) (DiscoveryService)
 }
 
 -- Serveur -> client (notifications)
