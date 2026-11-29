@@ -188,9 +188,21 @@ local function makeDrivable(player: Player, model: Model, def)
 				d.Massless = d.Name ~= "Axle"
 			end
 			d.Anchored = false
+			-- Téléphone : pas de contacts à calculer (sauf le siège, qui en a besoin
+			-- pour s'asseoir) et pas d'ombre pour les petites pièces.
+			if not d:IsA("VehicleSeat") then
+				d.CanTouch = false
+			end
+			if math.max(d.Size.X, d.Size.Y, d.Size.Z) < 1.5 then
+				d.CastShadow = false
+			end
 		end
 	end
 	chassis.CanCollide = false
+	-- Chargement progressif du décor : la voiture arrive ou part d'un bloc, jamais à moitié.
+	pcall(function()
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	end)
 
 	model:SetAttribute("OwnerId", player.UserId)
 	model:SetAttribute("CarId", def.id)

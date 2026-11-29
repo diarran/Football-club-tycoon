@@ -1,6 +1,7 @@
 -- Performances sur téléphone : décor allégé (contacts, rayons, ombres), budget de
 -- Parts et de lumières par terrain au maximum (installations niveau 5 + mode
--- Création complet), projecteurs lointains éteints côté client.
+-- Création complet), centre-ville et voitures, projecteurs lointains éteints
+-- côté client.
 local S = H.boot(MODULES)
 local WorldBuilder = mock.run(MODULES.WorldBuilder)
 local WorldConfig = mock.run(MODULES.WorldConfig)
@@ -110,6 +111,47 @@ H.test("quartier et installation reconstruite : allégés aussi", function()
 	local model = WorldBuilder.setFacilityLevel(plot, "Stands", 3)
 	H.ok(model, "stade reconstruit")
 	H.eq(#audit(model).problems, 0, "installation reconstruite allégée")
+end)
+
+H.test("centre-ville : décor allégé, voiture du joueur sans contacts inutiles", function()
+	local City = mock.run(MODULES.City)
+	local city = workspace:FindFirstChild(City.NAME)
+	H.ok(city, "centre-ville")
+	local r = audit(city)
+	H.ok(r.parts <= 1600, "centre-ville : au plus 1 600 Parts (" .. r.parts .. ")")
+	H.ok(r.lights <= 30, "centre-ville : au plus 30 lumières (" .. r.lights .. ")")
+	H.eq(#r.problems, 0, "centre-ville allégé : " .. table.concat(r.problems, " / "))
+	-- Voiture conduite : seul le siège garde les contacts (pour s'asseoir).
+	local p = players[2]
+	local character = Instance.new("Model")
+	character.Name = p.Name
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.CFrame = CFrame.new(0, 3, 0)
+	root.Parent = character
+	local humanoid = Instance.new("Humanoid")
+	humanoid.Parent = character
+	character.PivotTo = function(self, cf)
+		root.CFrame = cf
+	end
+	character.Parent = workspace
+	p.Character = character
+	H.advance(City.CAR_SPAWN_COOLDOWN + 1)
+	H.fire(p, "RequestCity", "spawnCar")
+	local car = workspace.PlayerCars:FindFirstChild("Car_" .. p.UserId)
+	H.ok(car, "voiture sortie")
+	local seats, touching = 0, {}
+	for _, d in car:GetDescendants() do
+		if d:IsA("VehicleSeat") then
+			seats += 1
+			H.ok(d.CanTouch ~= false, "le siège garde ses contacts")
+		elseif d:IsA("BasePart") and d.CanTouch ~= false then
+			table.insert(touching, d.Name)
+		end
+	end
+	H.eq(seats, 1, "un siège conducteur")
+	H.eq(#touching, 0, "aucune autre pièce avec contacts : " .. table.concat(touching, ", "))
+	H.fire(p, "RequestCity", "despawnCar")
 end)
 
 H.test("optimize : ne touche ni aux sièges, ni aux pièces mobiles, ni aux invites", function()
