@@ -37,8 +37,8 @@ Net.Requests = {
 	"RequestSetIdentity", -- (field: string, value) identité du club : "primary"/"secondary" (id de couleur), "pattern", "crest" (1-6), ou ("reset")
 	"RequestBuyPattern", -- (patternId: string) acheter un motif de maillot en FC Coins (ClubIdentity)
 	"RequestBuyExclusive", -- (key: string) ouvrir l'achat Robux d'un produit de Monetization
-	"RequestChallenge", -- (clubId: string, stake: number) défier un club du serveur
-	"RequestChallengeResponse", -- (challengeId: number, accept: boolean)
+	"RequestChallenge", -- (clubId: string, stake: number, tactic: string?) défier un club (mise 0 = match amical)
+	"RequestChallengeResponse", -- (challengeId: number, accept: boolean, tactic: string?)
 	"RequestTournamentJoin", -- () s'inscrire au tournoi du serveur
 	"RequestGroupReward", -- () bonus unique après avoir rejoint le groupe Roblox (CommunityService)
 	"RequestAdminCode", -- (code: string) code admin secret, vérifié par le serveur (AdminService)

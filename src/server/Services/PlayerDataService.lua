@@ -106,8 +106,17 @@ local function defaultData()
 		-- Groupe Roblox (CommunityService) : bonus unique déjà reçu ?
 		community = { groupRewardClaimed = false },
 		-- Amis (FriendService) : bonus de bienvenue reçu, amis déjà comptés
-		-- pour la prime d'invitation ({ ["UserId"] = true }), matchs amicaux du jour.
-		friends = { welcomeClaimed = false, referred = {}, rewardsGiven = 0, friendlyDay = -1, friendlyCount = 0 },
+		-- pour la prime d'invitation ({ ["UserId"] = true }), matchs amicaux du jour,
+		-- bilan face à face des amicaux ({ ["UserId"] = { w, d, l, at } }), amicaux joués.
+		friends = {
+			welcomeClaimed = false,
+			referred = {},
+			rewardsGiven = 0,
+			friendlyDay = -1,
+			friendlyCount = 0,
+			records = {},
+			friendliesPlayed = 0,
+		},
 		-- Marché des transferts entre joueurs (MarketService, shared/TransferMarket.lua) :
 		-- joueurs en vitrine, achats payés en cours de validation.
 		market = { listings = {}, buying = {}, nextId = 1, sold = 0, bought = 0 },

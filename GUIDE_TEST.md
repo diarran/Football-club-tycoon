@@ -174,6 +174,12 @@ rouge**.
 24. **Deux clubs** : chaque joueur a son terrain et voit l'autre dans **Classement**.
 25. **Défi** : dans **Matchs**, le joueur 1 clique **Défier** ; le joueur 2 accepte :
     les deux voient le résultat.
+25 bis. **Match amical** : dans **Matchs**, le joueur 1 choisit un style (par exemple
+    **Offensive**) puis clique **🤝 Match amical** sous le club du joueur 2. Le joueur 2
+    voit **« Match amical proposé par … »** avec la ligne **« Ton style pour ce match »**,
+    puis clique **Accepter**. Les deux voient le score, **« Ton style : … · Son style : … »**,
+    le **Bilan face à …** et un petit bonus (+50, +75 pour le gagnant). Relance tout de
+    suite un amical entre les mêmes clubs : un message dit **« Rejouez dans … min »**.
 26. **Visiteur et tournoi** : le joueur 2 va sur le terrain du joueur 1, qui lance un
     match : le joueur 2 voit le match se jouer, sans que sa caméra bouge. Environ
     **3 minutes** après le Start, inscris les deux joueurs au **tournoi** dans

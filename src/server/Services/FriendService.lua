@@ -218,8 +218,9 @@ local function friendlyCountToday(data): number
 	return data.friends.friendlyCount
 end
 
--- Bonus d'un match amical (0 si la limite du jour est atteinte).
-function FriendService.GrantFriendlyBonus(player: Player): number
+-- Bonus d'un match amical (0 si la limite du jour est atteinte). Le
+-- gagnant reçoit FRIENDLY_WIN_BONUS en plus, dans la même limite.
+function FriendService.GrantFriendlyBonus(player: Player, won: boolean?): number
 	local data = PlayerDataService.GetData(player)
 	if not data then
 		return 0
@@ -230,8 +231,62 @@ function FriendService.GrantFriendlyBonus(player: Player): number
 	end
 	data.friends.friendlyDay = Daily.Day(os.time())
 	data.friends.friendlyCount = count + 1
-	EconomyService.Add(player, Friends.FRIENDLY_BONUS, "match amical")
-	return Friends.FRIENDLY_BONUS
+	local amount = Friends.FRIENDLY_BONUS + (if won then Friends.FRIENDLY_WIN_BONUS else 0)
+	EconomyService.Add(player, amount, "match amical")
+	return amount
+end
+
+-- Bilan face à face des amicaux contre un adversaire (lecture seule).
+function FriendService.FriendlyRecord(data, opponentUserId: number)
+	local records = data and type(data.friends.records) == "table" and data.friends.records or {}
+	local entry = records[tostring(opponentUserId)]
+	if type(entry) ~= "table" then
+		return { wins = 0, draws = 0, losses = 0 }
+	end
+	local function count(v)
+		return if type(v) == "number" and v == v and v >= 0 and v < 1e6 then math.floor(v) else 0
+	end
+	return { wins = count(entry.w), draws = count(entry.d), losses = count(entry.l) }
+end
+
+-- Enregistre un amical joué ("Win" / "Draw" / "Loss" du point de vue du
+-- club) et renvoie le bilan à jour. Seuls les FRIENDLY_RECORD_MAX
+-- adversaires les plus récents sont gardés (sauvegarde légère).
+function FriendService.RecordFriendly(player: Player, opponentUserId: number, outcome: string)
+	local data = PlayerDataService.GetData(player)
+	if not data then
+		return { wins = 0, draws = 0, losses = 0 }
+	end
+	if type(data.friends.records) ~= "table" then
+		data.friends.records = {}
+	end
+	local records = data.friends.records
+	local record = FriendService.FriendlyRecord(data, opponentUserId)
+	if outcome == "Win" then
+		record.wins += 1
+	elseif outcome == "Loss" then
+		record.losses += 1
+	else
+		record.draws += 1
+	end
+	records[tostring(opponentUserId)] = { w = record.wins, d = record.draws, l = record.losses, at = os.time() }
+	local played = data.friends.friendliesPlayed
+	data.friends.friendliesPlayed = (if type(played) == "number" and played == played then played else 0) + 1
+	-- Trop d'adversaires : on oublie les plus anciens (et les entrées abîmées).
+	local list = {}
+	for key, entry in records do
+		local at = type(entry) == "table" and type(entry.at) == "number" and entry.at == entry.at and entry.at or -math.huge
+		table.insert(list, { key = key, at = at })
+	end
+	if #list > Friends.FRIENDLY_RECORD_MAX then
+		table.sort(list, function(x, y)
+			return x.at < y.at
+		end)
+		for i = 1, #list - Friends.FRIENDLY_RECORD_MAX do
+			records[list[i].key] = nil
+		end
+	end
+	return record
 end
 
 function FriendService.Snapshot(player: Player, data)
@@ -245,6 +300,7 @@ function FriendService.Snapshot(player: Player, data)
 		clubIds = clubIds,
 		friendlyLeft = math.max(0, Friends.FRIENDLY_BONUS_PER_DAY - friendlyCountToday(data)),
 		rewardsGiven = data.friends.rewardsGiven,
+		friendliesPlayed = data.friends.friendliesPlayed,
 	}
 end
 

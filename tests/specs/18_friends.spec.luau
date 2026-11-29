@@ -47,7 +47,10 @@ local function incomingId(p)
 end
 
 local function settle()
-	H.advance(math.max(C.SEND_COOLDOWN_SECONDS, C.PAIR_COOLDOWN_SECONDS, C.EXPIRE_SECONDS) + 1)
+	H.advance(
+		math.max(C.SEND_COOLDOWN_SECONDS, C.PAIR_COOLDOWN_SECONDS, C.EXPIRE_SECONDS, Friends.FRIENDLY_PAIR_COOLDOWN_SECONDS)
+			+ 1
+	)
 end
 
 local function playFriendly(from, to, stake)
@@ -76,9 +79,13 @@ H.test("match amical entre amis : sans mise, petit bonus pour chacun", function(
 	local ra, rb = lastResult(a), lastResult(b)
 	H.eq(ra.friendly, true, "résultat amical (Alice)")
 	H.eq(rb.friendly, true, "résultat amical (Bruno)")
-	H.eq(ra.friendlyBonus, Friends.FRIENDLY_BONUS, "bonus Alice")
-	H.eq(da.coins, 3000 + Friends.FRIENDLY_BONUS, "solde d'Alice")
-	H.eq(db.coins, 3000 + Friends.FRIENDLY_BONUS, "solde de Bruno")
+	local function expected(r)
+		return Friends.FRIENDLY_BONUS + (if r.outcome == "Win" then Friends.FRIENDLY_WIN_BONUS else 0)
+	end
+	H.eq(ra.friendlyBonus, expected(ra), "bonus Alice (+ prime du gagnant)")
+	H.eq(rb.friendlyBonus, expected(rb), "bonus Bruno")
+	H.eq(da.coins, 3000 + ra.friendlyBonus, "solde d'Alice")
+	H.eq(db.coins, 3000 + rb.friendlyBonus, "solde de Bruno")
 	H.eq(snap(a).friendlyLeft, Friends.FRIENDLY_BONUS_PER_DAY - 1, "un bonus utilisé")
 end)
 
@@ -98,7 +105,7 @@ H.test("bonus amical limité par jour, puis renouvelé le lendemain", function()
 	H.eq(snap(a).friendlyLeft, Friends.FRIENDLY_BONUS_PER_DAY, "nouveau jour : bonus revenus")
 end)
 
-H.test("pas de bonus : défi avec mise entre amis, ou sans mise avec un non-ami", function()
+H.test("défi avec mise entre amis = défi normal ; amical aussi possible avec un non-ami", function()
 	settle()
 	da.coins, db.coins, dc.coins = 3000, 3000, 3000
 	local ra = playFriendly(a, b, 100)
@@ -107,8 +114,8 @@ H.test("pas de bonus : défi avec mise entre amis, ou sans mise avec un non-ami"
 	settle()
 	da.coins, dc.coins = 3000, 3000
 	local rc = playFriendly(c, a, 0)
-	H.ok(not rc.friendly, "Chloé n'est pas amie d'Alice")
-	H.eq(da.coins + dc.coins, 6000, "aucun bonus")
+	H.ok(rc.friendly, "amical aussi avec Chloé, qui n'est pas amie d'Alice")
+	H.eq(rc.friend, false, "mais sans l'étiquette « Ami »")
 end)
 
 H.test("invitation : bienvenue pour l'ami, prime pour l'inviteur, une seule fois", function()
@@ -205,7 +212,7 @@ H.test("client : carte Amis, invitation Roblox, étiquette Ami et bouton Match a
 	H.flush()
 	H.eq(#invites, 1, "fenêtre d'invitation Roblox ouverte")
 	H.ok(H.findText(gui, "· Ami"), "club de Bruno marqué Ami")
-	H.click(gui, "Match amical")
+	H.click(gui, "🤝 Match amical")
 	H.flush()
 	local id, entry = incomingId(b)
 	H.ok(id and entry.friendly, "match amical envoyé à Bruno")
