@@ -95,6 +95,11 @@ function RaceTrack.build(parent: Instance, origin: CFrame): Model
 	counter.CanQuery = false
 	counter.CanTouch = false
 	counter:SetAttribute("CityCounter", "race")
+	-- Position publiée pour le repère « Nouveautés » (le guichet lointain n'est
+	-- pas encore chargé chez le client avec StreamingEnabled).
+	if workspace:GetAttribute("CityCounter_" .. "race") == nil then
+		workspace:SetAttribute("CityCounter_" .. "race", counter.CFrame.Position)
+	end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "CityPrompt"
 	prompt:SetAttribute("CityCounter", "race")

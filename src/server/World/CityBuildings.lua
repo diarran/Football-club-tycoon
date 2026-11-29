@@ -62,6 +62,11 @@ local function counter(parent: Instance, o: CFrame, pos: Vector3, kind: string)
 	part.CanQuery = false
 	part.CanTouch = false
 	part:SetAttribute("CityCounter", kind)
+	-- Position publiée pour le repère « Nouveautés » (le guichet lointain n'est
+	-- pas encore chargé chez le client avec StreamingEnabled).
+	if workspace:GetAttribute("CityCounter_" .. kind) == nil then
+		workspace:SetAttribute("CityCounter_" .. kind, part.CFrame.Position)
+	end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "CityPrompt"
 	prompt:SetAttribute("CityCounter", kind)

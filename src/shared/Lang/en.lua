@@ -1199,6 +1199,7 @@ return {
 	["discovery.done"] = "✓ Done",
 	["discovery.close"] = "Close",
 	["discovery.claimed"] = "Successful discovery: +{coins} FC!",
+	["discovery.error.admin"] = "Reward kept for later: claim it after unlimited money mode (admin code).",
 	["discovery.tips"] = "Tip cards",
 	["discovery.marker"] = "📍 {name} · {m} m",
 	["discovery.lock.tutorial"] = "Unlocks at the end of the tutorial.",

@@ -61,6 +61,9 @@ start("DiscoveryController", DiscoveryController.Init, UIController.GetScreenGui
 		local racing = type(race) == "table" and (race.phase == "countdown" or race.phase == "racing")
 		return MatchReplayController.IsPlaying() or racing
 	end,
+	covered = function()
+		return UIController.HasOpenWindow() or (CityController.IsOpen())
+	end,
 })
 start("NpcController", NpcController.Init) -- PNJ : supporters, joueurs, gardiens, passants
 start("SoundController", function()
