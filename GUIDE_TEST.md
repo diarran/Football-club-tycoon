@@ -31,7 +31,7 @@ Onglet **Test** > dans la zone **Clients and Servers**, choisis **Local Server**
 Joue dans les fenêtres des joueurs. Pour finir : **Cleanup** (ou Stop) dans la fenêtre
 principale.
 
-## 5. Ce qu'il faut vérifier (25 points, environ 45 minutes)
+## 5. Ce qu'il faut vérifier (28 points, environ 55 minutes)
 
 Note ✅ ou ❌ pour chaque point, avec son numéro. Si c'est ❌, fais une capture
 d'écran. Pendant tout le test, la fenêtre **Sortie** ne doit montrer **aucune ligne
@@ -132,15 +132,36 @@ rouge**.
     (Moitié-moitié est gratuit) puis un **Écusson** (1 à 6) : l'écusson du HUD change.
     Lance un match : tes joueurs portent le motif et un short à ta couleur secondaire.
     **Tout remettre d'origine** remet tout comme avant.
-18. **Classement** : la carte **Classement mondial** et ses 3 boutons (Cette semaine,
+18. **Supporters et passants** : reste sur ton terrain. Des supporters marchent
+    vers la **Boutique** et le stade, des gardiens et des joueurs bougent ; toutes les
+    45 secondes un **« +N »** apparaît et ton solde monte un peu. De temps en temps, un
+    message dit **« Tes supporters ont dépensé … »**. Va dans la ville : tu ne gagnes
+    plus rien des supporters tant que tu n'es pas à ton club.
+19. **Centre-ville et voiture** : à gauche de l'écran, sous **Club**, les boutons
+    **Ma voiture** et **Ville** (ils restent cachés pendant le tutoriel : c'est
+    normal). Clique **Ville** : tu arrives au centre-ville (rond-point au ballon
+    géant, feux, voitures qui roulent). Clique **Ma voiture**, assieds-toi dedans et
+    roule avec **Z Q S D** ou les flèches : un compteur de vitesse s'affiche. Au
+    **Concessionnaire auto**, choisis une couleur de peinture ; à la **Banque du
+    football**, **Emprunter** ajoute des FC Coins, puis **Rembourser** les retire.
+    Si le code admin est actif, la banque répond « Mode illimité … la banque est
+    fermée » : c'est voulu. Clique **Mon club** pour revenir.
+20. **Villa, yacht et garage** : avec le code admin actif (tout est gratuit), va à
+    l'**Agence des collines** (au nord de la ville), achète la villa, puis clique
+    **Aller à ma villa** : elle est sur les collines, aux couleurs de ton club. À la
+    **Marina** (au sud, au bord de la mer), achète le yacht. Change ta **Couleur
+    principale** dans **Prestige** : la villa, le yacht et ta voiture sortie prennent
+    la nouvelle couleur tout de suite. Au **Garage tuning**, essaie des jantes ; à la
+    **Station-service**, fais le plein.
+21. **Classement** : la carte **Classement mondial** et ses 3 boutons (Cette semaine,
     Meilleurs clubs, Trophées) ; dans Studio elle dit « Mode test : seulement les clubs
     de ce serveur ». Sur la place, le grand panneau **CLASSEMENT MONDIAL** change de
     tableau toutes les 12 secondes.
-19. **Langue et son** : dans **Paramètres**, 4 boutons de langue. **English**,
+22. **Langue et son** : dans **Paramètres**, 4 boutons de langue. **English**,
     **Español** puis **Português** traduisent tout le menu et les panneaux du stade
     (aucun mot français), puis remets **Français**. **Volume du son** sur **Muet**
     coupe les sons.
-20. **Téléphone** : onglet **Test** > **Device**, choisis un téléphone. Les onglets
+23. **Téléphone** : onglet **Test** > **Device**, choisis un téléphone. Les onglets
     passent sur **2 rangées**, tous lisibles, et le contenu reste dessous. Dans
     **Matchs**, le premier bouton **Jouer** arrive avant la Coupe nationale. Joue un
     match : si la fenêtre de résultat est plus haute que l'écran, on peut la faire
@@ -150,20 +171,20 @@ rouge**.
 
 **À 2 joueurs (Local Server, 2 Players)**
 
-21. **Deux clubs** : chaque joueur a son terrain et voit l'autre dans **Classement**.
-22. **Défi** : dans **Matchs**, le joueur 1 clique **Défier** ; le joueur 2 accepte :
+24. **Deux clubs** : chaque joueur a son terrain et voit l'autre dans **Classement**.
+25. **Défi** : dans **Matchs**, le joueur 1 clique **Défier** ; le joueur 2 accepte :
     les deux voient le résultat.
-23. **Visiteur et tournoi** : le joueur 2 va sur le terrain du joueur 1, qui lance un
+26. **Visiteur et tournoi** : le joueur 2 va sur le terrain du joueur 1, qui lance un
     match : le joueur 2 voit le match se jouer, sans que sa caméra bouge. Environ
     **3 minutes** après le Start, inscris les deux joueurs au **tournoi** dans
     **Matchs** ; un vainqueur est annoncé.
 
-24. **Couleurs vues par l'autre** : le joueur 1 change ses couleurs dans **Prestige** ;
+27. **Couleurs vues par l'autre** : le joueur 1 change ses couleurs dans **Prestige** ;
     le joueur 2 voit le terrain du joueur 1 se repeindre.
 
 **Dans le jeu publié (sauvegarde active)**
 
-25. **Retour au jeu** : joue un peu, quitte, attends **5 minutes** et reviens : ton
+28. **Retour au jeu** : joue un peu, quitte, attends **5 minutes** et reviens : ton
     solde, ton staff, tes contrats, tes titulaires, ta coupe et tes couleurs sont toujours là, et une
     fenêtre **« Pendant ton absence… »** indique ce que ton club a rapporté.
 
