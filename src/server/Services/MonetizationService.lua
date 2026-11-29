@@ -34,6 +34,7 @@ local Net = require(Shared.Net)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local CosmeticService = require(script.Parent.CosmeticService)
 local ClubService = require(script.Parent.ClubService)
+local CityService = require(script.Parent.CityService)
 
 local MonetizationService = {}
 
@@ -60,6 +61,8 @@ end
 local function grant(player: Player, data, product): boolean
 	if product.cosmetic then
 		return CosmeticService.GrantExclusive(player, product.cosmetic)
+	elseif product.cityStyle then
+		return CityService.GrantStyle(player, product.cityStyle)
 	elseif product.boost then
 		local now = os.time()
 		local boost = data.boost
@@ -104,6 +107,7 @@ function MonetizationService.ProcessReceipt(info)
 		local lang = Locale.ForPlayer(player)
 		local message = if product.cosmetic
 			then Locale.T(lang, "shop.thanksItem", { name = Locale.T(lang, "cosmetic." .. product.cosmetic) })
+			elseif product.cityStyle then Locale.T(lang, "shop.thanksItem", { name = Locale.T(lang, "city.paint." .. string.match(product.cityStyle, ":(%a+)$")) })
 			else Locale.T(lang, "shop.thanksBoost", { minutes = product.boost.minutes })
 		Net.FireClient("Notify", player, message, "success")
 		task.spawn(ClubService.RefreshPlot, player)
@@ -132,6 +136,8 @@ function MonetizationService.TryPrompt(player: Player, key): (boolean, string?)
 		if not item or data.cosmetics.owned[item.id] then
 			return false, "error.cosmeticOwned"
 		end
+	elseif product.cityStyle and CityService.OwnsStyle(player, product.cityStyle) then
+		return false, "error.cosmeticOwned"
 	end
 	local ok, err = pcall(function()
 		MarketplaceService:PromptProductPurchase(player, product.productId)

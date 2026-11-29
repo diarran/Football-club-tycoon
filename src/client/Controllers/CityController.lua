@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local City = require(Shared.City)
 local Divisions = require(Shared.Divisions)
 local Locale = require(Shared.Locale)
+local Monetization = require(Shared.Monetization)
 local Net = require(Shared.Net)
 local Race = require(Shared.Race)
 
@@ -206,9 +207,12 @@ local function renderDealer(city)
 			row({ action }),
 		}), 10 + i)
 	end
-	-- Peintures : petits boutons de couleur.
+	-- Peintures gratuites : petits boutons de couleur (les spéciales sont au garage tuning).
 	local swatches = {}
 	for i, paint in City.PAINTS do
+		if paint.price or paint.robux then
+			continue
+		end
 		local club = type(city.clubColor) == "table" and city.clubColor
 		local color = paint.color or (if club then Color3.new(club[1] or 0, club[2] or 0, club[3] or 0) else COLORS.gold)
 		local chosen = city.paint == paint.id
@@ -228,6 +232,155 @@ local function renderDealer(city)
 		label(T("city.paint." .. (city.paint or "club")), { TextColor3 = COLORS.muted, TextSize = 15, LayoutOrder = 2 }),
 		row(swatches),
 	}), 30)
+end
+
+--------------------------------------------------------------------------------
+-- Style (néons, klaxon, plaques, peintures spéciales, coque du yacht, villa)
+--------------------------------------------------------------------------------
+
+local function styleOf(city)
+	return type(city.style) == "table" and city.style or { owned = {}, villa = {} }
+end
+
+-- Grille de boutons de 2 colonnes (même rendu que les jantes).
+local function grid(buttons, order: number)
+	return create("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order }, {
+		create("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, 40), CellPadding = UDim2.new(0, 8, 0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+		table.unpack(buttons),
+	})
+end
+
+-- Bouton d'un objet de style : ✓ porté, nom si acheté, prix sinon, division si verrouillé.
+-- state = "equipped" | "owned" | "buy" | "locked" ; extra = texte du prix ou de la condition.
+local function styleButton(name: string, text: string, state: string, order: number, onClick)
+	local chosen = state == "equipped"
+	return button(text, onClick, {
+		Name = name,
+		Size = UDim2.new(0, 150, 0, 40),
+		TextSize = 15,
+		LayoutOrder = order,
+		AutoButtonColor = state ~= "locked",
+		BackgroundColor3 = if chosen then COLORS.gold elseif state == "locked" then COLORS.disabled else COLORS.chip,
+		TextColor3 = if chosen then COLORS.panel else COLORS.text,
+	})
+end
+
+-- Carte d'une catégorie « un seul choix » de City.STYLE (néon, klaxon, plaque, yacht).
+local function styleCard(city, category: string, order: number, gate: string?)
+	local style = styleOf(city)
+	local buttons = {}
+	for i, item in City.STYLE[category] do
+		local name = T("city.style." .. category .. "." .. item.id)
+		local owned = item.price <= 0 or (style.owned and style.owned[category .. ":" .. item.id])
+		local state, text
+		if style[category] == item.id then
+			state, text = "equipped", "✓ " .. name
+		elseif owned then
+			state, text = "owned", name
+		elseif gate then
+			state, text = "locked", name .. " · " .. gate
+		elseif item.division and not divisionAllows(item.division) then
+			state, text = "locked", name .. " · " .. divisionLabel(item.division)
+		else
+			state, text = "buy", name .. " · " .. coins(item.price)
+		end
+		table.insert(buttons, styleButton("Style_" .. category .. "_" .. item.id, text, state, i, function()
+			if state ~= "locked" then
+				request("style", category .. ":" .. item.id)
+			end
+		end))
+	end
+	add(card({
+		label(T("city.style." .. category .. "Title"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold, LayoutOrder = 1 }),
+		label(T("city.style." .. category .. "Rule"), { TextColor3 = COLORS.muted, TextSize = 15, LayoutOrder = 2 }),
+		grid(buttons, 3),
+	}), order)
+end
+
+-- Peintures spéciales (FC Coins) et peinture exclusive (Robux, visible si ouverte ou possédée).
+local function specialPaintCard(city, order: number)
+	local style = styleOf(city)
+	local buttons = {}
+	for i, paint in City.PAINTS do
+		if not (paint.price or paint.robux) then
+			continue
+		end
+		local key = "paint:" .. paint.id
+		local owned = style.owned and style.owned[key]
+		local product = paint.robux and Monetization.ForCityStyle(key)
+		if paint.robux and not owned and not Monetization.IsAvailable(product) then
+			continue
+		end
+		local name = T("city.paint." .. paint.id)
+		local state, text
+		if city.paint == paint.id then
+			state, text = "equipped", "✓ " .. name
+		elseif owned then
+			state, text = "owned", name
+		elseif paint.robux then
+			state, text = "buy", name .. " · Robux"
+		elseif paint.division and not divisionAllows(paint.division) then
+			state, text = "locked", name .. " · " .. divisionLabel(paint.division)
+		else
+			state, text = "buy", name .. " · " .. coins(paint.price)
+		end
+		local b = styleButton("Style_paint_" .. paint.id, text, state, i, function()
+			if state == "locked" then
+				return
+			elseif paint.robux and not owned then
+				Net.Get("RequestBuyExclusive"):FireServer(product.key)
+			else
+				request("style", key)
+			end
+		end)
+		if state ~= "equipped" then
+			-- Pastille de la couleur à gauche du nom.
+			create("Frame", {
+				Name = "Swatch",
+				BackgroundColor3 = paint.color,
+				Size = UDim2.fromOffset(10, 24),
+				Position = UDim2.new(0, -2, 0.5, -12),
+				Parent = b,
+			}, { corner(4) })
+		end
+		table.insert(buttons, b)
+	end
+	add(card({
+		label(T("city.style.paintTitle"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold, LayoutOrder = 1 }),
+		label(T("city.style.paintRule"), { TextColor3 = COLORS.muted, TextSize = 15, LayoutOrder = 2 }),
+		grid(buttons, 3),
+	}), order)
+end
+
+-- Décorations de la villa : achetées une fois, puis affichées / masquées gratuitement.
+local function villaDecorCard(city, order: number)
+	local style = styleOf(city)
+	local level = city.villa or 0
+	local buttons = {}
+	for i, decor in City.VILLA_DECOR do
+		local name = T("city.style.villa." .. decor.id)
+		local owned = style.owned and style.owned["villa:" .. decor.id]
+		local state, text
+		if owned and style.villa and style.villa[decor.id] then
+			state, text = "equipped", "✓ " .. name
+		elseif owned then
+			state, text = "owned", name
+		elseif level < decor.villa then
+			state, text = "locked", name .. " · " .. T("city.style.needVilla", { level = decor.villa })
+		else
+			state, text = "buy", name .. " · " .. coins(decor.price)
+		end
+		table.insert(buttons, styleButton("Style_villa_" .. decor.id, text, state, i, function()
+			if state ~= "locked" then
+				request("style", "villa:" .. decor.id)
+			end
+		end))
+	end
+	add(card({
+		label(T("city.style.villaTitle"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold, LayoutOrder = 1 }),
+		label(T("city.style.villaRule"), { TextColor3 = COLORS.muted, TextSize = 15, LayoutOrder = 2 }),
+		grid(buttons, 3),
+	}), order)
 end
 
 local function renderBank(city)
@@ -331,6 +484,7 @@ local function renderRealty(city)
 			request("goto", "villa")
 			CityController.Close()
 		end, { Name = "GoVilla", Size = UDim2.new(0, 200, 0, 44) }) }), 20)
+		villaDecorCard(city, 30)
 	end
 end
 
@@ -353,6 +507,7 @@ local function renderMarina(city)
 		label(T("city.yachtDesc", { price = coins(City.YACHT_PRICE) }), { TextColor3 = COLORS.muted, TextSize = 15, LayoutOrder = 2 }),
 		row({ action }),
 	}), 10)
+	styleCard(city, "yacht", 20, if city.yacht then nil else T("city.style.needYacht"))
 end
 
 -- Garage tuning : jantes (achetées une fois) et turbo.
@@ -403,6 +558,11 @@ local function renderTuning(city)
 		}),
 		row({ turboButton }),
 	}), 20)
+	-- Style : purement visuel (aucun effet sur la vitesse ni les courses).
+	specialPaintCard(city, 30)
+	styleCard(city, "neon", 40)
+	styleCard(city, "plate", 50)
+	styleCard(city, "horn", 60)
 end
 
 -- Station-service : plein de super.

@@ -57,7 +57,8 @@ function CarModels.Dimensions(shape: string)
 end
 
 -- Construit la voiture (Model ancré, sans collision) centrée au sol en `cframe`.
-function CarModels.Build(shape: string, color: Color3, cframe: CFrame, name: string?): Model
+-- styled = true (voitures des joueurs) : ajoute les néons et les plaques (CarModels.ApplyStyle).
+function CarModels.Build(shape: string, color: Color3, cframe: CFrame, name: string?, styled: boolean?): Model
 	local s = CarModels.Dimensions(shape)
 	local model = Instance.new("Model")
 	model.Name = name or "Car"
@@ -121,7 +122,70 @@ function CarModels.Build(shape: string, color: Color3, cframe: CFrame, name: str
 			rim:SetAttribute("Detail", true)
 		end
 	end
+	if styled then
+		-- Néons sous la caisse : une seule Part, invisible tant qu'aucun néon n'est choisi.
+		part(model, "Underglow", Vector3.new(s.width - 0.6, 0.12, s.length - 1.6), cframe * CFrame.new(0, bodyBottom - 0.08, 0), TIRE, Enum.Material.Neon, {
+			Transparency = 1,
+			CastShadow = false,
+		})
+		-- Plaques avant et arrière, avec le nom du club (petites pièces = détail).
+		for _, side in { { "PlateFront", front - 0.02, Enum.NormalId.Front }, { "PlateBack", -front + 0.02, Enum.NormalId.Back } } do
+			local plate = part(model, side[1], Vector3.new(2.4, 0.6, 0.08), cframe * CFrame.new(0, bodyBottom + 0.45, side[2]), Color3.fromRGB(240, 240, 236), Enum.Material.SmoothPlastic, {
+				CastShadow = false,
+			})
+			plate:SetAttribute("Detail", true)
+			local gui = Instance.new("SurfaceGui")
+			gui.Name = "PlateGui"
+			gui.Face = side[3]
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 40
+			gui.Parent = plate
+			local text = Instance.new("TextLabel")
+			text.Name = "Text"
+			text.Size = UDim2.fromScale(1, 1)
+			text.BackgroundTransparency = 1
+			text.Font = Enum.Font.GothamBold
+			text.TextScaled = true
+			text.TextColor3 = Color3.fromRGB(25, 25, 30)
+			text.Text = ""
+			text.Parent = gui
+		end
+	end
 	return model
+end
+
+-- Applique le style d'une voiture de joueur (peinture, jantes, néons, plaques).
+-- look = { color, material?, reflectance?, rims?, neon? (Color3 ou nil),
+--          plateBack?, plateText?, plateLabel? }. Ne crée ni ne détruit de Part :
+-- on peut l'appeler sur une voiture déjà sortie (pièces soudées au châssis).
+function CarModels.ApplyStyle(model: Model, look)
+	local material = look.material and (Enum.Material :: any)[look.material] or Enum.Material.SmoothPlastic
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") then
+			if p.Name == "Body" or p.Name == "Roof" then
+				p.Color = look.color
+				p.Material = material
+				p.Reflectance = look.reflectance or (if p.Name == "Body" then 0.08 else 0)
+			elseif p.Name == "Rim" and look.rims then
+				p.Color = look.rims
+			elseif p.Name == "Underglow" then
+				if look.neon then
+					p.Color = look.neon
+					p.Transparency = 0
+				else
+					p.Transparency = 1
+				end
+			elseif p.Name == "PlateFront" or p.Name == "PlateBack" then
+				p.Color = look.plateBack or Color3.fromRGB(240, 240, 236)
+				local gui = p:FindFirstChild("PlateGui")
+				local text = gui and gui:FindFirstChild("Text")
+				if text then
+					text.Text = look.plateLabel or ""
+					text.TextColor3 = look.plateText or Color3.fromRGB(25, 25, 30)
+				end
+			end
+		end
+	end
 end
 
 return CarModels

@@ -129,6 +129,33 @@ function SoundController.Play(key: string, volume: number?)
 	return true
 end
 
+-- Joue un son en 3D accroché à une Part (klaxon d'une voiture). speed = hauteur.
+-- Un nouveau Sound (même adresse que le son chargé) est créé puis détruit : rien ne s'accumule.
+function SoundController.PlayAt(key: string, parent: Instance, speed: number?, delaySeconds: number?)
+	local sound = sounds[key]
+	if not sound or sound.SoundId == "" or master <= 0 or not parent then
+		return false
+	end
+	local copy = Instance.new("Sound")
+	copy.SoundId = sound.SoundId
+	copy.Volume = sound.Volume
+	copy.SoundGroup = sound.SoundGroup
+	copy.Name = "FCT_" .. key .. "_3D"
+	copy.PlaybackSpeed = speed or 1
+	copy.RollOffMaxDistance = 220
+	copy.Parent = parent
+	task.delay(delaySeconds or 0, function()
+		if copy.Parent then
+			copy:Play()
+		end
+		task.delay(3, function()
+			copy:Destroy()
+		end)
+	end)
+	plays[key] = (plays[key] or 0) + 1
+	return true
+end
+
 -- Branche le son de clic sur tous les boutons d'une interface, y compris ceux
 -- créés plus tard (les menus se reconstruisent à chaque rafraîchissement).
 function SoundController.HookButtons(root: Instance)
