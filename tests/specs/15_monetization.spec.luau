@@ -52,7 +52,7 @@ H.test("objets exclusifs : purement visuels, textes FR/EN, jamais vendus en FC C
 		end
 	end
 	for _, product in Monetization.PRODUCTS do
-		H.ok(product.cosmetic or product.boost, "produit cosmétique ou boost : " .. product.key)
+		H.ok(product.cosmetic or product.boost or product.cityStyle, "produit cosmétique ou boost : " .. product.key)
 		H.ok(not product.coins and not product.players and not product.points, "aucun avantage sportif")
 	end
 	data.coins = 10000000

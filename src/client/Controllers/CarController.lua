@@ -15,7 +15,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Locale = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Locale"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local City = require(Shared:WaitForChild("City"))
+local Locale = require(Shared:WaitForChild("Locale"))
+local Net = require(Shared:WaitForChild("Net"))
+local SoundController = require(script.Parent:WaitForChild("SoundController"))
 
 local player = Players.LocalPlayer
 
@@ -26,6 +30,8 @@ local KMH = 1.1 -- conversion affichée : 1 stud/s ≈ 1,1 km/h
 
 local state = { seat = nil, speed = 0, yaw = 0 }
 local speedo = nil
+local hornButton = nil
+local lastHorn = 0
 
 local function T(key: string, params)
 	return Locale.T(Locale.ForPlayer(player), key, params)
@@ -118,13 +124,65 @@ local function update(dt: number)
 		if speedo then
 			speedo.Visible = false
 		end
+		if hornButton then
+			hornButton.Visible = false
+		end
 		return
+	end
+	if hornButton then
+		hornButton.Visible = true
 	end
 	local speed = CarController.Step(seat, dt)
 	if speedo then
 		speedo.Visible = true
 		speedo.Text = T("city.speed", { speed = math.floor(math.abs(speed) * KMH + 0.5) })
 	end
+end
+
+-- Klaxon : demandé au serveur (il vérifie qu'on conduit sa voiture), joué chez tous.
+function CarController.Honk(): boolean
+	if not CarController.DrivenSeat() then
+		return false
+	end
+	local now = os.clock()
+	if now - lastHorn < City.HORN_COOLDOWN then
+		return false
+	end
+	lastHorn = now
+	Net.Get("RequestCity"):FireServer("horn")
+	return true
+end
+
+-- Coup de klaxon d'une voiture (la sienne ou celle d'un autre joueur) : son en 3D
+-- s'il est proche, et appel de phares (visible même son coupé).
+function CarController.PlayHorn(car: Instance?, hornId: string?)
+	if typeof(car) ~= "Instance" or not car.Parent then
+		return false
+	end
+	local chassis = (car :: any).PrimaryPart or car:FindFirstChild("Chassis")
+	if not chassis then
+		return false
+	end
+	local camera = workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - chassis.CFrame.Position).Magnitude > City.HORN_RANGE then
+		return false
+	end
+	local horn = City.GetStyle("horn", hornId) or City.STYLE.horn[1]
+	for i = 1, horn.beeps do
+		local note = if horn.notes then horn.notes[i] or 1 else 1
+		SoundController.PlayAt("Klaxon", chassis, horn.speed * note, (i - 1) * 0.22)
+	end
+	local lights = car:FindFirstChild("Headlights")
+	if lights and lights:IsA("BasePart") then
+		local original = lights.Color
+		lights.Color = Color3.fromRGB(255, 255, 255)
+		lights.Size = Vector3.new(lights.Size.X, lights.Size.Y * 1.6, lights.Size.Z)
+		task.delay(0.22 * horn.beeps + 0.15, function()
+			lights.Color = original
+			lights.Size = Vector3.new(lights.Size.X, lights.Size.Y / 1.6, lights.Size.Z)
+		end)
+	end
+	return true
 end
 
 function CarController.Init(gui: Instance?)
@@ -145,7 +203,45 @@ function CarController.Init(gui: Instance?)
 		c.CornerRadius = UDim.new(0, 10)
 		c.Parent = speedo
 		speedo.Parent = gui
+
+		-- Bouton « Klaxon » à gauche du compteur (gros bouton pour le téléphone ; touche H au clavier).
+		hornButton = Instance.new("TextButton")
+		hornButton.Name = "HornButton"
+		hornButton.AnchorPoint = Vector2.new(1, 1)
+		hornButton.Position = UDim2.new(0.5, -84, 1, -16)
+		hornButton.Size = UDim2.fromOffset(110, 40)
+		hornButton.BackgroundColor3 = Color3.fromRGB(212, 175, 55)
+		hornButton.TextColor3 = Color3.fromRGB(20, 21, 26)
+		hornButton.Font = Enum.Font.GothamBold
+		hornButton.TextScaled = true
+		hornButton.Text = T("city.horn")
+		hornButton.Visible = false
+		local hc = Instance.new("UICorner")
+		hc.CornerRadius = UDim.new(0, 8)
+		hc.Parent = hornButton
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = 16
+		limit.MinTextSize = 10
+		limit.Parent = hornButton
+		hornButton.Activated:Connect(function()
+			CarController.Honk()
+		end)
+		hornButton.Parent = gui
 	end
+	pcall(function()
+		local UserInputService = game:GetService("UserInputService")
+		UserInputService.InputBegan:Connect(function(input, processed)
+			if not processed and input.KeyCode == Enum.KeyCode.H then
+				CarController.Honk()
+			end
+		end)
+	end)
+	Net.Get("CarHorn").OnClientEvent:Connect(function(car, hornId)
+		local ok, err = pcall(CarController.PlayHorn, car, hornId)
+		if not ok then
+			warn("[Klaxon] " .. tostring(err))
+		end
+	end)
 	local signal = RunService.RenderStepped or RunService.Heartbeat
 	signal:Connect(function(dt)
 		local ok, err = pcall(update, dt)

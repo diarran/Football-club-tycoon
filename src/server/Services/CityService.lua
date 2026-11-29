@@ -19,6 +19,10 @@
 	  "rims", rimsId         jantes de toutes ses voitures (achetées une fois)
 	  "turbo"                turbo niveau suivant (+8 % de vitesse max par niveau)
 	  "fuel"                 plein de super : +10 % de vitesse pendant 10 minutes
+	Style (purement visuel, City.STYLE / City.VILLA_DECOR) :
+	  "style", "cat:id"      néons, klaxon, plaque, coque du yacht, déco de la villa,
+	                         peintures spéciales (achetés une fois en FC Coins)
+	  "horn"                 coup de klaxon (au volant de sa voiture)
 	Le serveur vérifie tout et débite une seule fois.
 
 	Voiture : un Model par joueur dans Workspace.PlayerCars, physique simple et
@@ -106,6 +110,36 @@ end
 
 local function fueled(city): boolean
 	return city.fuelUntil > os.time()
+end
+
+-- Texte des plaques : nom du club (déjà filtré par Roblox ou tiré de la liste), en majuscules.
+local function plateLabel(data): string
+	local name = tostring(data.club and data.club.name or "FC")
+	name = string.upper(name)
+	if #name > 12 then
+		name = string.sub(name, 1, 12)
+	end
+	return name
+end
+
+-- Apparence complète de la voiture du joueur (CarModels.ApplyStyle).
+local function carLook(player: Player, data)
+	local city = data.city
+	local style = city.style
+	local identity = ClubIdentity.Resolve(data, ClubService.GetSlot(player) or 1)
+	local paint = City.GetPaint(city.paint)
+	local neon = City.GetStyle("neon", style.neon)
+	local plate = City.GetStyle("plate", style.plate) or City.STYLE.plate[1]
+	return {
+		color = if paint and paint.color then paint.color else identity.primary,
+		material = paint and paint.material,
+		reflectance = paint and paint.reflectance,
+		rims = rimsColor(player, data),
+		neon = if neon and neon.club then identity.primary elseif neon then neon.color else nil,
+		plateBack = if plate.club then identity.primary else plate.back,
+		plateText = if plate.club then identity.secondary else plate.text,
+		plateLabel = plateLabel(data),
+	}
 end
 
 --------------------------------------------------------------------------------
@@ -380,13 +414,8 @@ function CityService.TrySpawnCar(player: Player): (boolean, string)
 	local pos = Vector3.new(rootCF.Position.X, groundY + 0.3, rootCF.Position.Z) + right * 9
 	local cf = CFrame.lookAt(pos, pos + flat)
 
-	local model = CarModels.Build(def.shape, paintColor(player, data), cf, "Car_" .. player.UserId)
-	local rims = rimsColor(player, data)
-	for _, part in model:GetChildren() do
-		if part.Name == "Rim" and part:IsA("BasePart") then
-			part.Color = rims
-		end
-	end
+	local model = CarModels.Build(def.shape, paintColor(player, data), cf, "Car_" .. player.UserId, true)
+	CarModels.ApplyStyle(model, carLook(player, data))
 	local seat, chassis, velocity, align = makeDrivable(player, model, def)
 	model:SetAttribute("MaxSpeed", City.CarSpeed(def, city.turbo, fueled(city)))
 	model.Parent = carsFolder()
@@ -410,17 +439,9 @@ local function repaint(player: Player, data)
 	if not model then
 		return
 	end
-	local color = paintColor(player, data)
-	local rims = rimsColor(player, data)
-	for _, part in model:GetChildren() do
-		if part:IsA("BasePart") then
-			if part.Name == "Body" or part.Name == "Roof" then
-				part.Color = color
-			elseif part.Name == "Rim" then
-				part.Color = rims
-			end
-		end
-	end
+	CarModels.ApplyStyle(model, carLook(player, data))
+	-- Néons, plaques… ajoutés : même groupe de collision que le reste de la voiture.
+	setCarGroup(model, model:GetAttribute("CarGroup") or CityService.CAR_GROUP)
 	local def = City.GetCar(model:GetAttribute("CarId"))
 	if def then
 		model:SetAttribute("MaxSpeed", City.CarSpeed(def, data.city.turbo, fueled(data.city)))
@@ -472,8 +493,23 @@ function CityService.TryPaint(player: Player, id): (boolean, string)
 	if not data then
 		return false, T(player, "error.profileNotLoaded")
 	end
-	if not City.GetPaint(id) then
+	local paint = City.GetPaint(id)
+	if not paint then
 		return false, T(player, "city.error.unknownPaint")
+	end
+	local key = City.StyleKey("paint", paint.id)
+	if (paint.price or paint.robux) and not city.style.owned[key] then
+		if paint.robux then
+			-- Exclusif Robux : seulement par MonetizationService (reçu Roblox).
+			return false, T(player, "city.error.robuxOnly")
+		end
+		if paint.division and not Campus.DivisionAllows(data.club.division, paint.division) then
+			return false, T(player, "city.error.division", { division = paint.division })
+		end
+		if not EconomyService.TrySpend(player, paint.price, "city:paint:" .. paint.id) then
+			return notEnough(player)
+		end
+		city.style.owned[key] = true
 	end
 	city.paint = id
 	repaint(player, data)
@@ -696,6 +732,17 @@ local function colorKey(c: Color3): string
 	return string.format("%d,%d,%d", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
 end
 
+-- Décorations de la villa affichées, dans l'ordre du catalogue.
+function CityService.VillaDecorList(city): { string }
+	local list = {}
+	for _, decor in City.VILLA_DECOR do
+		if city.style.villa[decor.id] then
+			table.insert(list, decor.id)
+		end
+	end
+	return list
+end
+
 -- Ce qui se voit sur la villa et le yacht : emplacement, couleurs, nom, niveaux.
 local function lookKey(slot: number, data, city): string
 	local identity = ClubIdentity.Resolve(data, slot)
@@ -706,6 +753,8 @@ local function lookKey(slot: number, data, city): string
 		tostring(data.club and data.club.name),
 		tostring(city.villa),
 		tostring(city.yacht),
+		tostring(city.style.yacht),
+		table.concat(CityService.VillaDecorList(city), ","),
 	}, "|")
 end
 
@@ -723,10 +772,10 @@ function CityService.RefreshProperties(player: Player)
 	removeProperty(CityProperties.VillaName(slot))
 	removeProperty(CityProperties.YachtName(slot))
 	if city.villa > 0 then
-		CityProperties.BuildVilla(Workspace, slot, city.villa, identity.primary, identity.secondary, name)
+		CityProperties.BuildVilla(Workspace, slot, city.villa, identity.primary, identity.secondary, name, CityService.VillaDecorList(city))
 	end
 	if city.yacht then
-		CityProperties.BuildYacht(Workspace, slot, identity.primary, identity.secondary, name)
+		CityProperties.BuildYacht(Workspace, slot, identity.primary, identity.secondary, name, City.GetStyle("yacht", city.style.yacht))
 	end
 end
 
@@ -848,6 +897,132 @@ function CityService.TryFuel(player: Player): (boolean, string)
 end
 
 --------------------------------------------------------------------------------
+-- Style : néons, klaxon, plaques, coque du yacht, décorations de la villa
+-- (purement visuel : rien ne change la vitesse, ni en ville ni en course)
+--------------------------------------------------------------------------------
+
+local lastHorn = setmetatable({}, { __mode = "k" }) -- [Player] = os.clock()
+
+local function styleName(player: Player, category: string, id: string): string
+	return T(player, "city.style." .. category .. "." .. id)
+end
+
+-- arg = « catégorie:id » (« neon:blue », « villa:helipad », « paint:pearl »).
+-- Achète une fois (FC Coins), puis porte le choix ; pour la villa, un objet déjà
+-- acheté est masqué / remontré gratuitement.
+function CityService.TryStyle(player: Player, arg): (boolean, string)
+	local data, city = cityOf(player)
+	if not data then
+		return false, T(player, "error.profileNotLoaded")
+	end
+	local category, id
+	if type(arg) == "string" then
+		category, id = string.match(arg, "^(%a+):(%a+)$")
+	end
+	if category == "paint" then
+		return CityService.TryPaint(player, id)
+	end
+	local style = city.style
+	if category == "villa" then
+		local decor = City.GetDecor(id)
+		if not decor then
+			return false, T(player, "city.error.unknownStyle")
+		end
+		local key = City.StyleKey("villa", decor.id)
+		if style.owned[key] then
+			style.villa[decor.id] = if style.villa[decor.id] then nil else true
+			CityService.RefreshProperties(player)
+			return true, T(player, if style.villa[decor.id] then "city.style.shown" else "city.style.hidden", { name = styleName(player, "villa", decor.id) })
+		end
+		if city.villa < decor.villa then
+			return false, T(player, "city.error.needVilla", { level = decor.villa })
+		end
+		if not EconomyService.TrySpend(player, decor.price, "city:style:" .. key) then
+			return notEnough(player)
+		end
+		style.owned[key] = true
+		style.villa[decor.id] = true
+		CityService.RefreshProperties(player)
+		return true, T(player, "city.style.bought", { name = styleName(player, "villa", decor.id) })
+	end
+	local item = City.GetStyle(category, id)
+	if not item then
+		return false, T(player, "city.error.unknownStyle")
+	end
+	local key = City.StyleKey(category, item.id)
+	local free = item.price <= 0
+	if not free and not style.owned[key] then
+		if category == "yacht" and not city.yacht then
+			return false, T(player, "city.error.needYacht")
+		end
+		if item.division and not Campus.DivisionAllows(data.club.division, item.division) then
+			return false, T(player, "city.error.division", { division = item.division })
+		end
+		if not EconomyService.TrySpend(player, item.price, "city:style:" .. key) then
+			return notEnough(player)
+		end
+		style.owned[key] = true
+	end
+	style[category] = item.id
+	if category == "yacht" then
+		CityService.RefreshProperties(player)
+	else
+		repaint(player, data)
+	end
+	return true, T(player, "city.style.equipped", { name = styleName(player, category, item.id) })
+end
+
+-- Objet exclusif payé en Robux (« paint:aurora ») : ajouté et porté, sans débit.
+-- Appelé seulement par MonetizationService après un reçu Roblox. Aucun yield.
+function CityService.GrantStyle(player: Player, key: string): boolean
+	local data, city = cityOf(player)
+	if not data or type(key) ~= "string" then
+		return false
+	end
+	local category, id = string.match(key, "^(%a+):(%a+)$")
+	if category ~= "paint" then
+		return false
+	end
+	local paint = City.GetPaint(id)
+	if not paint or not paint.robux then
+		return false
+	end
+	city.style.owned[key] = true
+	city.paint = paint.id
+	repaint(player, data)
+	PlayerDataService.MarkChanged(player)
+	return true
+end
+
+-- Le joueur possède-t-il déjà cet objet de style ? (MonetizationService)
+function CityService.OwnsStyle(player: Player, key: string): boolean
+	local data, city = cityOf(player)
+	return data ~= nil and city.style.owned[key] == true
+end
+
+-- Coup de klaxon : seulement au volant de SA voiture, avec un petit délai.
+-- Tous les clients proches jouent le son (CarController).
+function CityService.TryHorn(player: Player): (boolean, string?)
+	local data, city = cityOf(player)
+	local entry = cars[player]
+	if not data or not entry then
+		return false, nil
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
+	if not humanoid or entry.seat.Occupant ~= humanoid then
+		return false, nil
+	end
+	local now = os.clock()
+	if lastHorn[player] and now - lastHorn[player] < City.HORN_COOLDOWN then
+		return false, nil
+	end
+	lastHorn[player] = now
+	Net.FireAllClients("CarHorn", entry.model, city.style.horn)
+	return true, nil
+end
+
+--------------------------------------------------------------------------------
 -- Point d'entrée, instantané, boucle d'entretien
 --------------------------------------------------------------------------------
 
@@ -874,6 +1049,7 @@ local ACTIONS = {
 	rims = CityService.TryRims,
 	turbo = CityService.TryTurbo,
 	fuel = CityService.TryFuel,
+	style = CityService.TryStyle,
 }
 
 function CityService.Handle(player: Player, action, ...): (boolean, string)
@@ -914,12 +1090,21 @@ function CityService.Snapshot(player: Player, data)
 		fuelLeft = math.max(0, city.fuelUntil - now),
 		villa = city.villa,
 		yacht = city.yacht,
+		style = {
+			owned = table.clone(city.style.owned),
+			neon = city.style.neon,
+			horn = city.style.horn,
+			plate = city.style.plate,
+			yacht = city.style.yacht,
+			villa = table.clone(city.style.villa),
+		},
 	}
 end
 
 function CityService.OnPlayerLeaving(player: Player)
 	CityService.DespawnCar(player)
 	lastSpawn[player] = nil
+	lastHorn[player] = nil
 	lookKeys[player] = nil
 	local slot = ClubService.GetSlot(player)
 	if slot and CityProperties then
@@ -967,6 +1152,11 @@ function CityService.Init()
 	PlayerDataService.AddSnapshotField("city", CityService.Snapshot)
 	ClubService.OnPlotRefreshed(CityService.OnPlotRefreshed)
 	Net.Handle("RequestCity", function(player, action, a)
+		if action == "horn" then
+			-- Pas de notification ni d'instantané : le klaxon est un simple effet.
+			CityService.TryHorn(player)
+			return
+		end
 		local ok, message = CityService.Handle(player, action, a)
 		Net.FireClient("Notify", player, message, if ok then "success" else "error")
 		if ok then

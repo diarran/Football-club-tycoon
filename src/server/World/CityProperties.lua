@@ -87,7 +87,8 @@ function CityProperties.YachtName(slot: number): string
 end
 
 -- Construit la villa du club `slot` au niveau `level` (1 à 3).
-function CityProperties.BuildVilla(parent: Instance, slot: number, level: number, primary: Color3, secondary: Color3, clubName: string?): Model?
+-- decor = ids de City.VILLA_DECOR affichés (lumières, jacuzzi, statue, héliport).
+function CityProperties.BuildVilla(parent: Instance, slot: number, level: number, primary: Color3, secondary: Color3, clubName: string?, decor: { string }?): Model?
 	local lot = CityConfig.VILLA_LOTS[slot]
 	if not lot or level < 1 then
 		return nil
@@ -157,13 +158,58 @@ function CityProperties.BuildVilla(parent: Instance, slot: number, level: number
 	PartUtil.label(plate, Enum.NormalId.Front, clubName or "", GOLD)
 	PartUtil.block(m, o, "NamePost", v(8.4, 0.8, 0.6), v(s / 2 - 16, 0, -s / 2 + 1), STONE, Enum.Material.Limestone)
 
+	CityProperties.VillaDecor(m, o, s, level, primary, decor or {})
+
 	PartUtil.optimize(m)
 	m.Parent = parent
 	return m
 end
 
+-- Décorations achetées à l'agence (City.VILLA_DECOR). Peu de Parts, petites pièces = détail.
+function CityProperties.VillaDecor(m: Instance, o: CFrame, s: number, level: number, primary: Color3, decor: { string })
+	local shown = {}
+	for _, id in decor do
+		shown[id] = true
+	end
+	if shown.lights then
+		-- Bornes lumineuses le long de l'allée et du jardin.
+		-- Points choisis pour éviter le garage, l'aile du niveau 3 et les arbres.
+		for _, p in { { -40, -10 }, { -40, 4 }, { -40, 14 }, { 39, -30 }, { 39, -16 }, { 39, 22 } } do
+			PartUtil.detail(PartUtil.cylinder(m, o, "GardenLightPost", 0.5, 3, v(p[1], 0, p[2]), TRIM, Enum.Material.Metal, { canCollide = false }))
+			local bulb = PartUtil.ball(m, o, "GardenLight", 1, v(p[1], 3.3, p[2]), Color3.fromRGB(255, 226, 160), Enum.Material.Neon)
+			bulb.CanCollide = false
+			PartUtil.detail(bulb)
+		end
+	end
+	if shown.jacuzzi then
+		local pos = v(-s / 2 + 14, 0, s / 2 - 12) -- coin du jardin, côté garage
+		PartUtil.cylinder(m, o, "JacuzziRim", 8, 1.6, pos, STONE, Enum.Material.Marble)
+		PartUtil.detail(PartUtil.cylinder(m, o, "JacuzziWater", 7, 0.2, pos + v(0, 1.5, 0), Color3.fromRGB(90, 210, 230), Enum.Material.Neon, { canCollide = false }))
+	end
+	if shown.statue then
+		-- Statue dorée du président sur un socle, face à la rue.
+		local pos = v(s / 2 - 14, 0, -s / 2 + 22)
+		PartUtil.block(m, o, "StatuePlinth", v(4, 2.4, 4), pos, STONE, Enum.Material.Marble)
+		PartUtil.block(m, o, "StatueBody", v(1.6, 4, 1.2), pos + v(0, 2.4, 0), GOLD, Enum.Material.Metal, { canCollide = false })
+		PartUtil.detail(PartUtil.ball(m, o, "StatueHead", 1.3, pos + v(0, 7.1, 0), GOLD, Enum.Material.Metal))
+		PartUtil.detail(PartUtil.ball(m, o, "StatueBall", 1.6, pos + v(1.4, 3.2, -0.6), Color3.fromRGB(240, 240, 240), Enum.Material.SmoothPlastic))
+	end
+	if shown.helipad and level >= 2 then
+		-- Héliport sur le jardin : dalle, cercle et « H » aux couleurs du club.
+		local pos = v(s / 2 - 18, 0, s / 2 - 7) -- fond du jardin, à côté de la piscine
+		PartUtil.cylinder(m, o, "Helipad", 14, 0.4, pos, Color3.fromRGB(46, 48, 54), Enum.Material.Asphalt)
+		PartUtil.detail(PartUtil.cylinder(m, o, "HelipadRing", 12, 0.1, pos + v(0, 0.4, 0), primary, Enum.Material.Neon, { canCollide = false }))
+		PartUtil.detail(PartUtil.cylinder(m, o, "HelipadInner", 11, 0.12, pos + v(0, 0.42, 0), Color3.fromRGB(46, 48, 54), Enum.Material.Asphalt, { canCollide = false }))
+		for _, sx in { -1, 1 } do
+			PartUtil.detail(PartUtil.block(m, o, "HelipadH", v(0.8, 0.1, 5), pos + v(sx * 1.8, 0.5, 0), Color3.fromRGB(240, 240, 240), Enum.Material.SmoothPlastic, { canCollide = false }))
+		end
+		PartUtil.detail(PartUtil.block(m, o, "HelipadH", v(3, 0.1, 0.8), pos + v(0, 0.5, 0), Color3.fromRGB(240, 240, 240), Enum.Material.SmoothPlastic, { canCollide = false }))
+	end
+end
+
 -- Construit le yacht du club `slot` à son anneau de la marina.
-function CityProperties.BuildYacht(parent: Instance, slot: number, primary: Color3, secondary: Color3, clubName: string?): Model?
+-- skin = coque choisie (City.STYLE.yacht) ; nil = coque blanche classique.
+function CityProperties.BuildYacht(parent: Instance, slot: number, primary: Color3, secondary: Color3, clubName: string?, skin: any?): Model?
 	local mooring = CityConfig.MOORINGS[slot]
 	if not mooring then
 		return nil
@@ -171,12 +217,19 @@ function CityProperties.BuildYacht(parent: Instance, slot: number, primary: Colo
 	local m = PartUtil.model(nil, CityProperties.YachtName(slot), { Facility = "Yacht", Slot = slot })
 	-- Proue vers le large (sud, +Z du monde) : la face -Z locale regarde la mer.
 	local o = CFrame.new(CityConfig.ToWorld(v(mooring.x, -1.2, mooring.z))) * CFrame.Angles(0, math.pi, 0)
-	local hull = PartUtil.block(m, o, "Hull", v(9, 3.4, 26), v(0, 0, 2), WHITE, Enum.Material.SmoothPlastic, { reflectance = 0.05 })
+	local hullColor, stripeColor = WHITE, primary
+	if skin and skin.club then
+		hullColor, stripeColor = primary, secondary
+	elseif skin and skin.hull then
+		hullColor, stripeColor = skin.hull, skin.stripe or primary
+	end
+	m:SetAttribute("Skin", skin and skin.id or "classic")
+	local hull = PartUtil.block(m, o, "Hull", v(9, 3.4, 26), v(0, 0, 2), hullColor, Enum.Material.SmoothPlastic, { reflectance = 0.05 })
 	m.PrimaryPart = hull
-	PartUtil.box(m, o, "Bow", v(9, 3.4, 8), v(0, 1.7, -15), WHITE, Enum.Material.SmoothPlastic, {
+	PartUtil.box(m, o, "Bow", v(9, 3.4, 8), v(0, 1.7, -15), hullColor, Enum.Material.SmoothPlastic, {
 		className = "WedgePart",
 	})
-	PartUtil.detail(PartUtil.box(m, o, "HullStripe", v(9.15, 0.7, 26), v(0, 2.2, 2), primary, Enum.Material.SmoothPlastic, { canCollide = false }))
+	PartUtil.detail(PartUtil.box(m, o, "HullStripe", v(9.15, 0.7, 26), v(0, 2.2, 2), stripeColor, Enum.Material.SmoothPlastic, { canCollide = false }))
 	PartUtil.block(m, o, "Deck", v(8.4, 0.3, 30), v(0, 3.4, -1), Color3.fromRGB(170, 128, 86), Enum.Material.WoodPlanks)
 	-- Deux ponts de cabine vitrés, le second plus court.
 	PartUtil.block(m, o, "Cabin", v(7, 3, 14), v(0, 3.7, 3), WHITE, Enum.Material.SmoothPlastic)
