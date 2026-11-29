@@ -21,6 +21,7 @@ local Community = require(Shared.Community)
 local Buildings = require(Shared.Buildings)
 local Campus = require(Shared.Campus)
 local Config = require(Shared.Config)
+local ClubIdentity = require(Shared.ClubIdentity)
 local Cosmetics = require(Shared.Cosmetics)
 local Trophies = require(Shared.Trophies)
 local Divisions = require(Shared.Divisions)
@@ -1462,196 +1463,203 @@ function renderers.Matches(profile)
 	end
 
 	-- Coupe nationale : tour en cours, adversaire et son style, puis les tours joués.
-	local cup = type(profile.cup) == "table" and profile.cup or nil
-	if cup then
-		local children = {
-			label(T("cup.title"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold }),
-			label(T("cup.info"), { TextColor3 = COLORS.muted, TextSize = 14 }),
-		}
-		local endsIn = math.max(0, cup.endsIn or 0)
-		table.insert(children, label(T("cup.endsIn", {
-			days = math.floor(endsIn / 86400),
-			hours = math.floor((endsIn % 86400) / 3600),
-		}), { TextColor3 = COLORS.muted, TextSize = 14 }))
-		for _, entry in cup.history or {} do
-			local params = {
-				stage = T("cup.stage." .. tostring(entry.stage)),
-				mine = profile.club.name,
-				club = entry.name,
-				myGoals = entry.myGoals,
-				theirGoals = entry.theirGoals,
-				coins = formatCoins(entry.coins or 0),
+	-- Affichée après les adversaires du championnat : sur téléphone, le bouton
+	-- « Jouer » du match principal reste visible sans faire défiler.
+	local function cupCard()
+		local cup = type(profile.cup) == "table" and profile.cup or nil
+		if cup then
+			local children = {
+				label(T("cup.title"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold }),
+				label(T("cup.info"), { TextColor3 = COLORS.muted, TextSize = 14 }),
 			}
-			local text = T(if entry.won then "cup.historyWin" else "cup.historyLoss", params)
-			if entry.penalties then
-				text ..= T("cup.historyPenalties")
-			end
-			if entry.giantKill then
-				text ..= T("cup.historyGiant")
-			end
-			table.insert(children, label(text, {
-				TextSize = 14,
-				TextColor3 = if entry.won then COLORS.accent else COLORS.error,
-			}))
-		end
-		local nextIn = math.max(0, math.ceil(state.cupReadyAt - os.clock()))
-		if cup.status == "playing" and type(cup.opponent) == "table" then
-			local rival = cup.opponent
-			table.insert(children, label(T("cup.next", {
-				stage = T("cup.stage." .. tostring(cup.stage)),
-				club = rival.name,
-				division = divisionLabel(rival.division),
-				rating = rival.rating,
-			}), { Font = Enum.Font.GothamBold, TextSize = 16 }))
-			if rival.giantKill then
-				table.insert(children, label(T("cup.giantWarning"), { TextColor3 = COLORS.gold, TextSize = 14 }))
-			end
-			local styleLine, hintLine = tacticLines(rival.tactic)
-			table.insert(children, styleLine)
-			table.insert(children, hintLine)
-			table.insert(children, label(T("cup.nextReward", { coins = formatCoins(cup.nextReward or 0) }), {
-				TextColor3 = COLORS.gold,
-				TextSize = 14,
-			}))
-			if nextIn > 0 then
-				table.insert(children, label(T("cup.wait", { minutes = math.max(1, math.ceil(nextIn / 60)) }), {
-					Name = "CupWait",
-					TextColor3 = COLORS.muted,
-					TextSize = 16,
-				}))
-			else
-				table.insert(children, button(T("cup.play"), function()
-					Net.Get("RequestCupMatch"):FireServer(state.selectedTactic)
-				end, { BackgroundColor3 = COLORS.accent }))
-			end
-		elseif cup.status == "champion" then
-			table.insert(children, label(T("cup.champion"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold, TextSize = 16 }))
-		else
-			table.insert(children, label(T("cup.out"), { TextColor3 = COLORS.muted, TextSize = 16 }))
-		end
-		table.insert(children, label(T("cup.maxReward", { coins = formatCoins(cup.maxReward or 0) }), {
-			TextColor3 = COLORS.muted,
-			TextSize = 14,
-		}))
-		if (cup.cupsWon or 0) > 0 then
-			table.insert(children, label(T("cup.myCups", { count = cup.cupsWon }), { TextColor3 = COLORS.gold, TextSize = 14 }))
-		end
-		card(children).Parent = content
-	end
-
-	-- Coupe d'Europe : clubs de vrais joueurs de tous les serveurs (D3+).
-	local euro = type(profile.euro) == "table" and profile.euro or nil
-	if euro then
-		local children = {
-			label(T("euro.title"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold }),
-		}
-		if not euro.eligible then
-			table.insert(children, label(T("euro.locked", { division = divisionLabel(euro.unlockDivision or "D3") }), {
-				Name = "EuroLocked",
-				TextColor3 = COLORS.muted,
-				TextSize = 14,
-			}))
-		else
-			table.insert(children, label(T("euro.info"), { TextColor3 = COLORS.muted, TextSize = 14 }))
-			local endsIn = math.max(0, euro.endsIn or 0)
-			table.insert(children, label(T("euro.endsIn", {
+			local endsIn = math.max(0, cup.endsIn or 0)
+			table.insert(children, label(T("cup.endsIn", {
 				days = math.floor(endsIn / 86400),
 				hours = math.floor((endsIn % 86400) / 3600),
 			}), { TextColor3 = COLORS.muted, TextSize = 14 }))
-			if euro.status == "idle" then
-				table.insert(children, button(T("euro.join"), function()
-					Net.Get("RequestEuroJoin"):FireServer()
-				end, { BackgroundColor3 = COLORS.accent }))
-			else
-				if euro.scope == "server" then
-					table.insert(children, label(T("euro.scopeServer"), { TextColor3 = COLORS.muted, TextSize = 14 }))
+			for _, entry in cup.history or {} do
+				local params = {
+					stage = T("cup.stage." .. tostring(entry.stage)),
+					mine = profile.club.name,
+					club = entry.name,
+					myGoals = entry.myGoals,
+					theirGoals = entry.theirGoals,
+					coins = formatCoins(entry.coins or 0),
+				}
+				local text = T(if entry.won then "cup.historyWin" else "cup.historyLoss", params)
+				if entry.penalties then
+					text ..= T("cup.historyPenalties")
 				end
-				table.insert(children, label(T("euro.tableHeader", { count = euro.qualifiedCount or 4 }), {
-					Font = Enum.Font.GothamBold,
-					TextSize = 15,
+				if entry.giantKill then
+					text ..= T("cup.historyGiant")
+				end
+				table.insert(children, label(text, {
+					TextSize = 14,
+					TextColor3 = if entry.won then COLORS.accent else COLORS.error,
 				}))
-				for _, row in euro.standings or {} do
-					local params = table.clone(row)
-					params.tag = if row.me then T("euro.tagMe") elseif row.human then T("euro.tagHuman") else ""
-					table.insert(children, label(T("euro.row", params), {
-						Name = if row.me then "EuroRowMe" else "EuroRow",
-						TextSize = 14,
-						TextColor3 = if row.me then COLORS.gold
-							elseif row.position <= (euro.qualifiedCount or 4) then COLORS.text
-							else COLORS.muted,
-					}))
-				end
-				table.insert(children, label(T("euro.humanLegend"), { TextColor3 = COLORS.muted, TextSize = 13 }))
-				for _, entry in euro.history or {} do
-					local key = if entry.outcome == "Win" then "euro.historyWin"
-						elseif entry.outcome == "Draw" then "euro.historyDraw"
-						else "euro.historyLoss"
-					local text = T(key, {
-						stage = T("euro.short." .. tostring(entry.stage)),
-						mine = profile.club.name,
-						club = entry.name,
-						myGoals = entry.myGoals,
-						theirGoals = entry.theirGoals,
-						coins = formatCoins(entry.coins or 0),
-					})
-					if entry.penalties then
-						text ..= T("euro.historyPenalties")
-					end
-					table.insert(children, label(text, {
-						TextSize = 14,
-						TextColor3 = if entry.outcome == "Win" then COLORS.accent
-							elseif entry.outcome == "Draw" then COLORS.text
-							else COLORS.error,
-					}))
-				end
-				local nextIn = math.max(0, math.ceil(state.euroReadyAt - os.clock()))
-				local rival = euro.opponent
-				if type(rival) == "table" then
-					local stage = if euro.status == "group"
-						then T("euro.stage.group", { round = euro.round, rounds = euro.rounds or 7 })
-						else T("euro.stage." .. tostring(euro.status))
-					table.insert(children, label(T("euro.next", {
-						stage = stage,
-						club = rival.name,
-						division = divisionLabel(rival.division),
-						rating = rival.rating or "?",
-					}), { Font = Enum.Font.GothamBold, TextSize = 16 }))
-					if rival.human then
-						table.insert(children, label(T("euro.nextHuman"), { TextColor3 = COLORS.accent, TextSize = 14 }))
-					end
-					local styleLine, hintLine = tacticLines(rival.tactic)
-					table.insert(children, styleLine)
-					table.insert(children, hintLine)
-					table.insert(children, label(T("euro.nextReward", { coins = formatCoins(euro.nextReward or 0) }), {
-						TextColor3 = COLORS.gold,
-						TextSize = 14,
-					}))
-					if nextIn > 0 then
-						table.insert(children, label(T("euro.wait", { minutes = math.max(1, math.ceil(nextIn / 60)) }), {
-							Name = "EuroWait",
-							TextColor3 = COLORS.muted,
-							TextSize = 16,
-						}))
-					else
-						table.insert(children, button(T("euro.play"), function()
-							Net.Get("RequestEuroMatch"):FireServer(state.selectedTactic)
-						end, { BackgroundColor3 = COLORS.accent }))
-					end
-				elseif euro.status == "champion" then
-					table.insert(children, label(T("euro.champion"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold, TextSize = 16 }))
-				else
-					table.insert(children, label(T("euro.out"), { TextColor3 = COLORS.muted, TextSize = 16 }))
-				end
 			end
-			table.insert(children, label(T("euro.maxReward", { coins = formatCoins(euro.maxReward or 0) }), {
+			local nextIn = math.max(0, math.ceil(state.cupReadyAt - os.clock()))
+			if cup.status == "playing" and type(cup.opponent) == "table" then
+				local rival = cup.opponent
+				table.insert(children, label(T("cup.next", {
+					stage = T("cup.stage." .. tostring(cup.stage)),
+					club = rival.name,
+					division = divisionLabel(rival.division),
+					rating = rival.rating,
+				}), { Font = Enum.Font.GothamBold, TextSize = 16 }))
+				if rival.giantKill then
+					table.insert(children, label(T("cup.giantWarning"), { TextColor3 = COLORS.gold, TextSize = 14 }))
+				end
+				local styleLine, hintLine = tacticLines(rival.tactic)
+				table.insert(children, styleLine)
+				table.insert(children, hintLine)
+				table.insert(children, label(T("cup.nextReward", { coins = formatCoins(cup.nextReward or 0) }), {
+					TextColor3 = COLORS.gold,
+					TextSize = 14,
+				}))
+				if nextIn > 0 then
+					table.insert(children, label(T("cup.wait", { minutes = math.max(1, math.ceil(nextIn / 60)) }), {
+						Name = "CupWait",
+						TextColor3 = COLORS.muted,
+						TextSize = 16,
+					}))
+				else
+					table.insert(children, button(T("cup.play"), function()
+						Net.Get("RequestCupMatch"):FireServer(state.selectedTactic)
+					end, { BackgroundColor3 = COLORS.accent }))
+				end
+			elseif cup.status == "champion" then
+				table.insert(children, label(T("cup.champion"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold, TextSize = 16 }))
+			else
+				table.insert(children, label(T("cup.out"), { TextColor3 = COLORS.muted, TextSize = 16 }))
+			end
+			table.insert(children, label(T("cup.maxReward", { coins = formatCoins(cup.maxReward or 0) }), {
 				TextColor3 = COLORS.muted,
 				TextSize = 14,
 			}))
-			if (euro.euroWon or 0) > 0 then
-				table.insert(children, label(T("euro.myTitles", { count = euro.euroWon }), { TextColor3 = COLORS.gold, TextSize = 14 }))
+			if (cup.cupsWon or 0) > 0 then
+				table.insert(children, label(T("cup.myCups", { count = cup.cupsWon }), { TextColor3 = COLORS.gold, TextSize = 14 }))
 			end
+			card(children).Parent = content
 		end
-		card(children).Parent = content
+	end
+
+	-- Coupe d'Europe : clubs de vrais joueurs de tous les serveurs (D3+).
+	-- Affichée après le championnat et la coupe (téléphone : moins de défilement).
+	local function euroCard()
+		local euro = type(profile.euro) == "table" and profile.euro or nil
+		if euro then
+			local children = {
+				label(T("euro.title"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold }),
+			}
+			if not euro.eligible then
+				table.insert(children, label(T("euro.locked", { division = divisionLabel(euro.unlockDivision or "D3") }), {
+					Name = "EuroLocked",
+					TextColor3 = COLORS.muted,
+					TextSize = 14,
+				}))
+			else
+				table.insert(children, label(T("euro.info"), { TextColor3 = COLORS.muted, TextSize = 14 }))
+				local endsIn = math.max(0, euro.endsIn or 0)
+				table.insert(children, label(T("euro.endsIn", {
+					days = math.floor(endsIn / 86400),
+					hours = math.floor((endsIn % 86400) / 3600),
+				}), { TextColor3 = COLORS.muted, TextSize = 14 }))
+				if euro.status == "idle" then
+					table.insert(children, button(T("euro.join"), function()
+						Net.Get("RequestEuroJoin"):FireServer()
+					end, { BackgroundColor3 = COLORS.accent }))
+				else
+					if euro.scope == "server" then
+						table.insert(children, label(T("euro.scopeServer"), { TextColor3 = COLORS.muted, TextSize = 14 }))
+					end
+					table.insert(children, label(T("euro.tableHeader", { count = euro.qualifiedCount or 4 }), {
+						Font = Enum.Font.GothamBold,
+						TextSize = 15,
+					}))
+					for _, row in euro.standings or {} do
+						local params = table.clone(row)
+						params.tag = if row.me then T("euro.tagMe") elseif row.human then T("euro.tagHuman") else ""
+						table.insert(children, label(T("euro.row", params), {
+							Name = if row.me then "EuroRowMe" else "EuroRow",
+							TextSize = 14,
+							TextColor3 = if row.me then COLORS.gold
+								elseif row.position <= (euro.qualifiedCount or 4) then COLORS.text
+								else COLORS.muted,
+						}))
+					end
+					table.insert(children, label(T("euro.humanLegend"), { TextColor3 = COLORS.muted, TextSize = 13 }))
+					for _, entry in euro.history or {} do
+						local key = if entry.outcome == "Win" then "euro.historyWin"
+							elseif entry.outcome == "Draw" then "euro.historyDraw"
+							else "euro.historyLoss"
+						local text = T(key, {
+							stage = T("euro.short." .. tostring(entry.stage)),
+							mine = profile.club.name,
+							club = entry.name,
+							myGoals = entry.myGoals,
+							theirGoals = entry.theirGoals,
+							coins = formatCoins(entry.coins or 0),
+						})
+						if entry.penalties then
+							text ..= T("euro.historyPenalties")
+						end
+						table.insert(children, label(text, {
+							TextSize = 14,
+							TextColor3 = if entry.outcome == "Win" then COLORS.accent
+								elseif entry.outcome == "Draw" then COLORS.text
+								else COLORS.error,
+						}))
+					end
+					local nextIn = math.max(0, math.ceil(state.euroReadyAt - os.clock()))
+					local rival = euro.opponent
+					if type(rival) == "table" then
+						local stage = if euro.status == "group"
+							then T("euro.stage.group", { round = euro.round, rounds = euro.rounds or 7 })
+							else T("euro.stage." .. tostring(euro.status))
+						table.insert(children, label(T("euro.next", {
+							stage = stage,
+							club = rival.name,
+							division = divisionLabel(rival.division),
+							rating = rival.rating or "?",
+						}), { Font = Enum.Font.GothamBold, TextSize = 16 }))
+						if rival.human then
+							table.insert(children, label(T("euro.nextHuman"), { TextColor3 = COLORS.accent, TextSize = 14 }))
+						end
+						local styleLine, hintLine = tacticLines(rival.tactic)
+						table.insert(children, styleLine)
+						table.insert(children, hintLine)
+						table.insert(children, label(T("euro.nextReward", { coins = formatCoins(euro.nextReward or 0) }), {
+							TextColor3 = COLORS.gold,
+							TextSize = 14,
+						}))
+						if nextIn > 0 then
+							table.insert(children, label(T("euro.wait", { minutes = math.max(1, math.ceil(nextIn / 60)) }), {
+								Name = "EuroWait",
+								TextColor3 = COLORS.muted,
+								TextSize = 16,
+							}))
+						else
+							table.insert(children, button(T("euro.play"), function()
+								Net.Get("RequestEuroMatch"):FireServer(state.selectedTactic)
+							end, { BackgroundColor3 = COLORS.accent }))
+						end
+					elseif euro.status == "champion" then
+						table.insert(children, label(T("euro.champion"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold, TextSize = 16 }))
+					else
+						table.insert(children, label(T("euro.out"), { TextColor3 = COLORS.muted, TextSize = 16 }))
+					end
+				end
+				table.insert(children, label(T("euro.maxReward", { coins = formatCoins(euro.maxReward or 0) }), {
+					TextColor3 = COLORS.muted,
+					TextSize = 14,
+				}))
+				if (euro.euroWon or 0) > 0 then
+					table.insert(children, label(T("euro.myTitles", { count = euro.euroWon }), { TextColor3 = COLORS.gold, TextSize = 14 }))
+				end
+			end
+			card(children).Parent = content
+		end
 	end
 
 	local function opponentCard(title: string, subtitle: string, opponentId: string, theirs)
@@ -1689,6 +1697,8 @@ function renderers.Matches(profile)
 			rival.tactic
 		)
 	end
+	cupCard()
+	euroCard()
 	if humans > 0 then
 		-- Mise des défis : une valeur parmi celles acceptées par le serveur.
 		local entries = {}
@@ -1967,8 +1977,152 @@ function renderers.Ranking(profile)
 	end
 end
 
+-- Grille de petits boutons carrés (couleurs, écussons).
+local function swatchGrid(children)
+	return create("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, {
+		create("UIGridLayout", {
+			CellSize = UDim2.new(0, 44, 0, 44),
+			CellPadding = UDim2.new(0, 6, 0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+		table.unpack(children),
+	})
+end
+
+-- Aperçu du maillot (2D) : maillot à la couleur principale + motif.
+local function kitPreview(kit)
+	local shirt = ClubIdentity.FromArray(kit.shirt, COLORS.accent)
+	local detail = ClubIdentity.FromArray(kit.detail, COLORS.text)
+	local strips = {
+		stripes = { { 0.18, 1, 0.25, 0.5, 0 }, { 0.18, 1, 0.75, 0.5, 0 } },
+		pinstripes = { { 0.06, 1, 0.3, 0.5, 0 }, { 0.06, 1, 0.5, 0.5, 0 }, { 0.06, 1, 0.7, 0.5, 0 } },
+		hoops = { { 1, 0.16, 0.5, 0.3, 0 }, { 1, 0.16, 0.5, 0.7, 0 } },
+		band = { { 1, 0.3, 0.5, 0.5, 0 } },
+		halves = { { 0.5, 1, 0.75, 0.5, 0 } },
+		sash = { { 0.16, 1.3, 0.5, 0.5, 40 } },
+		chevron = { { 0.14, 0.55, 0.36, 0.35, 55 }, { 0.14, 0.55, 0.64, 0.35, -55 } },
+	}
+	local children = { corner(6) }
+	for _, strip in strips[kit.pattern] or {} do
+		table.insert(children, create("Frame", {
+			Name = "PreviewStrip",
+			BorderSizePixel = 0,
+			BackgroundColor3 = detail,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromScale(strip[1], strip[2]),
+			Position = UDim2.fromScale(strip[3], strip[4]),
+			Rotation = strip[5],
+		}))
+	end
+	return create("Frame", {
+		Name = "KitPreview",
+		BackgroundColor3 = shirt,
+		ClipsDescendants = true,
+		Size = UDim2.new(0, 90, 0, 70),
+	}, children)
+end
+
+-- Identité du club : couleurs, motif du maillot, écusson (purement visuel).
+local function renderIdentity(profile)
+	local identity = profile.identity
+	if type(identity) ~= "table" then
+		return
+	end
+	local choice = identity.choice or {}
+	local cosmetics = profile.cosmetics or { owned = {}, equipped = {} }
+	local patternName = T("identity.pattern." .. tostring(identity.kit and identity.kit.pattern or "plain"))
+	local lines = {
+		label(T("identity.title"), { Font = Enum.Font.GothamBold, TextColor3 = COLORS.gold }),
+		label(T("identity.intro"), { TextSize = 16 }),
+		kitPreview(identity.kit or { pattern = "plain" }),
+		label(T("identity.current", { pattern = patternName }), { TextColor3 = COLORS.muted, TextSize = 16 }),
+	}
+	if cosmetics.equipped.colors or cosmetics.equipped.kit then
+		table.insert(lines, label(T("identity.prestigeWorn"), { TextColor3 = COLORS.accent, TextSize = 16 }))
+	end
+
+	-- Couleurs : une pastille par couleur ; « ✓ » = couleur choisie.
+	for _, field in { "primary", "secondary" } do
+		table.insert(lines, label(T("identity." .. field), { Font = Enum.Font.GothamBold }))
+		local swatches = {
+			button(if choice[field] == "" then "✓" else "↺", function()
+				Net.Get("RequestSetIdentity"):FireServer(field, "default")
+			end, { Name = "Swatch_" .. field .. "_default", Size = UDim2.new(0, 44, 0, 44), LayoutOrder = 0, BackgroundColor3 = COLORS.disabled }),
+		}
+		for index, entry in ClubIdentity.COLORS do
+			table.insert(swatches, button(if choice[field] == entry.id then "✓" else "", function()
+				Net.Get("RequestSetIdentity"):FireServer(field, entry.id)
+			end, {
+				Name = "Swatch_" .. field .. "_" .. entry.id,
+				Size = UDim2.new(0, 44, 0, 44),
+				LayoutOrder = index,
+				BackgroundColor3 = entry.color,
+				TextColor3 = if entry.color.R + entry.color.G + entry.color.B > 1.8 then Color3.new(0, 0, 0) else Color3.new(1, 1, 1),
+			}))
+		end
+		table.insert(lines, swatchGrid(swatches))
+	end
+
+	-- Écusson : un des 6 écussons du jeu, ou celui de l'emplacement.
+	table.insert(lines, label(T("identity.crest"), { Font = Enum.Font.GothamBold }))
+	local crests = {
+		button(if (choice.crest or 0) == 0 then "✓" else "↺", function()
+			Net.Get("RequestSetIdentity"):FireServer("crest", 0)
+		end, { Name = "Crest_0", Size = UDim2.new(0, 44, 0, 44), LayoutOrder = 0, BackgroundColor3 = COLORS.disabled }),
+	}
+	for n = 1, ClubIdentity.CREST_COUNT do
+		local colors = WorldConfig.CLUB_COLORS[n] or WorldConfig.CLUB_COLORS[1]
+		local crestButton = button(if choice.crest == n then "✓" else tostring(n), function()
+			Net.Get("RequestSetIdentity"):FireServer("crest", n)
+		end, { Name = "Crest_" .. n, Size = UDim2.new(0, 44, 0, 44), LayoutOrder = n, BackgroundColor3 = colors.primary, TextColor3 = colors.secondary })
+		local image = Brand.CrestImage(n)
+		if image then
+			create("ImageLabel", { BackgroundTransparency = 1, Image = image, Size = UDim2.fromScale(1, 1), ZIndex = 0 }).Parent = crestButton
+		end
+		table.insert(crests, crestButton)
+	end
+	table.insert(lines, swatchGrid(crests))
+	card(lines).Parent = content
+
+	-- Motifs : choisir, acheter ou condition de déblocage.
+	label(T("identity.pattern"), { Font = Enum.Font.GothamBold }).Parent = content
+	local current = identity.kit and identity.kit.pattern
+	for _, pattern in ClubIdentity.PATTERNS do
+		local ok, reason = ClubIdentity.PatternUnlocked(pattern, profile.club.division, cosmetics.owned, identity.patterns)
+		local action
+		if ok and current == pattern.id and not cosmetics.equipped.kit then
+			action = label(T("identity.chosen"), { TextColor3 = COLORS.gold })
+		elseif ok then
+			action = button(T("identity.choose"), function()
+				Net.Get("RequestSetIdentity"):FireServer("pattern", pattern.id)
+			end, { Name = "Pattern_" .. pattern.id })
+		elseif reason == "division" then
+			action = label(T("identity.lockedDivision", { division = divisionLabel(pattern.requires.division) }), { TextColor3 = COLORS.muted, TextSize = 16 })
+		elseif reason == "coins" then
+			local affordable = profile.coins >= pattern.cost
+			action = button(T("identity.buy", { cost = formatCoins(pattern.cost) }), function()
+				Net.Get("RequestBuyPattern"):FireServer(pattern.id)
+			end, {
+				Name = "BuyPattern_" .. pattern.id,
+				Size = UDim2.new(0, 240, 0, 44),
+				BackgroundColor3 = if affordable then COLORS.accent else COLORS.disabled,
+			})
+		else
+			action = label(T("identity.lockedKit", { name = T("cosmetic." .. pattern.kit) }), { TextColor3 = COLORS.muted, TextSize = 16 })
+		end
+		card({ label(T("identity.pattern." .. pattern.id), { Font = Enum.Font.GothamBold }), action }).Parent = content
+	end
+	card({
+		button(T("identity.reset"), function()
+			Net.Get("RequestSetIdentity"):FireServer("reset")
+		end, { Name = "IdentityReset", Size = UDim2.new(0, 280, 0, 44), BackgroundColor3 = COLORS.disabled }),
+	}).Parent =
+		content
+end
+
 -- Prestige : salle des trophées et personnalisation (purement visuelle).
 function renderers.Prestige(profile)
+	renderIdentity(profile)
 	local trophies = profile.trophies or {}
 	local cosmetics = profile.cosmetics or { owned = {}, equipped = {} }
 	local titles = profile.titles or 0
@@ -2256,13 +2410,22 @@ end
 local function refreshCrestBadge(profile)
 	local slot = player:GetAttribute("ClubSlot")
 	local colors = WorldConfig.CLUB_COLORS[slot]
+	-- Identité choisie (couleurs, écusson), sinon celle de l'emplacement.
+	local identity = type(profile.identity) == "table" and profile.identity or nil
+	if identity and identity.primary then
+		colors = {
+			primary = ClubIdentity.FromArray(identity.primary, (colors or WorldConfig.CLUB_COLORS[1]).primary),
+			secondary = ClubIdentity.FromArray(identity.secondary, (colors or WorldConfig.CLUB_COLORS[1]).secondary),
+		}
+	end
 	if colors then
 		crestBadge.BackgroundColor3 = colors.primary
 		crestBadge.Stroke.Color = colors.secondary
 		crestBadge.Tag.TextColor3 = colors.secondary
 	end
 	crestBadge.Tag.Text = Brand.Tag(profile.club.name)
-	local image = Brand.CrestImage(slot)
+	local crestIndex = if identity and ClubIdentity.ValidCrest(identity.crest) then identity.crest else slot
+	local image = Brand.CrestImage(crestIndex)
 	crestBadge.Image.Image = image or ""
 	-- Écusson dessiné tant que l'image n'est pas chargée (ou pas encore validée).
 	local loaded = image ~= nil and crestBadge:GetAttribute("CrestLoaded") == image
@@ -2422,13 +2585,36 @@ local function buildToast()
 	create("UISizeConstraint", { MaxSize = Vector2.new(520, math.huge) }).Parent = toast
 end
 
+local uiScaleObject -- UIScale de l'interface (setupScaling)
+
+-- Fenêtre de résultat : elle grandit avec son contenu, mais jamais plus haut
+-- que l'écran (téléphone) ; au-delà, on fait défiler (bouton Continuer en bas).
+local RESULT_MAX_WIDTH = 520
+local resultHeightLimit -- UISizeConstraint de la fenêtre de résultat
+
+local function fitResultPopup()
+	local camera = workspace.CurrentCamera
+	local scale = (uiScaleObject and uiScaleObject.Scale) or 1
+	local viewportY = if camera then camera.ViewportSize.Y else 720
+	-- 60 px pour la barre du haut de Roblox et une petite marge.
+	local maxHeight = math.max(200, (viewportY - 60) / scale)
+	resultHeightLimit.MaxSize = Vector2.new(RESULT_MAX_WIDTH, maxHeight)
+	return maxHeight
+end
+
 local function buildResultPopup()
-	resultPopup = create("Frame", {
+	resultHeightLimit = create("UISizeConstraint", { MaxSize = Vector2.new(RESULT_MAX_WIDTH, math.huge) })
+	resultPopup = create("ScrollingFrame", {
 		Name = "MatchResult",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.85, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 6,
+		BorderSizePixel = 0,
 		BackgroundColor3 = COLORS.background,
 		Visible = false,
 		ZIndex = 10,
@@ -2436,7 +2622,7 @@ local function buildResultPopup()
 	}, {
 		corner(14),
 		padding(16),
-		create("UISizeConstraint", { MaxSize = Vector2.new(520, math.huge) }),
+		resultHeightLimit,
 		create("UIListLayout", {
 			Padding = UDim.new(0, 6),
 			SortOrder = Enum.SortOrder.LayoutOrder,
@@ -2638,6 +2824,7 @@ end
 -- Échelle de l'interface selon la taille de l'écran (mobile, tablette, PC).
 local function setupScaling()
 	local uiScale = create("UIScale", { Parent = gui })
+	uiScaleObject = uiScale
 	local camera = workspace.CurrentCamera
 	local function update()
 		local viewport = camera.ViewportSize
@@ -2927,6 +3114,8 @@ function UIController.ShowMatchResult(result)
 			child:Destroy()
 		end
 	end
+	fitResultPopup()
+	resultPopup.CanvasPosition = Vector2.new(0, 0)
 	local outcomeText = T("result." .. tostring(result.outcome))
 	local order = 0
 	local function add(instance)
@@ -3002,13 +3191,24 @@ function UIController.ShowMatchResult(result)
 			TextXAlignment = Enum.TextXAlignment.Center,
 		}))
 	end
-	for _, event in result.events do
-		local team = if event.side == "home" then result.homeName else result.awayName
-		add(label(("%d' ⚽ %s (%s)"):format(event.minute, event.scorer, team), {
-			TextSize = 16,
-			TextColor3 = COLORS.muted,
-			TextXAlignment = Enum.TextXAlignment.Center,
-		}))
+	-- Buteurs : une ligne par équipe (« ⚽ Club : 12' Martin, 45' Diallo »)
+	-- pour que la fenêtre tienne sur un écran de téléphone, même avec 8 buts.
+	for _, side in { "home", "away" } do
+		local goals = {}
+		for _, event in result.events or {} do
+			if event.side == side then
+				table.insert(goals, ("%d' %s"):format(event.minute, tostring(event.scorer)))
+			end
+		end
+		if #goals > 0 then
+			local team = if side == "home" then result.homeName else result.awayName
+			add(label(("⚽ %s : %s"):format(team, table.concat(goals, ", ")), {
+				Name = "Scorers",
+				TextSize = 16,
+				TextColor3 = COLORS.muted,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}))
+		end
 	end
 	if result.mode == "euro" then
 		local function line(text: string, color, bold: boolean?, name: string?)
@@ -3167,14 +3367,13 @@ function UIController.ShowMatchResult(result)
 		table.insert(infirmaryLines, T("result.returned", { name = name }))
 	end
 	if #infirmaryLines > 0 then
-		add(label(T("result.infirmaryTitle"), {
-			Font = Enum.Font.GothamBold,
+		-- Un seul bloc (titre + lignes) : la fenêtre reste courte sur téléphone.
+		add(label(T("result.infirmaryTitle") .. " : " .. table.concat(infirmaryLines, " · "), {
+			Name = "Infirmary",
 			TextSize = 16,
+			TextColor3 = COLORS.muted,
 			TextXAlignment = Enum.TextXAlignment.Center,
 		}))
-		for _, line in infirmaryLines do
-			add(label(line, { TextSize = 16, TextColor3 = COLORS.muted, TextXAlignment = Enum.TextXAlignment.Center }))
-		end
 	end
 	if result.promoted then
 		local promotedText = T("result.promoted", { division = divisionLabel(result.division) })
