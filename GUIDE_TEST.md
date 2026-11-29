@@ -31,7 +31,7 @@ Onglet **Test** > dans la zone **Clients and Servers**, choisis **Local Server**
 Joue dans les fenêtres des joueurs. Pour finir : **Cleanup** (ou Stop) dans la fenêtre
 principale.
 
-## 5. Ce qu'il faut vérifier (30 points, environ 60 minutes)
+## 5. Ce qu'il faut vérifier (31 points, environ 60 minutes)
 
 Note ✅ ou ❌ pour chaque point, avec son numéro. Si c'est ❌, fais une capture
 d'écran. Pendant tout le test, la fenêtre **Sortie** ne doit montrer **aucune ligne
@@ -146,6 +146,17 @@ rouge**.
     45 secondes un **« +N »** apparaît et ton solde monte un peu. De temps en temps, un
     message dit **« Tes supporters ont dépensé … »**. Va dans la ville : tu ne gagnes
     plus rien des supporters tant que tu n'es pas à ton club.
+18 bis. **Nouveautés** (après le tutoriel et **3 matchs joués**) : à gauche, au-dessus
+    de **Club**, un bouton **✨ Nouveautés** apparaît (il est caché pendant le
+    tutoriel : c'est normal). En haut à droite, une petite carte **« 🏙️ Nouveauté :
+    Le centre-ville »** s'affiche. Clique **Y aller** : tu arrives en ville et une
+    étiquette dorée **📍 Le centre-ville · … m** flotte au-dessus du concessionnaire
+    (elle disparaît quand tu es devant). La carte devient **« ✅ Découverte réussie »** :
+    **Récupérer +200 FC** ajoute 200 FC. Clique **✨ Nouveautés** : la liste montre
+    les 9 découvertes, **✓ Fait** pour le centre-ville, un cadenas et la condition
+    pour les autres (par exemple « Se débloque en division 5 » pour la villa). En
+    bas, **Cartes de conseil** : **Désactivé** coupe les cartes (le bouton reste).
+    Une nouvelle carte n'arrive jamais plus d'une fois toutes les 3 minutes.
 19. **Centre-ville et voiture** : à gauche de l'écran, sous **Club**, les boutons
     **Ma voiture** et **Ville** (ils restent cachés pendant le tutoriel : c'est
     normal). Clique **Ville** : tu arrives au centre-ville (rond-point au ballon

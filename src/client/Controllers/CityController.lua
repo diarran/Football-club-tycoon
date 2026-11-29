@@ -679,6 +679,10 @@ function CityController.Close()
 	end
 end
 
+function CityController.InCity(): boolean
+	return inCity
+end
+
 function CityController.IsOpen(): (boolean, string?)
 	return popup ~= nil and popup.Visible, current
 end
