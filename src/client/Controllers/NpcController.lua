@@ -725,6 +725,15 @@ local function poseAgent(agent)
 	local t = agent.phase
 	local legL, legR, armL, armR = 0, 0, 0, 0
 	local pose = agent.pose
+	-- But dans le stade voisin : bras levés et petits sauts quelques secondes.
+	if agent.cheerUntil then
+		if clock < agent.cheerUntil then
+			pose = "cheer"
+			root = root * CFrame.new(0, math.abs(math.sin(t * 8)) * 0.7, 0)
+		else
+			agent.cheerUntil = nil
+		end
+	end
 	if pose == "walk" then
 		local s = math.sin(t * 7) * 0.55
 		legL, legR, armL, armR = s, -s, -s * 0.8, s * 0.8
@@ -918,6 +927,24 @@ function NpcController.MatchDay(slot: any)
 	for i = 1, count do
 		table.insert(pending, { at = clock + i * 0.9, slot = slot, kind = "matchday" })
 	end
+end
+
+-- But pendant un match au stade : les supporters, visiteurs et promeneurs
+-- du club fêtent (gardiens, joueurs et e-sportifs continuent leur activité).
+local CHEER_ROLES = { matchday = true, visitor = true, stroller = true, pedestrian = true }
+function NpcController.Cheer(slot: any, _side: any): number
+	local zone = type(slot) == "number" and zones[slot]
+	if not zone then
+		return 0
+	end
+	local count = 0
+	for _, agent in zone.agents do
+		if CHEER_ROLES[agent.role] and not agent.hidden then
+			agent.cheerUntil = clock + 2.5
+			count += 1
+		end
+	end
+	return count
 end
 
 -- Paramètres > « Détails du décor ».

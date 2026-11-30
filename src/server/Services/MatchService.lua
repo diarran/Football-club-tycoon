@@ -13,7 +13,6 @@
 	  plus ou moins fort ; la prime de match suit sa note. "ai" = club de même niveau.
 ]]
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -44,6 +43,7 @@ local StaffService = require(script.Parent.StaffService)
 local DailyService = require(script.Parent.DailyService)
 local EventService = require(script.Parent.EventService)
 local ReputationService = require(script.Parent.ReputationService)
+local LiveMatchService = require(script.Parent.LiveMatchService)
 local CityService = require(script.Parent.CityService)
 
 local MatchService = {}
@@ -602,14 +602,9 @@ function MatchService.Init()
 		local result, err = MatchService.TryStartMatch(player, opponentId, tactic)
 		if result then
 			Net.FireClient("MatchResult", player, result)
-			-- Les visiteurs présents peuvent regarder le replay (leur client
-			-- vérifie qu'ils sont près du terrain avant de l'afficher).
-			if result.replay and result.replay.slotIndex then
-				for _, other in Players:GetPlayers() do
-					if other ~= player then
-						Net.FireClient("MatchReplay", other, result.replay)
-					end
-				end
+			-- Match en direct dans le stade : les autres joueurs peuvent le regarder.
+			if result.replay then
+				LiveMatchService.Start(player, result.replay, "league")
 			end
 		else
 			Net.FireClient("Notify", player, err, "error")

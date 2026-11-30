@@ -1751,6 +1751,54 @@ local function weatherCard()
 		content
 end
 
+-- Onglet Matchs : matchs en direct dans les stades du serveur (« Regarder »).
+-- La liste vient de LiveMatchController (branché par Main.client.lua).
+UIController.LiveMatches = nil -- function() -> { entrées }
+UIController.WatchLiveMatch = nil -- function(slotIndex)
+
+local function liveCard()
+	local ok, entries = pcall(function()
+		return if UIController.LiveMatches then UIController.LiveMatches() else {}
+	end)
+	if not ok or type(entries) ~= "table" or #entries == 0 then
+		return
+	end
+	local children = {
+		label("🔴 " .. T("live.title"), { Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(255, 110, 110) }),
+		label(T("live.hint"), { TextSize = 14, TextColor3 = COLORS.muted }),
+	}
+	for _, entry in entries do
+		table.insert(children, label(T("live.line", {
+			home = entry.homeName,
+			away = entry.awayName,
+			score = ("%d-%d"):format(entry.home, entry.away),
+			minute = entry.minute,
+			kind = T("live.kind." .. tostring(entry.kind)),
+		}), { TextSize = 16, Name = "LiveLine" }))
+		if entry.mine then
+			table.insert(children, label(T("live.yours"), { TextSize = 14, TextColor3 = COLORS.gold }))
+		elseif entry.watching then
+			table.insert(children, label(T("live.watching"), { TextSize = 14, TextColor3 = COLORS.accent }))
+		else
+			local slotIndex = entry.slotIndex
+			table.insert(children, button("📺 " .. T("live.watch"), function()
+				UIController.SetMenuOpen(false)
+				if UIController.WatchLiveMatch then
+					UIController.WatchLiveMatch(slotIndex)
+				end
+			end, { BackgroundColor3 = Color3.fromRGB(200, 50, 60), Size = UDim2.new(1, 0, 0, 44) }))
+		end
+	end
+	card(children).Parent = content
+end
+
+-- La liste des matchs en direct a changé : onglet Matchs rafraîchi s'il est ouvert.
+function UIController.OnLiveMatchesChanged()
+	if currentTab == "Matches" and panel and panel.Visible then
+		UIController.Refresh()
+	end
+end
+
 function renderers.Matches(profile)
 	-- Tactique : 5 styles sur 2 rangées (lisible au téléphone), puis ce que
 	-- bat le style choisi. Le premier affichage reprend le dernier style joué.
@@ -1758,6 +1806,7 @@ function renderers.Matches(profile)
 		state.tacticLoaded = true
 		state.selectedTactic = Tactics.Sanitize(profile.tactic)
 	end
+	liveCard()
 	tournamentCard()
 	challengeCards()
 	local mine = Tactics.Sanitize(state.selectedTactic)

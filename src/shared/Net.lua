@@ -56,6 +56,7 @@ Net.Requests = {
 	"RequestRace", -- (action: string, arg) courses en ville : "create" (circuitId), "join", "leave", "start" (RaceService)
 	"RequestLeague", -- (action: string, arg) ligues privées : "create", "join" (code), "leave", "start", "kick" (userId), "refresh" (PrivateLeagueService)
 	"RequestMarket", -- (action: string, ...) marché entre joueurs : "browse", "list" (footballerId, prix), "cancel" (id), "buy" (id) (MarketService)
+	"RequestWatchMatch", -- (slotIndex: number) regarder le match en direct dans le stade d'un autre club (LiveMatchService)
 	"RequestDiscovery", -- (action: string, arg) « Nouveautés » : "seen" (id), "claim" (id), "quiet" (bool) (DiscoveryService)
 }
 
@@ -64,7 +65,8 @@ Net.Events = {
 	"ProfileUpdated", -- (snapshot) état complet du club du joueur
 	"ClubsUpdated", -- (list) clubs présents sur le serveur
 	"MatchResult", -- (result) match, ou défi si result.mode == "challenge", Coupe nationale si "cup" ; result.replay = replay 3D
-	"MatchReplay", -- (replay) replay 3D d'un match joué par un autre club (visiteurs)
+	"MatchReplay", -- (replay, elapsed: number, watch: boolean) match en direct d'un autre club : replay 3D à partir de `elapsed` s (watch = bouton « Regarder »)
+	"LiveMatchesUpdated", -- (list) matchs en direct sur le serveur (LiveMatch.Summary), pour l'onglet Matchs et l'annonce
 	"ChallengeUpdated", -- ({ incoming, outgoing }) défis du joueur
 	"TournamentUpdated", -- (state) tournoi du serveur
 	"Notify", -- (message: string, kind: string)

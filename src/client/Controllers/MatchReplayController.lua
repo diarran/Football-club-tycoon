@@ -9,6 +9,12 @@
 	  on déplace seulement les pièces, et uniquement pendant le replay.
 	- Le joueur hôte a la caméra de match, « Passer » et le mode accéléré ;
 	  les visiteurs proches voient le match se jouer et le tableau d'affichage.
+	- Match en direct (LiveMatch) : un spectateur peut arriver en cours de
+	  match (options.startAt = secondes déjà jouées). Il a son propre bandeau
+	  « EN DIRECT », la vue TV (caméra qui suit le ballon) et « Quitter ».
+	- Le public réagit : les supporters de l'équipe qui marque se lèvent et
+	  sautent, ceux de l'autre restent assis ; tout le stade se lève un
+	  instant sur un arrêt ou un tir à côté (« Ooh ! »).
 	- À chaque but : confettis aux couleurs de l'équipe derrière le but, public
 	  debout, bannière qui pulse, légère secousse de la caméra (hôte) et sons
 	  (via les rappels OnStart / OnGoal / OnEnd branchés par Main.client.lua).
@@ -30,7 +36,7 @@ local MatchReplayController = {}
 
 -- Rappels branchés par Main.client.lua (sons de l'ambiance).
 MatchReplayController.OnStart = nil -- function(crowdLevel, spectator, slotIndex)
-MatchReplayController.OnGoal = nil -- function(side, spectator)
+MatchReplayController.OnGoal = nil -- function(side, spectator, slotIndex)
 MatchReplayController.OnEnd = nil -- function()
 
 local CONFETTI_HOST = 60 -- particules par but (hôte)
@@ -226,6 +232,16 @@ end
 
 local active = nil -- état du replay en cours
 local connection = nil
+local dismissed = {} -- [liveId] = true : matchs en direct quittés par le joueur
+
+local function restoreCamera(camera)
+	camera.CameraType = Enum.CameraType.Custom
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
+	if humanoid then
+		camera.CameraSubject = humanoid
+	end
+end
 
 local function pitchOrigin(slotIndex: number): CFrame
 	local layout = WorldConfig.LAYOUT.Pitch
@@ -285,14 +301,16 @@ local function placeCrowd(state)
 		end
 	end
 	local shirts = { state.homeColor, state.homeColor, state.awayColor, Color3.fromRGB(240, 240, 240), Color3.fromRGB(60, 60, 70) }
+	local teams = { "home", "home", "away", "neutral", "neutral" }
 	state.fans = {}
 	for index, fan in p.crowd do
 		local seat = seats[index]
 		if index <= count and seat then
-			fan.Color = shirts[(index * 7) % #shirts + 1]
+			local pick = (index * 7) % #shirts + 1
+			fan.Color = shirts[pick]
 			fan.Transparency = 0
 			fan.CFrame = seat
-			table.insert(state.fans, { part = fan, seat = seat, phase = (index % 6) * 0.5 })
+			table.insert(state.fans, { part = fan, seat = seat, phase = (index % 6) * 0.5, team = teams[pick] })
 		else
 			fan.Transparency = 1
 			fan.CFrame = state.origin * CFrame.new(0, -50, 0)
@@ -413,9 +431,16 @@ local function updateTexts(state)
 	local text = ("%s  %d - %d  %s   %d'"):format(state.replay.homeName or "?", home, away, state.replay.awayName or "?", minute)
 	state.pool.boardLabel.Text = text
 	if state.hud then
-		state.hud.score.Text = text
-		state.hud.fast.Text = if state.speed > 1 then T("replay.normal") else T("replay.fast")
-		state.hud.skip.Text = T("replay.skip")
+		if state.spectator then
+			-- Spectateur : « 🔴 EN DIRECT », vue TV / vue libre, Quitter.
+			state.hud.score.Text = "🔴 " .. T("live.badge") .. " · " .. text
+			state.hud.fast.Text = if state.camera then T("live.freeView") else T("live.tvView")
+			state.hud.skip.Text = T("live.leave")
+		else
+			state.hud.score.Text = text
+			state.hud.fast.Text = if state.speed > 1 then T("replay.normal") else T("replay.fast")
+			state.hud.skip.Text = T("replay.skip")
+		end
 	end
 	-- But marqué : bannière et public debout.
 	if home + away > state.lastGoals then
@@ -430,6 +455,7 @@ local function updateTexts(state)
 		state.shakeUntil = state.t + 0.6
 		local side = (state.lastAction and state.lastAction.side) or (if home > (state.lastHome or 0) then "home" else "away")
 		state.lastHome = home
+		state.cheerSide = side
 		MatchReplayController.GoalEffects(state, side)
 	end
 	if state.hud then
@@ -467,6 +493,9 @@ local function step(dt: number)
 		if action ~= state.lastAction then
 			state.lastAction = action
 			if action.kind ~= "goal" then
+				-- Arrêt ou tir à côté : tout le stade se lève au moment du tir.
+				state.oohFrom = action.t + MatchReplay.ActionSeconds(state.timeline) * 0.8
+				state.oohUntil = state.oohFrom + 1.1
 				state.bannerText = T("replay." .. action.kind)
 				state.bannerUntil = action.t + MatchReplay.ActionSeconds(state.timeline) + 1.2
 				state.bannerFrom = action.t + MatchReplay.ActionSeconds(state.timeline)
@@ -528,12 +557,27 @@ local function step(dt: number)
 		end
 	end
 
-	-- Public : debout et qui saute après un but (sinon immobile, aucun calcul).
+	-- Public (sinon immobile, aucun calcul) :
+	--   - but : les supporters de l'équipe qui marque (et les neutres) sautent ;
+	--   - arrêt / tir à côté : tout le monde se lève un instant.
 	if state.cheerUntil and state.t < state.cheerUntil then
+		local side = state.cheerSide
 		for _, fan in state.fans do
-			fan.part.CFrame = fan.seat * CFrame.new(0, math.abs(math.sin(state.t * 9 + fan.phase)) * 0.9, 0)
+			if fan.team == "neutral" or fan.team == side or not side then
+				fan.part.CFrame = fan.seat * CFrame.new(0, math.abs(math.sin(state.t * 9 + fan.phase)) * 0.9, 0)
+			else
+				fan.part.CFrame = fan.seat
+			end
 		end
 		state.cheering = true
+	elseif state.oohFrom and state.t >= state.oohFrom and state.t < state.oohUntil then
+		local rise = math.sin((state.t - state.oohFrom) / (state.oohUntil - state.oohFrom) * math.pi) * 0.5
+		for _, fan in state.fans do
+			fan.part.CFrame = fan.seat * CFrame.new(0, rise, 0)
+		end
+		state.cheering = true
+		state.oohCount = (state.oohCount or 0) + (if state.oohSeen ~= state.oohFrom then 1 else 0)
+		state.oohSeen = state.oohFrom
 	elseif state.cheering then
 		state.cheering = false
 		for _, fan in state.fans do
@@ -574,12 +618,7 @@ local function finish(callDone: boolean)
 		state.hud.gui.Enabled = false
 	end
 	if state.camera then
-		state.camera.CameraType = Enum.CameraType.Custom
-		local character = player.Character
-		local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
-		if humanoid then
-			state.camera.CameraSubject = humanoid
-		end
+		restoreCamera(state.camera)
 	end
 	if callDone and state.onDone then
 		task.spawn(state.onDone)
@@ -607,7 +646,9 @@ local function validTimeline(timeline): boolean
 	return true
 end
 
--- Lance un replay. options = { spectator = bool, onDone = function }.
+-- Lance un replay. options = { spectator = bool, onDone = function,
+--   startAt = secondes déjà jouées (match en direct rejoint en cours),
+--   watch = true si le joueur a demandé à regarder (vue TV d'office) }.
 -- Renvoie true si le replay a démarré (sinon l'appelant affiche directement le résultat).
 function MatchReplayController.Play(replay, options): boolean
 	options = options or {}
@@ -622,8 +663,19 @@ function MatchReplayController.Play(replay, options): boolean
 		return false -- notre propre match passe avant celui d'un voisin
 	end
 	local origin = pitchOrigin(slotIndex)
-	if options.spectator and not nearPitch(origin) then
+	if options.spectator and not options.watch and not nearPitch(origin) then
 		return false
+	end
+	local startAt = tonumber(options.startAt) or 0
+	if startAt ~= startAt or startAt >= replay.timeline.duration - 1 then
+		return false -- match déjà (presque) terminé
+	end
+	startAt = math.max(0, startAt)
+	if options.spectator and type(replay.liveId) == "number" and dismissed[replay.liveId] and not options.watch then
+		return false -- le joueur a quitté ce match : on ne le relance pas tout seul
+	end
+	if options.watch and type(replay.liveId) == "number" then
+		dismissed[replay.liveId] = nil
 	end
 	finish(false)
 
@@ -636,9 +688,10 @@ function MatchReplayController.Play(replay, options): boolean
 			onDone = options.onDone,
 			origin = origin,
 			pool = p,
-			t = 0,
+			t = startAt,
 			speed = 1,
 			lastGoals = 0,
+			liveId = replay.liveId,
 			ballX = 0,
 			ballZ = 0,
 			camX = 0,
@@ -649,8 +702,31 @@ function MatchReplayController.Play(replay, options): boolean
 		state.awayKit = readKit(replay.awayKit, state.awayColor)
 		setupPlayers(state)
 		placeCrowd(state)
+		-- Arrivée en cours de match : les buts déjà marqués ne sont pas refêtés.
+		if startAt > 0 then
+			local home, away = MatchReplay.ScoreAt(state.timeline, startAt)
+			state.lastGoals = home + away
+			state.lastHome = home
+			state.lastAction = MatchReplay.ActionAt(state.timeline, startAt)
+		end
 		p.board.CFrame = origin * CFrame.new(0, 26, HALF_W + 30)
-		if not state.spectator then
+		if state.spectator then
+			-- Spectateur : bandeau « EN DIRECT » ; vue TV d'office s'il a cliqué
+			-- sur « Regarder », sinon il garde sa caméra (il peut l'activer).
+			state.hud = getHud()
+			if state.hud then
+				state.hud.gui.Enabled = true
+				state.hud.banner.Visible = false
+				state.bannerUntil = nil
+				if startAt < 2.5 then
+					state.bannerText = T("replay.kickoff")
+					state.bannerUntil = 2.5
+				end
+			end
+			if options.watch then
+				MatchReplayController.SetTvView(state, true)
+			end
+		else
 			state.hud = getHud()
 			if state.hud then
 				state.hud.gui.Enabled = true
@@ -730,7 +806,7 @@ function MatchReplayController.GoalEffects(state, side: string)
 		end)
 	end
 	if MatchReplayController.OnGoal then
-		pcall(MatchReplayController.OnGoal, side, state.spectator)
+		pcall(MatchReplayController.OnGoal, side, state.spectator, state.replay.slotIndex)
 	end
 end
 
@@ -754,14 +830,61 @@ function MatchReplayController.WeatherText(replay): string?
 end
 
 function MatchReplayController.Skip()
+	-- Spectateur : « Quitter » (le match continue pour les autres ; on ne le
+	-- relance pas tout seul, le bouton « Regarder » reste possible).
+	if active and active.spectator and type(active.liveId) == "number" then
+		dismissed[active.liveId] = true
+	end
 	finish(true)
 end
 
-function MatchReplayController.SetFast(fast: boolean)
-	if active then
-		active.speed = if fast then MatchReplay.FAST_FACTOR else 1
-		updateTexts(active)
+-- Vue TV d'un spectateur : caméra haute qui suit le ballon (comme l'hôte).
+function MatchReplayController.SetTvView(state, on: boolean)
+	state = state or active
+	if not state or not state.spectator then
+		return
 	end
+	local camera = workspace.CurrentCamera
+	if on and camera then
+		state.camera = camera
+		state.camX = state.ballX or 0
+		camera.CameraType = Enum.CameraType.Scriptable
+	elseif state.camera then
+		restoreCamera(state.camera)
+		state.camera = nil
+	end
+	if state.hud then
+		updateTexts(state)
+	end
+end
+
+function MatchReplayController.IsTvView(): boolean
+	return active ~= nil and active.camera ~= nil
+end
+
+function MatchReplayController.SetFast(fast: boolean)
+	if not active then
+		return
+	end
+	if active.spectator then
+		-- Le direct se joue à vitesse réelle : ce bouton bascule la vue TV.
+		MatchReplayController.SetTvView(active, active.camera == nil)
+		return
+	end
+	active.speed = if fast then MatchReplay.FAST_FACTOR else 1
+	updateTexts(active)
+end
+
+-- Match en direct arrêté côté serveur (club parti, nouveau match) : le
+-- spectateur de ce match le quitte.
+function MatchReplayController.StopLive(liveId: any)
+	if active and active.spectator and active.liveId ~= nil and active.liveId == liveId then
+		finish(false)
+	end
+end
+
+function MatchReplayController.LiveId(): number?
+	return if active and active.spectator then active.liveId else nil
 end
 
 function MatchReplayController.IsFast(): boolean
@@ -787,7 +910,25 @@ function MatchReplayController.Debug()
 		return nil
 	end
 	local home, away = MatchReplay.ScoreAt(active.timeline, active.t)
-	return { t = active.t, home = home, away = away, fans = #active.fans, speed = active.speed, goals = active.goals or 0 }
+	local standing = 0
+	for _, fan in active.fans do
+		if fan.part.CFrame ~= fan.seat then
+			standing += 1
+		end
+	end
+	return {
+		t = active.t,
+		home = home,
+		away = away,
+		fans = #active.fans,
+		speed = active.speed,
+		goals = active.goals or 0,
+		spectator = active.spectator,
+		tv = active.camera ~= nil,
+		liveId = active.liveId,
+		standing = standing,
+		ooh = active.oohCount or 0,
+	}
 end
 
 return MatchReplayController
