@@ -53,6 +53,12 @@ start("RaceController", RaceController.Init, UIController.GetScreenGui(), {
 -- « Nouveautés » : découvertes progressives, carte de conseil, repère sur la carte.
 start("DiscoveryController", DiscoveryController.Init, UIController.GetScreenGui(), {
 	openTab = function(tabId)
+		-- Onglet encore verrouillé (débutant) : message « s'ouvre après N matchs »,
+		-- le menu reste fermé.
+		if not UIController.IsTabUnlocked(tabId) then
+			UIController.TryOpenTab(tabId)
+			return
+		end
 		UIController.SetMenuOpen(true)
 		UIController.OpenTab(tabId)
 	end,
@@ -64,6 +70,14 @@ start("DiscoveryController", DiscoveryController.Init, UIController.GetScreenGui
 	end,
 	covered = function()
 		return UIController.HasOpenWindow() or (CityController.IsOpen())
+	end,
+	-- Aide : les fiches de ce que le joueur regarde passent en tête.
+	context = function()
+		return {
+			tab = UIController.CurrentTab(),
+			inCity = CityController.InCity(),
+			driving = CarController.DrivenSeat() ~= nil,
+		}
 	end,
 })
 -- Matchs en direct au stade : annonce « Regarder » et entrée automatique près d'un stade.

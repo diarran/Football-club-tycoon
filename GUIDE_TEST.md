@@ -157,6 +157,15 @@ rouge**.
     pour les autres (par exemple « Se débloque en division 5 » pour la villa). En
     bas, **Cartes de conseil** : **Désactivé** coupe les cartes (le bouton reste).
     Une nouvelle carte n'arrive jamais plus d'une fois toutes les 3 minutes.
+18 ter. **Aide** : ouvre le menu sur l'onglet **Matchs**, puis clique **✨ Nouveautés**.
+    En haut du panneau, deux onglets : **Nouveautés** et **Aide** (s'il n'y a rien
+    de neuf, le panneau s'ouvre directement sur **Aide**). Dans **Aide**, les fiches
+    **Les matchs**, **Les tactiques** et **Les coupes** sont en haut, en doré, avec
+    **📍 Ici**, et déjà ouvertes. Touche **Le stade** : son texte s'ouvre ; **Y aller**
+    ouvre l'onglet **Stade**. Touche **La banque** puis **Y aller** : tu vas en ville
+    et l'étiquette **📍 La banque · … m** flotte au-dessus du guichet. En bas, les
+    **Questions fréquentes** s'ouvrent au toucher. Change la langue dans
+    **Paramètres** : l'Aide suit.
 19. **Centre-ville et voiture** : à gauche de l'écran, sous **Club**, les boutons
     **Ma voiture** et **Ville** (ils restent cachés pendant le tutoriel : c'est
     normal). Clique **Ville** : tu arrives au centre-ville (rond-point au ballon
