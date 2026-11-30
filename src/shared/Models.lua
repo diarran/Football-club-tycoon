@@ -19,6 +19,20 @@ Models.ASSET_IDS = {
 	ClubHeadquarters = "",
 	-- Stade du club (assets/models/stade_du_club.fbx) : les 4 tribunes au niveau 5.
 	ClubStadium = "",
+	-- Bâtiments du club au niveau 5 (tools/blender/batiments_club.py) :
+	ClubShop = "", -- boutique_du_club.fbx
+	ClubAcademy = "", -- centre_de_formation.fbx
+	ClubLockerRoom = "", -- vestiaires_du_club.fbx
+	ClubVip = "", -- espace_vip.fbx
+	-- Bâtiments du mode Création au niveau 3 (tools/blender/campus_creation.py) :
+	CampusEsport = "", -- campus_esport.fbx
+	CampusMuseum = "", -- campus_musee.fbx
+	CampusPresident = "", -- campus_president.fbx
+	CampusRecovery = "", -- campus_recuperation.fbx
+	CampusSports = "", -- campus_pavillon.fbx (pavillon du complexe sportif)
+	CampusIndoor = "", -- campus_terrain_couvert.fbx
+	CampusSecurity = "", -- campus_securite.fbx
+	CampusWorkshop = "", -- campus_atelier.fbx
 	-- Les 6 voitures de la ville (assets/models/voitures.fbx) : voitures des joueurs,
 	-- concessionnaire, circulation. Peinture, jantes et néons restent réglables.
 	CityCars = "",
@@ -53,6 +67,19 @@ Models.FIT = {
 		rotY = 0,
 		solid = { Beton = true },
 	},
+	-- Les vitres restent traversables pour qu'on puisse entrer par la porte.
+	ClubShop = { size = Vector3.new(36.8, 19.5, 19.85), offset = Vector3.new(0, 0, -1.52), solid = { Pierre = true, Noir = true } },
+	ClubAcademy = { size = Vector3.new(22.9, 21.5, 21.4), offset = Vector3.new(-0.05, 0, -1.3), solid = { Pierre = true, Noir = true } },
+	ClubLockerRoom = { size = Vector3.new(36.8, 19.5, 23.4), offset = Vector3.new(0, 0, -1.3), solid = { Pierre = true, Noir = true } },
+	CampusEsport = { size = Vector3.new(38.8, 21.5, 29.65), offset = Vector3.new(0, 0, -1.42), solid = { Pierre = true, Noir = true, Marbre = true, Metal = true } },
+	CampusMuseum = { size = Vector3.new(41.2, 16.9, 29.3), offset = Vector3.new(0, 0, -0.25), solid = { Pierre = true, Noir = true, Marbre = true, Metal = true } },
+	CampusPresident = { size = Vector3.new(36.15, 25.5, 28.4), offset = Vector3.new(0.68, 0, -1.8), solid = { Pierre = true, Noir = true, Marbre = true, Metal = true } },
+	CampusRecovery = { size = Vector3.new(34.8, 13.5, 18.5), offset = Vector3.new(0, 0, -1.85), solid = { Pierre = true, Noir = true, Marbre = true, Metal = true } },
+	CampusSports = { size = Vector3.new(26.8, 10.5, 13.0), offset = Vector3.new(0, 0, -1.1), solid = { Pierre = true, Noir = true, Marbre = true, Metal = true } },
+	CampusIndoor = { size = Vector3.new(42.8, 15.5, 43.2), offset = Vector3.new(0, 0, -0.2), solid = { Pierre = true, Noir = true, Marbre = true, Metal = true } },
+	CampusSecurity = { size = Vector3.new(28.8, 17.5, 21.0), offset = Vector3.new(0, 0, -1.1), solid = { Pierre = true, Noir = true, Marbre = true, Metal = true } },
+	CampusWorkshop = { size = Vector3.new(38.8, 15.8, 29.2), offset = Vector3.new(0, 0, -0.2), solid = { Pierre = true, Noir = true, Marbre = true, Metal = true } },
+	ClubVip = { size = Vector3.new(27.8, 19.5, 20.4), offset = Vector3.new(0, 0, -1.8), solid = { Pierre = true, Noir = true, Marbre = true } },
 } :: { [string]: Fit }
 
 -- Numéro du modèle (nil si vide ou illisible).

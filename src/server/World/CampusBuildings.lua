@@ -13,6 +13,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WorldConfig"))
 local PartUtil = require(script.Parent:WaitForChild("PartUtil"))
+local ModelLoader = require(script.Parent:WaitForChild("ModelLoader"))
 local Props = require(script.Parent:WaitForChild("Props"))
 local MuseumBoard = require(script.Parent:WaitForChild("MuseumBoard"))
 local Museum = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Museum"))
@@ -209,17 +210,21 @@ function CampusBuildings.Esport(parent: Instance, origin: CFrame, level: number,
 	local sizes = { v(24, 11, 18), v(32, 12, 22), v(38, 20, 26) }
 	local size = sizes[level] or sizes[1]
 	slab(model, origin, Vector2.new(size.X + 6, size.Z + 8))
-	PartUtil.shell(model, origin, size, {
-		wallColor = C.Charcoal,
-		wallMaterial = Enum.Material.Metal,
-		roofColor = C.Roof,
-		windows = true,
-		glassFront = true,
-		accent = ctx.primary,
-		doorWidth = 6,
-		canopy = true,
-		floors = if level >= 3 then 2 else nil,
-	})
+	-- Niveau 3 : modèle Blender détaillé s'il est publié (Shared/Models.lua), sinon blocs.
+	local mesh = if level >= 3 then ModelLoader.Place("CampusEsport", model, origin, nil, { primary = ctx.primary, secondary = ctx.secondary }) else nil
+	if not mesh then
+		PartUtil.shell(model, origin, size, {
+			wallColor = C.Charcoal,
+			wallMaterial = Enum.Material.Metal,
+			roofColor = C.Roof,
+			windows = true,
+			glassFront = true,
+			accent = ctx.primary,
+			doorWidth = 6,
+			canopy = true,
+			floors = if level >= 3 then 2 else nil,
+		})
+	end
 	sign(model, origin, "campus.Esport.sign", math.min(size.X * 0.6, 18), v(0, 0.4 + size.Y - 1.6, -size.Z / 2 - 0.4), ctx.secondary)
 	-- Bandeau néon aux couleurs du club tout autour du toit.
 	for _, side in { -1, 1 } do
@@ -265,16 +270,20 @@ function CampusBuildings.Museum(parent: Instance, origin: CFrame, level: number,
 	local exhibits = Museum.Exhibits((extra and extra.trophies) or {})
 	model:SetAttribute("Exhibits", math.min(#exhibits, Museum.Cases(level)))
 	slab(model, origin, Vector2.new(size.X + 6, size.Z + 10), Enum.Material.Marble, Color3.fromRGB(226, 222, 214))
-	PartUtil.shell(model, origin, size, {
-		wallColor = Color3.fromRGB(232, 230, 224),
-		wallMaterial = Enum.Material.Marble,
-		roofColor = C.Roof,
-		windows = false,
-		glassFront = true,
-		accent = C.Gold,
-		trim = C.Gold,
-		doorWidth = 6,
-	})
+	-- Niveau 3 : modèle Blender détaillé s'il est publié (Shared/Models.lua), sinon blocs.
+	local mesh = if level >= 3 then ModelLoader.Place("CampusMuseum", model, origin, nil, { primary = ctx.primary, secondary = ctx.secondary }) else nil
+	if not mesh then
+		PartUtil.shell(model, origin, size, {
+			wallColor = Color3.fromRGB(232, 230, 224),
+			wallMaterial = Enum.Material.Marble,
+			roofColor = C.Roof,
+			windows = false,
+			glassFront = true,
+			accent = C.Gold,
+			trim = C.Gold,
+			doorWidth = 6,
+		})
+	end
 	sign(model, origin, "campus.Museum.sign", math.min(size.X * 0.6, 20), v(0, 0.4 + size.Y - 1.6, -size.Z / 2 - 0.4))
 	-- Vitrines (4, 8, 12) en deux rangées : les vrais trophées du club, du plus
 	-- prestigieux (devant, près de l'entrée) au moins prestigieux.
@@ -339,17 +348,21 @@ function CampusBuildings.President(parent: Instance, origin: CFrame, level: numb
 	local sizes = { v(24, 12, 18), v(30, 16, 22), v(34, 24, 24) }
 	local size = sizes[level] or sizes[1]
 	slab(model, origin, Vector2.new(size.X + 8, size.Z + 10), Enum.Material.Pavement, Color3.fromRGB(210, 206, 198))
-	PartUtil.shell(model, origin, size, {
-		wallColor = C.Charcoal,
-		wallMaterial = Enum.Material.Metal,
-		roofColor = C.Roof,
-		windows = true,
-		glassFront = true,
-		accent = C.Gold,
-		doorWidth = 6,
-		canopy = true,
-		floors = level,
-	})
+	-- Niveau 3 : modèle Blender détaillé s'il est publié (Shared/Models.lua), sinon blocs.
+	local mesh = if level >= 3 then ModelLoader.Place("CampusPresident", model, origin, nil, { primary = ctx.primary, secondary = ctx.secondary }) else nil
+	if not mesh then
+		PartUtil.shell(model, origin, size, {
+			wallColor = C.Charcoal,
+			wallMaterial = Enum.Material.Metal,
+			roofColor = C.Roof,
+			windows = true,
+			glassFront = true,
+			accent = C.Gold,
+			doorWidth = 6,
+			canopy = true,
+			floors = level,
+		})
+	end
 	sign(model, origin, "campus.President.sign", math.min(size.X * 0.6, 18), v(0, 0.4 + size.Y - 1.6, -size.Z / 2 - 0.4))
 	-- Bardage bois chaleureux sur un angle de la façade (comme sur la planche).
 	PartUtil.block(model, origin, "WoodCladding", v(4, size.Y, 0.3), v(-size.X / 2 + 2.3, 0.4, -size.Z / 2 - 0.2), C.Wood, Enum.Material.WoodPlanks)
@@ -403,15 +416,19 @@ function CampusBuildings.Recovery(parent: Instance, origin: CFrame, level: numbe
 	local sizes = { v(14, 9, 10), v(26, 10, 12), v(34, 12, 14) }
 	local size = sizes[level] or sizes[1]
 	local back = origin * CFrame.new(0, 0, 22 - size.Z / 2 - 0.5)
-	PartUtil.shell(model, back, size, {
-		wallColor = Color3.fromRGB(226, 222, 212),
-		wallMaterial = Enum.Material.Limestone,
-		roofColor = C.Roof,
-		windows = true,
-		glassFront = level >= 2,
-		accent = ctx.primary,
-		doorWidth = 5,
-	})
+	-- Niveau 3 : modèle Blender détaillé s'il est publié (Shared/Models.lua), sinon blocs.
+	local mesh = if level >= 3 then ModelLoader.Place("CampusRecovery", model, back, nil, { primary = ctx.primary, secondary = ctx.secondary }) else nil
+	if not mesh then
+		PartUtil.shell(model, back, size, {
+			wallColor = Color3.fromRGB(226, 222, 212),
+			wallMaterial = Enum.Material.Limestone,
+			roofColor = C.Roof,
+			windows = true,
+			glassFront = level >= 2,
+			accent = ctx.primary,
+			doorWidth = 5,
+		})
+	end
 	sign(model, back, "campus.Recovery.sign", math.min(size.X * 0.6, 16), v(0, 0.4 + size.Y - 1.6, -size.Z / 2 - 0.4), ctx.primary)
 	-- Piscine : margelle, eau, lignes d'eau (niveau 3).
 	local poolSizes = { Vector2.new(16, 8), Vector2.new(20, 10), Vector2.new(26, 12) }

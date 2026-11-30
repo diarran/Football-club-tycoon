@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WorldConfig"))
 local PartUtil = require(script.Parent:WaitForChild("PartUtil"))
+local ModelLoader = require(script.Parent:WaitForChild("ModelLoader"))
 
 type BuildContext = PartUtil.BuildContext
 
@@ -131,7 +132,11 @@ function Shop.build(parent: Instance, origin: CFrame, level: number, ctx: BuildC
 			floors = if level >= 4 then 2 else nil,
 		}
 	end
-	PartUtil.shell(model, origin, size, style)
+	-- Niveau 5 : modèle Blender détaillé s'il est publié (Shared/Models.lua), sinon blocs.
+	local mesh = if level >= 5 then ModelLoader.Place("ClubShop", model, origin, nil, { primary = ctx.primary, secondary = ctx.secondary }) else nil
+	if not mesh then
+		PartUtil.shell(model, origin, size, style)
+	end
 
 	-- Présentoirs : un portant de maillots par tranche de 8 studs le long du fond.
 	local racks = math.floor(size.X / 8)
@@ -156,6 +161,8 @@ function Shop.build(parent: Instance, origin: CFrame, level: number, ctx: BuildC
 	-- Niveau 5 : maillot géant sur le toit et bandeau lumineux en façade.
 	if level >= 5 then
 		jersey(model, origin, Vector3.new(0, 0.4 + size.Y + 0.6, 0), 4, ctx)
+	end
+	if level >= 5 and not mesh then -- le modèle Blender a ses propres bandeaux lumineux
 		PartUtil.block(
 			model,
 			origin,

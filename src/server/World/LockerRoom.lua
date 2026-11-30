@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WorldConfig"))
 local PartUtil = require(script.Parent:WaitForChild("PartUtil"))
+local ModelLoader = require(script.Parent:WaitForChild("ModelLoader"))
 
 type BuildContext = PartUtil.BuildContext
 
@@ -60,7 +61,13 @@ function LockerRoom.build(parent: Instance, origin: CFrame, level: number, ctx: 
 			floors = if level >= 5 then 2 else nil,
 		}
 	end
-	PartUtil.shell(model, origin, size, style)
+	-- Niveau 5 : modèle Blender détaillé s'il est publié (Shared/Models.lua), sinon blocs.
+	local mesh = if level >= 5
+		then ModelLoader.Place("ClubLockerRoom", model, origin, nil, { primary = ctx.primary, secondary = ctx.secondary })
+		else nil
+	if not mesh then
+		PartUtil.shell(model, origin, size, style)
+	end
 
 	-- Mobilier intérieur : bancs le long des murs latéraux.
 	local benches = if level >= 3 then 3 else level
@@ -114,18 +121,20 @@ function LockerRoom.build(parent: Instance, origin: CFrame, level: number, ctx: 
 				Enum.Material.SmoothPlastic
 			)
 		end
-		PartUtil.block(
-			model,
-			origin,
-			"Canopy",
-			Vector3.new(12, 0.4, 3),
-			Vector3.new(0, 0.4 + 8.5, -size.Z / 2 - 1.5),
-			ctx.primary,
-			Enum.Material.SmoothPlastic
-		)
+		if not mesh then -- le modèle Blender a son tunnel d'entrée doré
+			PartUtil.block(
+				model,
+				origin,
+				"Canopy",
+				Vector3.new(12, 0.4, 3),
+				Vector3.new(0, 0.4 + 8.5, -size.Z / 2 - 1.5),
+				ctx.primary,
+				Enum.Material.SmoothPlastic
+			)
+		end
 	end
-	-- Niveau 5 : bandeau lumineux aux couleurs du club sous le toit.
-	if level >= 5 then
+	-- Niveau 5 : bandeau lumineux aux couleurs du club sous le toit (inclus dans le modèle Blender).
+	if level >= 5 and not mesh then
 		PartUtil.block(
 			model,
 			origin,

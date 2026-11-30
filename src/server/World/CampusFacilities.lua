@@ -128,17 +128,21 @@ function CampusFacilities.SportsComplex(parent: Instance, origin: CFrame, level:
 	local pw = 14 + level * 4
 	local pavilion = v(pw, 9, 10)
 	local po = origin * CFrame.new(0, 0, -15.3)
-	PartUtil.shell(model, po, pavilion, {
-		wallColor = C.Charcoal,
-		wallMaterial = Enum.Material.Metal,
-		roofColor = C.Roof,
-		windows = true,
-		glassFront = true,
-		accent = ctx.primary,
-		trim = C.Gold,
-		doorWidth = 5,
-		canopy = true,
-	})
+	-- Niveau 3 : modèle Blender détaillé s'il est publié (Shared/Models.lua), sinon blocs.
+	local mesh = if level >= 3 then ModelLoader.Place("CampusSports", model, po, nil, { primary = ctx.primary, secondary = ctx.secondary }) else nil
+	if not mesh then
+		PartUtil.shell(model, po, pavilion, {
+			wallColor = C.Charcoal,
+			wallMaterial = Enum.Material.Metal,
+			roofColor = C.Roof,
+			windows = true,
+			glassFront = true,
+			accent = ctx.primary,
+			trim = C.Gold,
+			doorWidth = 5,
+			canopy = true,
+		})
+	end
 	sign(model, po, "campus.SportsComplex.sign", math.min(pw * 0.7, 18), v(0, 0.4 + pavilion.Y - 1.6, -pavilion.Z / 2 - 0.4))
 	-- Terrains : 1 grand, puis 2, puis 3 (dont un à 5 avec projecteurs).
 	if level == 1 then
@@ -178,17 +182,21 @@ function CampusFacilities.IndoorPitch(parent: Instance, origin: CFrame, level: n
 	local sizes = { v(30, 10, 34), v(36, 12, 38), v(42, 14, 42) }
 	local size = sizes[level] or sizes[1]
 	slab(model, origin, Vector2.new(size.X + 3, size.Z + 3))
-	PartUtil.shell(model, origin, size, {
-		wallColor = C.Charcoal,
-		wallMaterial = Enum.Material.Metal,
-		roofColor = C.Roof,
-		windows = false,
-		glassFront = true,
-		accent = C.Gold,
-		trim = C.Gold,
-		doorWidth = 8,
-		doorHeight = 8,
-	})
+	-- Niveau 3 : modèle Blender détaillé s'il est publié (Shared/Models.lua), sinon blocs.
+	local mesh = if level >= 3 then ModelLoader.Place("CampusIndoor", model, origin, nil, { primary = ctx.primary, secondary = ctx.secondary }) else nil
+	if not mesh then
+		PartUtil.shell(model, origin, size, {
+			wallColor = C.Charcoal,
+			wallMaterial = Enum.Material.Metal,
+			roofColor = C.Roof,
+			windows = false,
+			glassFront = true,
+			accent = C.Gold,
+			trim = C.Gold,
+			doorWidth = 8,
+			doorHeight = 8,
+		})
+	end
 	-- Toit cintré : arches métalliques et panneaux translucides.
 	local top = 0.4 + size.Y
 	local arches = 4 + level
@@ -232,17 +240,21 @@ function CampusFacilities.Security(parent: Instance, origin: CFrame, level: numb
 	local size = sizes[level] or sizes[1]
 	slab(model, origin, Vector2.new(46, 46), Enum.Material.Asphalt, C.Asphalt)
 	local bo = origin * CFrame.new(0, 0, 6)
-	PartUtil.shell(model, bo, size, {
-		wallColor = C.Charcoal,
-		wallMaterial = Enum.Material.Metal,
-		roofColor = C.Roof,
-		windows = true,
-		glassFront = true,
-		accent = Color3.fromRGB(40, 110, 220),
-		doorWidth = 4,
-		canopy = true,
-		floors = if level >= 3 then 2 else nil,
-	})
+	-- Niveau 3 : modèle Blender détaillé s'il est publié (Shared/Models.lua), sinon blocs.
+	local mesh = if level >= 3 then ModelLoader.Place("CampusSecurity", model, bo, nil, { primary = ctx.primary, secondary = ctx.secondary }) else nil
+	if not mesh then
+		PartUtil.shell(model, bo, size, {
+			wallColor = C.Charcoal,
+			wallMaterial = Enum.Material.Metal,
+			roofColor = C.Roof,
+			windows = true,
+			glassFront = true,
+			accent = Color3.fromRGB(40, 110, 220),
+			doorWidth = 4,
+			canopy = true,
+			floors = if level >= 3 then 2 else nil,
+		})
+	end
 	sign(model, bo, "campus.Security.sign", math.min(size.X * 0.7, 18), v(0, 0.4 + size.Y - 1.6, -size.Z / 2 - 0.4))
 	-- Mur d'écrans de surveillance au fond (2, 4, 6 écrans).
 	for i = 1, level * 2 do
@@ -282,16 +294,20 @@ function CampusFacilities.Workshop(parent: Instance, origin: CFrame, level: numb
 	local sizes = { v(24, 10, 20), v(30, 11, 24), v(38, 13, 28) }
 	local size = sizes[level] or sizes[1]
 	slab(model, origin, Vector2.new(size.X + 6, size.Z + 12), Enum.Material.Concrete)
-	PartUtil.shell(model, origin, size, {
-		wallColor = Color3.fromRGB(84, 88, 96),
-		wallMaterial = Enum.Material.CorrodedMetal,
-		roofColor = C.Roof,
-		windows = false, -- façade occupée par les portes de garage
-		accent = C.Gold,
-		doorWidth = 8,
-		doorHeight = 8,
-		roofUnits = true,
-	})
+	-- Niveau 3 : modèle Blender détaillé s'il est publié (Shared/Models.lua), sinon blocs.
+	local mesh = if level >= 3 then ModelLoader.Place("CampusWorkshop", model, origin, nil, { primary = ctx.primary, secondary = ctx.secondary }) else nil
+	if not mesh then
+		PartUtil.shell(model, origin, size, {
+			wallColor = Color3.fromRGB(84, 88, 96),
+			wallMaterial = Enum.Material.CorrodedMetal,
+			roofColor = C.Roof,
+			windows = false, -- façade occupée par les portes de garage
+			accent = C.Gold,
+			doorWidth = 8,
+			doorHeight = 8,
+			roofUnits = true,
+		})
+	end
 	sign(model, origin, "campus.Workshop.sign", math.min(size.X * 0.6, 18), v(0, 0.4 + size.Y - 1.6, -size.Z / 2 - 0.4))
 	-- Portes sectionnelles striées (1, 2, 3) sur la façade, à côté de l'entrée.
 	for i = 1, level do

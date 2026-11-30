@@ -10,13 +10,29 @@ Si un numéro est faux ou vide, le jeu garde simplement la version en blocs.
 
 Modèles disponibles (chacun = **un seul numéro** à me donner) :
 
-| Fichier | Ce qu'il change dans le jeu | Nom à me donner |
-|---|---|---|
-| `bus_du_club.fbx` | Bus du dépôt des véhicules (mode Création) | « bus » |
-| `siege_du_club.fbx` | Siège du club, 4 étages vitrés (bureaux au niveau 5) | « siège » |
-| `stade_du_club.fbx` | Les 4 tribunes du stade (niveau 5) | « stade » |
-| `voitures.fbx` | Les 6 voitures : la tienne, le concessionnaire, les villas, la circulation (peinture, jantes et néons du garage restent réglables) | « voitures » |
-| `centre_ville.fbx` | Concessionnaire, hôtel, banque, cafés, tours de bureaux, ballon géant du rond-point (enseignes, guichets et publicités restent pareils) | « centre-ville » |
+| Fichier | Ce que c'est | Où il apparaît | Nom à me donner |
+|---|---|---|---|
+| `bus_du_club.fbx` | Bus du club | Dépôt des véhicules (mode Création) | « bus » |
+| `siege_du_club.fbx` | Siège du club, 4 étages vitrés | Bureaux au niveau 5 | « siège » |
+| `stade_du_club.fbx` | Les 4 tribunes du stade | Tribunes au niveau 5 | « stade » |
+| `boutique_du_club.fbx` | Boutique officielle | Boutique au niveau 5 | « boutique » |
+| `centre_de_formation.fbx` | Centre de formation | Centre de formation au niveau 5 | « formation » |
+| `vestiaires_du_club.fbx` | Vestiaires et salle de récupération | Vestiaires au niveau 5 | « vestiaires » |
+| `espace_vip.fbx` | Pavillon VIP | Espace VIP au niveau 5 | « vip » |
+| `campus_esport.fbx` | Centre e-sport | Mode Création, niveau 3 | « e-sport » |
+| `campus_musee.fbx` | Musée du club | Mode Création, niveau 3 | « musée » |
+| `campus_president.fbx` | Bureau présidentiel | Mode Création, niveau 3 | « président » |
+| `campus_recuperation.fbx` | Centre de récupération | Mode Création, niveau 3 | « récupération » |
+| `campus_pavillon.fbx` | Pavillon du complexe sportif | Mode Création, niveau 3 | « complexe » |
+| `campus_terrain_couvert.fbx` | Terrain couvert | Mode Création, niveau 3 | « terrain couvert » |
+| `campus_securite.fbx` | Centre de sécurité | Mode Création, niveau 3 | « sécurité » |
+| `campus_atelier.fbx` | Atelier technique | Mode Création, niveau 3 | « atelier » |
+| `voitures.fbx` | Les 6 voitures : la tienne, le concessionnaire, les villas, la circulation (peinture, jantes et néons du garage restent réglables) | Ville | « voitures » |
+| `centre_ville.fbx` | Concessionnaire, hôtel, banque, cafés, tours de bureaux, ballon géant du rond-point (enseignes, guichets et publicités restent pareils) | Centre-ville | « centre-ville » |
+
+Pas besoin de tout faire d'un coup : chaque modèle publié remplace son bâtiment, les
+autres restent en blocs. La place des champions et le dépôt des véhicules n'ont pas de
+modèle (ce sont une place et un hangar ouvert ; le dépôt utilise le bus).
 
 Les images d'aperçu sont dans les fichiers du projet, dossier **apercus/blender**.
 Le stade est un gros modèle : l'import prend une ou deux minutes, c'est normal.
@@ -93,3 +109,8 @@ simplement (« le siège est à l'envers ») : je corrige d'une ligne.
   le décalage et une rotation de secours (`rotY`) si l'import arrive tourné.
 - Siège : 4 260 triangles, 8 MeshParts. Stade : environ 43 000 triangles, 40 MeshParts
   (4 tribunes), angles libres pour les pylônes et écrans du terrain.
+- `batiments_club.py` : boutique, centre de formation, vestiaires, espace VIP (environ
+  2 000 triangles chacun). Ils remplacent seulement la coque (`PartUtil.shell`) : le
+  jeu garde ses meubles, enseignes et objets sur le toit. Le script écrit aussi
+  `<nom>.fit.json` (taille et décalage à recopier dans `Models.FIT`).
+- `campus_creation.py` : 8 bâtiments du mode Création (niveau 3 seulement), même principe.

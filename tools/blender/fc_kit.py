@@ -52,6 +52,8 @@ def materials():
     new("Lumiere", (1.0, 0.82, 0.58), 0.0, 0.5, emit=6)     # bandeaux lumineux
     new("Siege", (0.62, 0.38, 0.06), 0.1, 0.4)             # sièges (couleur du club)
     new("Siege2", (0.03, 0.03, 0.035), 0.0, 0.45)           # sièges (2e couleur)
+    new("Bois", (0.32, 0.17, 0.07), 0.0, 0.55, noise=(30, 0.45, 0.7))  # lames de bois
+    new("Marbre", (0.55, 0.52, 0.47), 0.0, 0.25, noise=(12, 0.15, 0.4))  # marbre clair
     new("Toit", (0.09, 0.095, 0.10), 0.7, 0.4)              # couverture du toit
     new("Gazon", (0.06, 0.20, 0.05), 0.0, 0.9)
     return M
@@ -267,3 +269,82 @@ def text(body, loc, size, rgb=(0.8, 0.56, 0.2), metal=1.0, extrude=0.08, rot=(ma
     m = bpy.data.materials.new("txt"); b = _bsdf(m); b.inputs["Base Color"].default_value = (*rgb, 1)
     b.inputs["Metallic"].default_value = metal; b.inputs["Roughness"].default_value = 0.25
     t.data.materials.append(m); return t
+
+def save_fit(k, path):
+    # Taille et décalage à recopier dans src/shared/Models.lua (Models.FIT).
+    import json
+    (x0, x1), (y0, y1), (z0, z1) = k.bounds()
+    fit = {"size": [round(x1 - x0, 2), round(z1 - z0, 2), round(y1 - y0, 2)],
+           "offset": [round((x0 + x1) / 2, 2), 0, round((y0 + y1) / 2, 2)]}
+    with open(path, "w") as f:
+        json.dump(fit, f)
+    print("FIT", os.path.basename(path), fit)
+    return fit
+
+def day_render(path, cam_loc, target, lens=32):
+    scene_setup(sun_elev=35, sun_rot=150, samples=96, strength=0.25, exposure=-1.2, sun_energy=3.0)
+    camera(cam_loc, target, lens=lens)
+    render(path)
+
+# ---------------------------------------------------------------- coque des bâtiments du club
+B = 0.4  # dessus du socle (= plancher des Parts)
+
+def glazing(k, x0, x1, y, z0, z1, step=2.2, mat_mullion="Noir"):
+    k.span(x0, x1, y, y + 0.1, z0, z1, "Verre")
+    n = max(1, round((x1 - x0) / step))
+    for i in range(1, n):
+        x = x0 + i * (x1 - x0) / n
+        k.fastbox((0.14, 0.25, z1 - z0), (x, y - 0.05, (z0 + z1) / 2), mat_mullion)
+
+def club_shell(k, W, D, H, floors, side="Noir", back="Pierre", glass_front=True, door=6.0, top_band=3.0, mullion="Noir"):
+    """Coque commune : socle, murs, dalles, vitrage avant par étage, bandeau d'enseigne, toit."""
+    x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
+    top = B + H
+    k.span(x0 - 0.4, x1 + 0.4, y0 - 0.8, y1 + 0.4, 0, B, "Pierre", bevel=0.06)
+    k.span(x0, x0 + 0.6, y0, y1, B, top, side, bevel=0.06)
+    k.span(x1 - 0.6, x1, y0, y1, B, top, side, bevel=0.06)
+    k.span(x0, x1, y1 - 0.6, y1, B, top, back)
+    # dalles et étages
+    band_z = top - top_band
+    levels = [B + i * (band_z - B) / floors for i in range(floors + 1)]
+    for z in levels[1:-1]:
+        k.span(x0, x1 + 0.2, y0 - 0.3, y1, z - 0.35, z + 0.35, "Noir", bevel=0.05)
+    if glass_front:
+        for a, b in zip(levels[:-1], levels[1:]):
+            a2, b2 = a + (0.35 if a > B else 0), b - 0.35 if b < band_z else b
+            glazing(k, x0 + 0.6, x1 - 0.6, y0 + 0.05, a2, b2, mat_mullion=mullion)
+    # angles vitrés sur les côtés (le vitrage tourne l'angle) et joints du bardage
+    for sx in (-1, 1):
+        xo = sx * (W / 2 + 0.03)
+        for a, b in zip(levels[:-1], levels[1:]):
+            a2, b2 = a + (0.35 if a > B else 0), b - 0.35 if b < band_z else b
+            k.span(xo - 0.05, xo + 0.05, y0 + 0.6, y0 + 5.0, a2, b2, "Verre")
+            for yy in (y0 + 2.0, y0 + 3.5):
+                k.fastbox((0.2, 0.14, b2 - a2), (xo, yy, (a2 + b2) / 2), "Noir")
+        yy = y0 + 7.0
+        while yy < y1 - 1:
+            k.fastbox((0.06, 0.08, top - B), (sx * (W / 2 + 0.02), yy, (B + top) / 2), "Or" if side == "Marbre" else "Pierre")
+            yy += 3.0
+    # intérieur : plafonds lumineux, mur du fond
+    for a, b in zip(levels[:-1], levels[1:]):
+        for j in range(3):
+            yy = y0 + 2.5 + j * (D - 4) / 3
+            k.span(x0 + 1, x1 - 1, yy - 0.25, yy + 0.25, b - 0.5, b - 0.42, "Lumiere")
+        if a > B:
+            k.span(x0 + 0.6, x1 - 0.6, y0 + 0.4, y1 - 0.6, a - 0.35, a - 0.3, "Interieur")
+    k.span(x0 + 0.6, x1 - 0.6, y1 - 0.8, y1 - 0.6, B, band_z, "Interieur")
+    # bandeau d'enseigne (le jeu y pose le panneau) + filets dorés
+    k.span(x0, x1, y0 - 0.3, y0 + 0.6, band_z, top + 1.1, "Noir", bevel=0.06)
+    k.span(x0, x1, y0 - 0.38, y0 - 0.3, band_z + 0.15, band_z + 0.3, "Or")
+    k.span(x0, x1, y0 - 0.38, y0 - 0.3, top + 0.75, top + 0.9, "Or")
+    # toit-terrasse (dessus à 0,4 + H + 0,6) et acrotère
+    k.span(x0, x1, y0, y1, top + 0.3, top + 0.6, "Toit")
+    for (a, b, c, d) in ((x0, x1, y1 - 0.4, y1), (x0, x0 + 0.4, y0, y1), (x1 - 0.4, x1, y0, y1)):
+        k.span(a, b, c, d, top, top + 1.1, "Noir")
+    # porte : cadre doré + vantaux
+    k.span(-door / 2 - 0.35, -door / 2, y0 - 0.15, y0 + 0.3, B, B + 7.5, "Or")
+    k.span(door / 2, door / 2 + 0.35, y0 - 0.15, y0 + 0.3, B, B + 7.5, "Or")
+    k.span(-door / 2 - 0.35, door / 2 + 0.35, y0 - 0.15, y0 + 0.3, B + 7.5, B + 7.9, "Or")
+    k.span(-0.05, 0.05, y0 - 0.05, y0 + 0.2, B, B + 7.5, "Noir")
+    return levels, band_z, top
+
