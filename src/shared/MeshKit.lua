@@ -69,9 +69,11 @@ end
 
 -- Repère source (position, orientation) et échelle d'un modèle, d'après ses repères.
 function MeshKit.Frame(template: Model): (CFrame?, number?)
-	local o = template:FindFirstChild("MarkO")
-	local f = template:FindFirstChild("MarkF")
-	local r = template:FindFirstChild("MarkR")
+	return MeshKit.FrameFromMarks(template:FindFirstChild("MarkO"), template:FindFirstChild("MarkF"), template:FindFirstChild("MarkR"))
+end
+
+-- Même calcul à partir des 3 repères (où qu'ils soient rangés dans le modèle).
+function MeshKit.FrameFromMarks(o: Instance?, f: Instance?, r: Instance?): (CFrame?, number?)
 	if not (o and f and r and o:IsA("BasePart") and f:IsA("BasePart") and r:IsA("BasePart")) then
 		return nil, nil
 	end
@@ -82,7 +84,11 @@ function MeshKit.Frame(template: Model): (CFrame?, number?)
 		return nil, nil
 	end
 	local front = toFront.Unit
-	local right = (toRight - front * toRight:Dot(front)).Unit
+	local side = toRight - front * toRight:Dot(front)
+	if side.Magnitude < 1e-4 then
+		return nil, nil -- repères alignés : sens impossible à déduire
+	end
+	local right = side.Unit
 	local up = (-front):Cross(right)
 	local scale = MeshKit.MARK_DIST / toFront.Magnitude
 	return CFrame.fromMatrix(origin, right, up), scale

@@ -31,7 +31,7 @@ Onglet **Test** > dans la zone **Clients and Servers**, choisis **Local Server**
 Joue dans les fenêtres des joueurs. Pour finir : **Cleanup** (ou Stop) dans la fenêtre
 principale.
 
-## 5. Ce qu'il faut vérifier (31 points, environ 60 minutes)
+## 5. Ce qu'il faut vérifier (32 points, environ 60 minutes)
 
 Note ✅ ou ❌ pour chaque point, avec son numéro. Si c'est ❌, fais une capture
 d'écran. Pendant tout le test, la fenêtre **Sortie** ne doit montrer **aucune ligne
@@ -261,6 +261,15 @@ rouge**.
 29. **Retour au jeu** : joue un peu, quitte, attends **5 minutes** et reviens : ton
     solde, ton staff, tes contrats, tes titulaires, ta coupe et tes couleurs sont toujours là, et une
     fenêtre **« Pendant ton absence… »** indique ce que ton club a rapporté.
+
+30. **Modèles 3D Blender** (seulement si tu m'as déjà donné leurs numéros, sinon passe) :
+    avec le code admin, monte la **Boutique** au niveau 5 et construis un bâtiment dans
+    **Création** au niveau 3. Quelques secondes après le lancement, ils prennent leur
+    version détaillée : **porte et vitrine face à l'allée** (pas tournées vers l'arrière),
+    posés au sol (ni enfoncés, ni en l'air), à la bonne taille, avec les couleurs de ton
+    club. Tu entres par la porte, tu ne traverses pas les murs. Le **bus** du dépôt est
+    dans le sens de sa place. Si un modèle reste en blocs, la fenêtre **Sortie** affiche
+    une ligne jaune « [ModelLoader] … » : envoie-la moi.
 
 Envoie ensuite ta liste (numéro + ✅ / ❌ + captures + lignes rouges) dans le projet :
 on corrige.

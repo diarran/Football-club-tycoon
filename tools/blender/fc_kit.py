@@ -1,5 +1,8 @@
 # Outils communs pour les modèles Blender du jeu (scripts lancés sans écran).
-# Unité : 1 unité Blender = 1 stud Roblox. Avant du bâtiment vers -Y (devient -Z dans Roblox).
+# Unité : 1 unité Blender = 1 stud Roblox. Avant du bâtiment vers -Y.
+# Chaque fichier exporté contient 3 petits repères (MarkO à l'origine au sol, MarkF
+# 10 studs vers l'avant, MarkR 10 studs vers la droite) : le jeu en déduit l'échelle
+# et le sens réels après l'Importateur 3D de Roblox (World/ModelLoader.lua).
 # Règle Roblox : un objet par matériau (=> une MeshPart), au plus ~20 000 triangles chacun.
 # Les noms d'objets finissent par le matériau (« _Verre », « _Accent »…) : le jeu s'en sert
 # pour appliquer le matériau Roblox et les couleurs du club (World/ModelLoader.lua).
@@ -145,11 +148,15 @@ class Kit:
         return report
 
     def export(self, path):
+        marks = add_marks((0, 0, 0), (0, -1, 0), (-1, 0, 0))
         bpy.ops.object.select_all(action='DESELECT')
-        for o in self.exported:
+        for o in self.exported + marks:
             o.select_set(True)
         bpy.ops.export_scene.fbx(filepath=path, use_selection=True, global_scale=1.0, apply_unit_scale=True,
             axis_forward='-Z', axis_up='Y', object_types={'MESH'}, mesh_smooth_type='FACE', path_mode='COPY')
+        # Les repères ne servent qu'au fichier : on les retire de la scène (aperçus).
+        for o in marks:
+            bpy.data.objects.remove(o, do_unlink=True)
 
     def bounds(self):
         xs, ys, zs = [], [], []
@@ -269,6 +276,19 @@ def text(body, loc, size, rgb=(0.8, 0.56, 0.2), metal=1.0, extrude=0.08, rot=(ma
     m = bpy.data.materials.new("txt"); b = _bsdf(m); b.inputs["Base Color"].default_value = (*rgb, 1)
     b.inputs["Metallic"].default_value = metal; b.inputs["Roughness"].default_value = 0.25
     t.data.materials.append(m); return t
+
+def add_marks(origin, front, right, dist=10.0):
+    """Repères MarkO / MarkF / MarkR (voir src/shared/MeshKit.lua) : origine au sol,
+    `dist` studs vers l'avant et vers la droite du modèle (droite = avant x haut)."""
+    out = []
+    for name, d in (("MarkO", (0, 0, 0)), ("MarkF", front), ("MarkR", right)):
+        loc = tuple(origin[i] + d[i] * dist for i in range(3))
+        bpy.ops.mesh.primitive_cube_add(size=0.2, location=loc)
+        o = bpy.context.object
+        o.name = name
+        o.data.name = name
+        out.append(o)
+    return out
 
 def save_fit(k, path):
     # Taille et décalage à recopier dans src/shared/Models.lua (Models.FIT).

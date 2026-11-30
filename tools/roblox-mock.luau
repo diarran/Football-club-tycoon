@@ -331,6 +331,78 @@ function methods:GetFullName()
 	return table.concat(parts, ".")
 end
 
+-- Pivot, boîte englobante et échelle des Models (utilisés par World/ModelLoader).
+-- Consultés après les propriétés : un test peut toujours remplacer PivotTo.
+local pv = {}
+local function baseParts(self)
+	local list = {}
+	if self:IsA("BasePart") then
+		table.insert(list, self)
+	end
+	for _, d in self:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(list, d)
+		end
+	end
+	return list
+end
+function pv:GetPivot()
+	if self:IsA("BasePart") then
+		return self.CFrame
+	end
+	local primary = rawget(self, "_props").PrimaryPart
+	if primary then
+		return primary.CFrame
+	end
+	return rawget(self, "_props").WorldPivot or CFrame.new()
+end
+function pv:PivotTo(cf)
+	if self:IsA("BasePart") then
+		self.CFrame = cf
+		return
+	end
+	local delta = cf * self:GetPivot():Inverse()
+	for _, p in baseParts(self) do
+		p.CFrame = delta * p.CFrame
+	end
+	if not rawget(self, "_props").PrimaryPart then
+		self.WorldPivot = cf
+	end
+end
+function pv:GetBoundingBox()
+	local frame = self:GetPivot().Rotation
+	local lo, hi
+	for _, p in baseParts(self) do
+		local s = p.Size / 2
+		for _, sx in { -1, 1 } do
+			for _, sy in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					local c = frame:Inverse() * (p.CFrame * Vector3.new(sx * s.X, sy * s.Y, sz * s.Z))
+					lo = if lo then Vector3.new(math.min(lo.X, c.X), math.min(lo.Y, c.Y), math.min(lo.Z, c.Z)) else c
+					hi = if hi then Vector3.new(math.max(hi.X, c.X), math.max(hi.Y, c.Y), math.max(hi.Z, c.Z)) else c
+				end
+			end
+		end
+	end
+	if not lo then
+		return CFrame.new(self:GetPivot().Position), Vector3.zero
+	end
+	return CFrame.new(frame * ((lo + hi) / 2)) * frame, hi - lo
+end
+function pv:GetScale()
+	return rawget(self, "_props").Scale or 1
+end
+function pv:ScaleTo(scale: number)
+	local factor = scale / self:GetScale()
+	local pivot = self:GetPivot()
+	for _, p in baseParts(self) do
+		local rel = pivot:Inverse() * p.CFrame
+		p.Size = p.Size * factor
+		p.CFrame = pivot * CFrame.new(rel.Position * factor) * rel.Rotation
+	end
+	self.Scale = scale
+end
+
 Inst.__index = function(self, key)
 	if methods[key] then
 		return methods[key]
@@ -339,6 +411,9 @@ Inst.__index = function(self, key)
 	local v = props[key]
 	if v ~= nil then
 		return v
+	end
+	if pv[key] then
+		return pv[key]
 	end
 	return self:FindFirstChild(key)
 end
@@ -452,5 +527,6 @@ mock.env = {
 	end,
 }
 mock.matvec = matvec
+mock.pivotTo = pv.PivotTo
 
 return mock

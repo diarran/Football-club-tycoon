@@ -85,7 +85,7 @@ end
 -- Si le modèle Blender est publié (Shared/Models.lua), on pose le vrai modèle détaillé.
 local function bus(parent: Instance, origin: CFrame, x: number, z: number, rotY: number, ctx: BuildContext)
 	local o = origin * CFrame.new(x, 0.2, z) * CFrame.Angles(0, math.rad(rotY), 0)
-	local mesh = ModelLoader.Place("ClubBus", parent, o, v(5, 6.4, 17))
+	local mesh = ModelLoader.Place("ClubBus", parent, o, nil, { primary = ctx.primary, secondary = ctx.secondary })
 	if mesh then
 		return mesh
 	end
