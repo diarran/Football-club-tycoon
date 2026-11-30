@@ -79,7 +79,7 @@ simplement (« le siège est à l'envers ») : je corrige d'une ligne.
 
 ### Pour les développeurs
 
-- Numéros : `src/shared/Models.lua` (`Models.ASSET_IDS` : `ClubBus`, `ClubHeadquarters`, `ClubStadium`, `CityCars`, `CityBuildings`).
+- Numéros : `src/shared/Models.lua` (`Models.ASSET_IDS` : bus, siège, stade, 4 bâtiments du club, 8 du mode Création, `CityCars`, `CityBuildings`).
 - Lots (`Models.BUNDLES`) : un fichier contient plusieurs modèles ; chaque pièce
   s'appelle « Pièce@Clé » (ex. `Body@Car_sedan`, `Glass@CityBank`) et chaque modèle a
   3 repères (`MarkO` origine, `MarkF` 10 studs vers l'avant, `MarkR` 10 studs à droite).
@@ -93,9 +93,17 @@ simplement (« le siège est à l'envers ») : je corrige d'une ligne.
   enseignes, publicités, voitures et mobilier. Fabriquer : `tools/blender/voitures.py`
   et `tools/blender/centre_ville.py` ; aperçus : `apercu_voitures.py`, `apercu_centre_ville.py`.
 - Chargement : `src/server/World/ModelLoader.lua` charge les modèles en arrière-plan
-  au démarrage (`InsertService:LoadAsset`), retire tout script, met le modèle à
-  l'échelle de la place prévue, puis reconstruit les terrains. Tant que rien n'est
-  chargé, `ModelLoader.Place` renvoie `nil` et le code garde sa version en Parts.
+  au démarrage (`InsertService:LoadAsset`, 3 essais espacés si le réseau échoue),
+  retire tout script, puis reconstruit les terrains une seule fois quand plusieurs
+  modèles arrivent ensemble. Tant que rien n'est chargé, `ModelLoader.Place` renvoie
+  `nil` et le code garde sa version en Parts.
+- Modèles simples (bâtiments, bus) : chaque fichier contient aussi les 3 repères
+  `MarkO` / `MarkF` / `MarkR` (ajoutés par `fc_kit` et `bus_du_club.py`) : le sens et
+  l'échelle viennent des repères, comme pour les lots. Un ancien fichier sans repères
+  est mis à la taille de `Models.FIT`.
+- Refusés (version en blocs gardée, avertissement clair dans la sortie) : un numéro
+  qui n'est pas un modèle 3D (image, son), le numéro d'un lot collé sur un bâtiment,
+  et un modèle dont la taille s'écarte de plus de 35 % de `Models.FIT` (autre bâtiment).
 - Le jeu doit appartenir au même compte (ou groupe) que le modèle publié.
 - Fabriquer un modèle : `tools/blender/*.py`, lancés avec Blender ou le module Python
   `bpy` (`pip install bpy`), par exemple
@@ -105,8 +113,10 @@ simplement (« le siège est à l'envers ») : je corrige d'une ligne.
   20 000 triangles. Le nom finit par le matériau (`_Verre`, `_Accent`, `_Beton`…) :
   `ModelLoader.Dress` applique le matériau Roblox, les couleurs du club, et coupe les
   collisions de tout ce qui n'est pas listé dans `Models.FIT[...].solid`.
-- `Models.FIT` donne la taille exacte de chaque modèle (sortie « boîte » des scripts),
-  le décalage et une rotation de secours (`rotY`) si l'import arrive tourné.
+- `Models.FIT` donne la taille exacte de chaque modèle posé façade vers -Z (sortie
+  « boîte » des scripts), le décalage (anciens fichiers sans repères) et une rotation
+  de secours (`rotY`). Bus : 16,95 studs de long, caisse aux couleurs du club
+  (`_Carrosserie` = couleur principale, `_Livree` = secondaire).
 - Siège : 4 260 triangles, 8 MeshParts. Stade : environ 43 000 triangles, 40 MeshParts
   (4 tribunes), angles libres pour les pylônes et écrans du terrain.
 - `batiments_club.py` : boutique, centre de formation, vestiaires, espace VIP (environ

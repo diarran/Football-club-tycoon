@@ -49,13 +49,17 @@ Models.BUNDLES = {
 
 -- Taille exacte de chaque modèle en studs (sortie des scripts tools/blender/*.py) :
 -- le jeu remet le modèle à cette taille quelle que soit l'unité choisie à l'import.
---   size   : X (largeur), Y (hauteur), Z (profondeur) de la boîte englobante
+--   size   : X (largeur), Y (hauteur), Z (profondeur) de la boîte englobante, une fois
+--            posé façade vers -Z ; un modèle d'une autre taille (mauvais numéro) est refusé
 --   offset : décalage du centre de la boîte par rapport au point d'origine du bâtiment
 --   rotY   : rotation en degrés si le modèle arrive tourné dans le mauvais sens
+--            (rarement utile : les repères MarkO/MarkF/MarkR des fichiers donnent le sens)
 --   solid  : matériaux qui bloquent le joueur (les autres sont traversables :
 --            un toit ou une façade ne doit pas fermer l'accès aux gradins)
 export type Fit = { size: Vector3, offset: Vector3?, rotY: number?, solid: { [string]: boolean }? }
 Models.FIT = {
+	-- Bus : avant vers -Z une fois posé, 17 studs de long comme la place du dépôt.
+	ClubBus = { size = Vector3.new(4.35, 4.87, 16.95), solid = { Carrosserie = true } },
 	ClubHeadquarters = {
 		size = Vector3.new(39, 32.5, 24),
 		offset = Vector3.new(0, 0, -2.5), -- marches et auvent dépassent à l'avant

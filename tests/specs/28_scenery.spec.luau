@@ -88,6 +88,16 @@ H.test("client : option Détails du décor (masque et réaffiche les petits dét
 	Detail.Init()
 	Detail.Update()
 	H.ok(Detail.IsEnabled(), "activé par défaut")
+	-- Les terrains loin de la caméra sont déjà masqués (distance) : c'est la base.
+	local farHidden = Detail.HiddenCount()
+	local sample -- une pièce de détail visible (terrain proche)
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("Detail") == true and (d.LocalTransparencyModifier or 0) ~= 1 then
+			sample = d
+			break
+		end
+	end
+	H.ok(sample, "une pièce de détail visible")
 	UI.SetMenuOpen(true)
 	UI.OpenTab("Settings")
 	local text = H.findText(gui, "Détails du décor")
@@ -96,18 +106,11 @@ H.test("client : option Détails du décor (masque et réaffiche les petits dét
 	H.flush()
 	H.eq(UI.GetSettings().details, false, "désactivé")
 	H.eq(Detail.IsEnabled(), false, "contrôleur prévenu")
-	H.ok(Detail.HiddenCount() > 100, "détails masqués (" .. Detail.HiddenCount() .. ")")
-	local sample
-	for _, d in workspace:GetDescendants() do
-		if d:IsA("BasePart") and d:GetAttribute("Detail") == true then
-			sample = d
-			break
-		end
-	end
+	H.ok(Detail.HiddenCount() > farHidden + 100, "détails masqués (" .. Detail.HiddenCount() .. ")")
 	H.eq(sample.LocalTransparencyModifier, 1, "pièce masquée pour ce joueur seulement")
 	H.eq(sample.Transparency, 0, "rien ne change côté serveur")
 	H.findText(gui, "Détails du décor").Parent:FindFirstChildWhichIsA("TextButton").Activated:Fire()
 	H.flush()
-	H.eq(Detail.HiddenCount(), 0, "tout réapparaît")
+	H.eq(Detail.HiddenCount(), farHidden, "tout réapparaît (sauf les terrains lointains)")
 	H.eq(sample.LocalTransparencyModifier, 0, "pièce réaffichée")
 end)

@@ -90,11 +90,30 @@ for m, objs in parts.items():
 tris = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')
 print("faces:", tris)
 
-# Export : échelle 1 m -> 1 stud * 3.57 (un bus de 12 m ≈ 43 studs serait trop grand : on vise ~26 studs)
+# Échelle du jeu : le bus fait 17 studs de long (place du dépôt des véhicules).
+SCALE = 17.0 / 12.5
+for o in bpy.data.objects:
+    if o.type == 'MESH':
+        o.location = o.location * SCALE
+        o.scale = o.scale * SCALE
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+dims = [max(v) - min(v) for v in zip(*[(o.matrix_world @ __import__("mathutils").Vector(c))[:] for o in bpy.data.objects if o.type == 'MESH' for c in o.bound_box])]
+print("FIT bus (studs, X long, Y large, Z haut):", [round(d, 2) for d in dims])
+
+# Repères MarkO / MarkF / MarkR (src/shared/MeshKit.lua) : avant du bus = +X, droite = -Y.
+marks = []
+for name, loc in (("MarkO", (0, 0, 0)), ("MarkF", (10, 0, 0)), ("MarkR", (0, -10, 0))):
+    bpy.ops.mesh.primitive_cube_add(size=0.2, location=loc)
+    mk = bpy.context.object; mk.name = name; mk.data.name = name; marks.append(mk)
+
+# Export : 1 unité Blender = 1 stud.
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.fbx(filepath=os.path.join(out, "bus_du_club.fbx"), use_selection=True, global_scale=1.0,
     apply_unit_scale=True, axis_forward='-Z', axis_up='Y', object_types={'MESH'}, mesh_smooth_type='FACE')
 bpy.ops.wm.obj_export(filepath=os.path.join(out, "bus_du_club.obj"), export_materials=True, forward_axis='NEGATIVE_Z', up_axis='Y')
+for mk in marks:
+    bpy.data.objects.remove(mk, do_unlink=True)
 
 # Rendu d'aperçu
 bpy.ops.mesh.primitive_plane_add(size=60, location=(0,0,0))

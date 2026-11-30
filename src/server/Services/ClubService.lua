@@ -456,6 +456,10 @@ local function handleRename(player: Player, newName)
 	Net.FireClient("Notify", player, Locale.TP(player, "club.renamed", { name = filtered }), "success")
 end
 
+-- Délai (s) pour regrouper les modèles Blender qui arrivent ensemble au démarrage.
+ClubService.MODEL_REBUILD_DELAY = 2
+local rebuildPending = false
+
 function ClubService.Init()
 	local server = script.Parent.Parent
 	local world = server:FindFirstChild("World")
@@ -486,9 +490,17 @@ function ClubService.Init()
 						end
 						return
 					end
-					for player in slotByPlayer do
-						pcall(ClubService.RefreshPlot, player)
+					-- Plusieurs modèles arrivent souvent ensemble : une seule reconstruction.
+					if rebuildPending then
+						return
 					end
+					rebuildPending = true
+					task.delay(ClubService.MODEL_REBUILD_DELAY, function()
+						rebuildPending = false
+						for player in slotByPlayer do
+							pcall(ClubService.RefreshPlot, player)
+						end
+					end)
 				end)
 			end
 		else

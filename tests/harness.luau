@@ -313,6 +313,7 @@ local function newInstance(className: string)
 	elseif className == "Model" then
 		inst.PivotTo = function(self, cf)
 			self._pivot = cf
+			mock.pivotTo(self, cf) -- déplace vraiment les pièces (comme Roblox)
 		end
 	elseif className == "VehicleSeat" then
 		-- Siège de voiture (CityService) : Occupant observable comme dans Roblox.
