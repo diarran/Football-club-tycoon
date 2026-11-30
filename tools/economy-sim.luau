@@ -650,7 +650,10 @@ local function playRun(profil)
 				-- Conférence de presse : le joueur répond toujours (réponse provocante,
 				-- la plus rentable : billetterie +10 % pendant 3 matchs).
 				if data.reputation and data.reputation.pending and data.reputation.pending.id ~= 0 then
-					S.ReputationService.TryAnswer(player, "provocative")
+					-- Interview d'après-match : réponse confiante (billetterie +5 % au
+					-- match suivant, sans fatiguer l'équipe comme la réponse critique).
+					local answer = if data.reputation.pending.topic == "interview" then "confident" else "provocative"
+					S.ReputationService.TryAnswer(player, answer)
 				end
 				-- Événement de la semaine : le joueur récupère ses paliers dès qu'ils sont atteints.
 				local beforeClaim, ownedBefore = data.coins, 0
