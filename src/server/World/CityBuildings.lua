@@ -84,6 +84,15 @@ local function turntable(parent: Instance, o: CFrame, pos: Vector3)
 	PartUtil.detail(PartUtil.cylinder(parent, o, "TurntableTrim", 15.4, 0.2, pos, GOLD, Enum.Material.Metal))
 end
 
+-- Modèle Blender du bâtiment (MeshSwap) : clé, repère au sol, étirement éventuel.
+local function meshKey(m: Model, key: string, o: CFrame, stretch: Vector3?)
+	m:SetAttribute("MeshKey", key)
+	m:SetAttribute("MeshFrame", o)
+	if stretch then
+		m:SetAttribute("MeshStretch", stretch)
+	end
+end
+
 local function displayCar(parent: Instance, o: CFrame, car, pos: Vector3, rotY: number, color: Color3)
 	local model = CarModels.Build(car.shape, color, o * CFrame.new(pos) * CFrame.Angles(0, math.rad(rotY), 0), "DisplayCar")
 	model:SetAttribute("CarId", car.id)
@@ -110,6 +119,7 @@ local function dealer(parent: Instance, origin: CFrame)
 	local o = frame(origin, place.x, place.z, facingBoulevard(place.z))
 	local w, d = place.size.X, place.size.Y
 	local h = 13
+	meshKey(m, "CityDealer", o)
 	PartUtil.shell(m, o, v(w, h, d), {
 		wallColor = C.Charcoal,
 		wallMaterial = Enum.Material.Concrete,
@@ -163,6 +173,7 @@ local function hotel(parent: Instance, origin: CFrame)
 	local o = frame(origin, place.x, place.z, facingBoulevard(place.z))
 	local w, d = place.size.X, place.size.Y
 	local floors = 9
+	meshKey(m, "CityHotel", o)
 	local storey = 4.2
 	local lobbyH = 8
 	local h = lobbyH + floors * storey
@@ -230,6 +241,7 @@ local function bank(parent: Instance, origin: CFrame)
 	local o = frame(origin, place.x, place.z, facingBoulevard(place.z))
 	local w, d = place.size.X, place.size.Y
 	local h = 18
+	meshKey(m, "CityBank", o)
 	PartUtil.shell(m, o, v(w, h, d), {
 		wallColor = STONE,
 		wallMaterial = Enum.Material.Limestone,
@@ -283,6 +295,7 @@ local function shop(parent: Instance, origin: CFrame, def)
 	local m = PartUtil.model(parent, "Shop", { CityPlace = "Shop" })
 	local o = frame(origin, def.x, def.z, def.rotY or facingBoulevard(def.z))
 	local w, h, d = 28, 9, 18
+	meshKey(m, "CityShop", o)
 	PartUtil.shell(m, o, v(w, h, d), {
 		wallColor = C.Charcoal,
 		wallMaterial = Enum.Material.Brick,
@@ -328,6 +341,10 @@ local function tower(parent: Instance, origin: CFrame, def, index: number)
 	local m = PartUtil.model(parent, "Tower", { CityPlace = "Tower" })
 	local o = frame(origin, def.x, def.z, facingBoulevard(def.z))
 	local w, h = def.w, def.h
+	-- Deux modèles Blender (tour haute 100 x 32, tour moyenne 66 x 29), étirés à la taille voulue.
+	local tall = h >= 80
+	local refW, refH = if tall then 32 else 29, if tall then 100 else 66
+	meshKey(m, if tall then "CityTowerTall" else "CityTowerMid", o, v(w / refW, h / refH, w / refW))
 	PartUtil.block(m, o, "Podium", v(w + 6, 6, w + 6), v(0, 0, 0), C.Charcoal, Enum.Material.Granite)
 	PartUtil.block(m, o, "Lobby", v(w - 2, 5.4, 0.3), v(0, 0.3, -(w + 6) / 2 - 0.1), GLASS, Enum.Material.Glass, { transparency = 0.3, castShadow = false })
 	-- Noyau en béton derrière le mur-rideau : la tour paraît pleine, même vue de près.
@@ -385,6 +402,11 @@ function CityBuildings.build(parent: Instance, origin: CFrame)
 	end
 	for i, def in TOWERS do
 		tower(folder, origin, def, i)
+	end
+	-- Modèles Blender déjà chargés (sinon MeshSwap s'en chargera à leur arrivée).
+	local okSwap, MeshSwap = pcall(require, World:FindFirstChild("MeshSwap") :: ModuleScript)
+	if okSwap then
+		pcall(MeshSwap.ApplyAll, folder)
 	end
 	local green = PartUtil.model(folder, "Trees")
 	for _, t in TREES do

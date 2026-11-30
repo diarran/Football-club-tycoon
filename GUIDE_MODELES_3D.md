@@ -8,7 +8,7 @@ Roblox n'accepte que les modèles envoyés par **ton compte**. Claude ne peut pa
 faire à ta place. Tu importes le fichier, tu le publies, tu me donnes le numéro : c'est tout.
 Si un numéro est faux ou vide, le jeu garde simplement la version en blocs.
 
-Modèles disponibles :
+Modèles disponibles (chacun = **un seul numéro** à me donner) :
 
 | Fichier | Ce que c'est | Où il apparaît | Nom à me donner |
 |---|---|---|---|
@@ -27,6 +27,8 @@ Modèles disponibles :
 | `campus_terrain_couvert.fbx` | Terrain couvert | Mode Création, niveau 3 | « terrain couvert » |
 | `campus_securite.fbx` | Centre de sécurité | Mode Création, niveau 3 | « sécurité » |
 | `campus_atelier.fbx` | Atelier technique | Mode Création, niveau 3 | « atelier » |
+| `voitures.fbx` | Les 6 voitures : la tienne, le concessionnaire, les villas, la circulation (peinture, jantes et néons du garage restent réglables) | Ville | « voitures » |
+| `centre_ville.fbx` | Concessionnaire, hôtel, banque, cafés, tours de bureaux, ballon géant du rond-point (enseignes, guichets et publicités restent pareils) | Centre-ville | « centre-ville » |
 
 Pas besoin de tout faire d'un coup : chaque modèle publié remplace son bâtiment, les
 autres restent en blocs. La place des champions et le dépôt des véhicules n'ont pas de
@@ -47,9 +49,12 @@ Télécharge-le sur ton ordinateur. Les fichiers sont aussi sur GitHub, dossier 
 1. Ouvre ton jeu dans Roblox Studio.
 2. En haut, onglet **Accueil** (Home), clique sur **Importer 3D** (Import 3D).
 3. Choisis le fichier (par exemple `siege_du_club.fbx`). Une fenêtre d'aperçu s'ouvre.
-4. Laisse tous les réglages comme ils sont et clique sur **Importer**.
+4. Laisse tous les réglages comme ils sont (surtout, ne coche pas « fusionner les
+   maillages ») et clique sur **Importer**.
 5. Le modèle apparaît dans la scène. Les couleurs peuvent sembler ternes : c'est normal,
-   le jeu met lui-même le verre, l'or, le béton et les couleurs de ton club.
+   le jeu met lui-même le verre, l'or, le béton et les couleurs. Pour `voitures.fbx`,
+   les 6 voitures arrivent côte à côte, et pour `centre_ville.fbx` les 7 bâtiments en
+   ligne : c'est normal aussi, le jeu range chacun à sa place.
 
 ## Étape 3. Le publier sur Roblox
 
@@ -64,7 +69,7 @@ Recommence les étapes 2 et 3 pour chaque fichier.
 ## Étape 4. Me donner le numéro
 
 Colle simplement les numéros dans le chat Claude, par exemple :
-« bus : 1234567890, siège : 2345678901, stade : 3456789012 ».
+« bus : 1234567890, siège : 2345678901, stade : 3456789012, voitures : …, centre-ville : … ».
 Je les mets dans le jeu (fichier `src/shared/Models.lua`) et je vérifie.
 
 Si après ça un bâtiment apparaît tourné dans le mauvais sens ou décalé, dis-le moi
@@ -74,7 +79,19 @@ simplement (« le siège est à l'envers ») : je corrige d'une ligne.
 
 ### Pour les développeurs
 
-- Numéros : `src/shared/Models.lua` (`Models.ASSET_IDS`).
+- Numéros : `src/shared/Models.lua` (`Models.ASSET_IDS` : `ClubBus`, `ClubHeadquarters`, `ClubStadium`, `CityCars`, `CityBuildings`).
+- Lots (`Models.BUNDLES`) : un fichier contient plusieurs modèles ; chaque pièce
+  s'appelle « Pièce@Clé » (ex. `Body@Car_sedan`, `Glass@CityBank`) et chaque modèle a
+  3 repères (`MarkO` origine, `MarkF` 10 studs vers l'avant, `MarkR` 10 studs à droite).
+  `ModelLoader.Unpack` les range dans `ReplicatedStorage.BlenderModels.<Clé>` ;
+  `src/shared/MeshKit.lua` retrouve l'échelle et l'orientation grâce aux repères, quels
+  que soient les réglages de l'Importateur 3D.
+- Voitures : `CarModels.ApplyMesh` remplace caisse, vitres, roues, jantes et feux par
+  les MeshParts de même nom ; châssis, néons, plaques et physique ne changent pas.
+- Bâtiments : `World/MeshSwap.lua` pose le modèle, garde les murs en Parts comme
+  collisions invisibles, supprime le petit décor remplacé et laisse visibles guichets,
+  enseignes, publicités, voitures et mobilier. Fabriquer : `tools/blender/voitures.py`
+  et `tools/blender/centre_ville.py` ; aperçus : `apercu_voitures.py`, `apercu_centre_ville.py`.
 - Chargement : `src/server/World/ModelLoader.lua` charge les modèles en arrière-plan
   au démarrage (`InsertService:LoadAsset`), retire tout script, met le modèle à
   l'échelle de la place prévue, puis reconstruit les terrains. Tant que rien n'est

@@ -312,6 +312,23 @@ function TrafficController.Init()
 			warn("[Circulation] " .. tostring(err))
 		end
 	end)
+	-- Voitures Blender arrivées après coup (ReplicatedStorage.BlenderModels) :
+	-- on refait la circulation une fois, avec les modèles détaillés.
+	task.spawn(function()
+		-- Simple sondage (toutes les 10 s, 1 h au plus) : pas d'attente bloquante.
+		local seen = 0
+		for _ = 1, 360 do
+			task.wait(10)
+			local models = ReplicatedStorage:FindFirstChild("BlenderModels")
+			local count = if models then #models:GetChildren() else 0
+			if count ~= seen then
+				seen = count
+				if folder and #cars > 0 then
+					pcall(TrafficController.Rebuild)
+				end
+			end
+		end
+	end)
 end
 
 -- Pour les tests : prépare la boucle sans brancher Heartbeat.

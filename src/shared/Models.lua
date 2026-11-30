@@ -33,6 +33,18 @@ Models.ASSET_IDS = {
 	CampusIndoor = "", -- campus_terrain_couvert.fbx
 	CampusSecurity = "", -- campus_securite.fbx
 	CampusWorkshop = "", -- campus_atelier.fbx
+	-- Les 6 voitures de la ville (assets/models/voitures.fbx) : voitures des joueurs,
+	-- concessionnaire, circulation. Peinture, jantes et néons restent réglables.
+	CityCars = "",
+	-- Bâtiments du centre-ville (assets/models/centre_ville.fbx) : concessionnaire,
+	-- hôtel, banque, cafés, tours de bureaux, ballon géant du rond-point.
+	CityBuildings = "",
+}
+
+-- Lots : un seul fichier contient plusieurs modèles (pièces nommées « Pièce@Clé »).
+Models.BUNDLES = {
+	CityCars = true,
+	CityBuildings = true,
 }
 
 -- Taille exacte de chaque modèle en studs (sortie des scripts tools/blender/*.py) :
