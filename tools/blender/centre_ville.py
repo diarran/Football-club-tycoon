@@ -425,6 +425,10 @@ def ball():
     sub = o.modifiers.new("s", "SUBSURF"); sub.levels = 2
     cast = o.modifiers.new("c", "CAST"); cast.factor = 1.0
     bpy.ops.object.modifier_apply(modifier="s"); bpy.ops.object.modifier_apply(modifier="c")
+    # rayon exact de 1 (le CAST garde le rayon moyen) : le ballon repose bien sur son socle
+    rmax = max(v.co.length for v in o.data.vertices)
+    for v in o.data.vertices:
+        v.co = v.co / rmax
     o.scale = (d / 2,) * 3
     o.location = Build.g(0, cy, 0)
     bpy.ops.object.transform_apply(scale=True, location=True)
