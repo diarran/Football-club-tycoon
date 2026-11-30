@@ -290,6 +290,14 @@ function methods:WaitForChild(name: string)
 	end
 	return c
 end
+function methods:FindFirstChildOfClass(className: string)
+	for _, c in rawget(self, "_children") do
+		if c.ClassName == className then
+			return c
+		end
+	end
+	return nil
+end
 function methods:FindFirstChildWhichIsA(className: string)
 	for _, c in rawget(self, "_children") do
 		if c:IsA(className) then

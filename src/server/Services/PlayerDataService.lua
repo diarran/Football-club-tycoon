@@ -222,6 +222,9 @@ local function migrate(data)
 			data.onboarding.done = true
 		end
 	end
+	-- Solde : entier, jamais négatif ni au-dessus du plafond (profil abîmé ou
+	-- ancien bug), pour que l'économie et les charges partent d'un solde sain.
+	data.coins = math.clamp(math.floor(data.coins), 0, Config.MAX_COINS)
 	-- Nouvelles installations ajoutées après la création du profil.
 	for id in Buildings.Definitions do
 		local level = data.buildings[id]
