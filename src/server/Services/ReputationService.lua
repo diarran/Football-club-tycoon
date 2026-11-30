@@ -32,6 +32,7 @@ local PlayerConfig = require(Shared.PlayerConfig)
 local Reputation = require(Shared.Reputation)
 
 local PlayerDataService = require(script.Parent.PlayerDataService)
+local SquadService = require(script.Parent.SquadService)
 
 local ReputationService = {}
 
@@ -127,13 +128,13 @@ end
 function ReputationService.MatchBonus(data, incomes): number
 	local state = ReputationService.Ensure(data)
 	local buzz = state.buzz
-	local bonus = math.floor((incomes.tickets or 0) * state.mood / 100 + 0.5)
-	if (buzz.matches or 0) <= 0 then
-		return bonus
-	end
-	if buzz.kind == "fans" then
-		bonus += math.floor((incomes.tickets or 0) * Reputation.FANS_BUZZ + 0.5)
-	elseif buzz.kind == "sponsors" then
+	local active = (buzz.matches or 0) > 0
+	-- Billetterie : humeur des supporters + buzz des fans, plafonnés ensemble
+	-- (Reputation.TICKETS_BONUS_MAX) pour que les deux bonus ne s'empilent pas sans fin.
+	local ticketShare = state.mood / 100 + (if active and buzz.kind == "fans" then Reputation.FANS_BUZZ else 0)
+	ticketShare = math.min(ticketShare, Reputation.TICKETS_BONUS_MAX)
+	local bonus = math.floor(math.max(0, incomes.tickets or 0) * ticketShare + 0.5)
+	if active and buzz.kind == "sponsors" then
 		bonus += math.floor(((incomes.sponsor or 0) + (incomes.contracts or 0)) * Reputation.SPONSOR_BUZZ + 0.5)
 	end
 	return bonus
@@ -226,6 +227,9 @@ local function answerInterview(player: Player, data, state, answer): (boolean, s
 	state.interviews += 1
 	local applied = ReputationService.Add(data, effect.reputation)
 	if effect.energy ~= 0 then
+		-- Récupération en attente d'abord : sinon elle effacerait le « -5 » d'une
+		-- réponse critique (ou gâcherait le « +5 » d'une réponse humble).
+		SquadService.RefreshEnergy(data)
 		for _, footballer in data.squad do
 			footballer.energy = math.clamp((footballer.energy or 0) + effect.energy, 0, PlayerConfig.MAX_ENERGY)
 		end
@@ -281,6 +285,7 @@ function ReputationService.TryAnswer(player: Player, answer): (boolean, string?)
 	state.buzz = { kind = effect.buzz, matches = Reputation.BUZZ_MATCHES }
 	state.provocative = answer == "provocative"
 	if effect.buzz == "morale" then
+		SquadService.RefreshEnergy(data)
 		for _, footballer in data.squad do
 			footballer.energy = math.min(PlayerConfig.MAX_ENERGY, (footballer.energy or 0) + Reputation.MORALE_ENERGY)
 		end
