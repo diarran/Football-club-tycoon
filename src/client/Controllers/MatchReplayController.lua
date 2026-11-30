@@ -667,9 +667,13 @@ function MatchReplayController.Play(replay, options): boolean
 				if weatherText then
 					kickoff = kickoff .. " · " .. weatherText
 				end
+				-- Derby contre un rival (Rivalry.lua) : bannière spéciale, un peu plus longue.
+				if replay.derby == true then
+					kickoff = "🔥 " .. T("replay.derby") .. " · " .. kickoff
+				end
 				state.hud.banner.Text = kickoff
 				state.bannerText = kickoff
-				state.bannerUntil = 2.5
+				state.bannerUntil = if replay.derby == true then 3.5 else 2.5
 			end
 			state.camera = workspace.CurrentCamera
 			if state.camera then

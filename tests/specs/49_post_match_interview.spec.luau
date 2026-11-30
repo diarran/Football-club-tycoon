@@ -292,7 +292,7 @@ H.test("interface : interview après le résultat, effets affichés, réponse en
 	H.flush()
 	UI.SetMenuOpen(true)
 	UI.OpenTab("Home")
-	H.ok(H.findText(gui, "📣 Supporters motivés"), "humeur affichée sur l'accueil")
+	H.ok(H.findText(gui, "📣 Supporters enflammés"), "humeur affichée sur l'accueil")
 	H.click(gui, "🎙️ Un journaliste t'attend")
 	H.ok(H.findText(gui, "Défaite aujourd'hui"), "interview rouverte")
 	H.click(gui, "Ne pas répondre")

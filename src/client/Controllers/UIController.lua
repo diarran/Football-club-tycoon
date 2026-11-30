@@ -35,6 +35,7 @@ local Net = require(Shared.Net)
 local Onboarding = require(Shared.Onboarding)
 local PlayerConfig = require(Shared.PlayerConfig)
 local Reputation = require(Shared.Reputation)
+local Rivalry = require(Shared.Rivalry)
 local Staff = require(Shared.Staff)
 local Tactics = require(Shared.Tactics)
 local Weather = require(Shared.Weather)
@@ -448,6 +449,88 @@ local function reputationCard(profile)
 	frame.Parent = content
 end
 
+-- Rivalités (Rivalry.lua) : bannière « DERBY » avant le match et bilan face à
+-- ce club, pour une carte d'adversaire de l'onglet Matchs. Liste de labels.
+local function rivalryLines(profile, key: string?, human: boolean, theirDivision: string?)
+	local lines = {}
+	local rivalries = type(profile.rivalries) == "table" and profile.rivalries or nil
+	if not key or not rivalries then
+		return lines
+	end
+	local entry = type(rivalries.clubs) == "table" and rivalries.clubs[key] or nil
+	if type(entry) ~= "table" then
+		entry = nil
+	end
+	local rival = if entry then entry.rival == true else (human and Rivalry.CloseDivisions(profile.club.division, theirDivision))
+	if rival then
+		local wait = entry and tonumber(entry.waitLeft) or 0
+		if wait <= 0 then
+			table.insert(lines, label(T("rivalry.banner", { percent = math.floor(Rivalry.DERBY_TICKETS * 100 + 0.5) }), {
+				Name = "DerbyBanner",
+				BackgroundTransparency = 0,
+				BackgroundColor3 = Color3.fromRGB(170, 30, 40),
+				Font = Enum.Font.GothamBlack,
+				TextSize = 16,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Size = UDim2.new(1, 0, 0, 30),
+			}))
+		else
+			table.insert(lines, label(T("rivalry.nextDerby", { minutes = math.max(1, math.ceil(wait / 60)) }), {
+				Name = "DerbyWait",
+				TextColor3 = COLORS.muted,
+				TextSize = 14,
+			}))
+		end
+	end
+	if entry then
+		table.insert(lines, label(T("rivalry.record", { w = entry.w or 0, d = entry.d or 0, l = entry.l or 0 }), {
+			Name = "RivalryRecord",
+			TextColor3 = if rival then COLORS.gold else COLORS.muted,
+			TextSize = 14,
+		}))
+	end
+	return lines
+end
+
+-- Accueil : les rivaux du club, leur bilan et les derbys joués.
+local function rivalryCard(profile)
+	local rivalries = type(profile.rivalries) == "table" and profile.rivalries or nil
+	if not rivalries then
+		return
+	end
+	local children = {
+		label("🔥 " .. T("rivalry.title"), { Font = Enum.Font.GothamBold }),
+	}
+	local top = type(rivalries.top) == "table" and rivalries.top or {}
+	if #top == 0 then
+		table.insert(children, label(T("rivalry.none", { count = Rivalry.RIVAL_MEETINGS }), {
+			Name = "RivalryNone",
+			TextColor3 = COLORS.muted,
+			TextSize = 15,
+		}))
+	end
+	for rank, item in top do
+		table.insert(children, label(T("rivalry.line", {
+			rank = rank,
+			name = tostring(item.name),
+			w = item.w or 0,
+			d = item.d or 0,
+			l = item.l or 0,
+		}), { Name = "RivalryLine", TextSize = 15 }))
+	end
+	table.insert(children, label(T("rivalry.derbies", { played = rivalries.derbies or 0, wins = rivalries.derbyWins or 0 }), {
+		TextColor3 = COLORS.gold,
+		TextSize = 15,
+	}))
+	table.insert(children, label(T("rivalry.help", { percent = math.floor(Rivalry.DERBY_TICKETS * 100 + 0.5) }), {
+		TextColor3 = COLORS.muted,
+		TextSize = 14,
+	}))
+	local frame = card(children)
+	frame.Name = "RivalryCard"
+	frame.Parent = content
+end
+
 -- Succès (AchievementService) : rappel sur l'accueil quand des primes attendent.
 local function achievementReminder(profile)
 	local achievements = profile.achievements
@@ -586,6 +669,7 @@ function renderers.Home(profile)
 		content
 
 	reputationCard(profile)
+	rivalryCard(profile)
 	achievementReminder(profile)
 	eventCard(profile.event)
 	dailyCards(profile.daily)
@@ -1944,16 +2028,17 @@ function renderers.Matches(profile)
 
 	local function opponentCard(title: string, subtitle: string, opponentId: string, theirs)
 		local styleLine, hintLine = tacticLines(theirs)
-		card({
-			label(title, { Font = Enum.Font.GothamBold }),
-			label(subtitle, { TextColor3 = COLORS.muted, TextSize = 16 }),
-			styleLine,
-			hintLine,
-			button(T("matches.play"), function()
-				Net.Get("RequestMatch"):FireServer(opponentId, state.selectedTactic)
-			end, { BackgroundColor3 = if cooldown > 0 then COLORS.disabled else COLORS.accent }),
-		}).Parent =
-			content
+		local children = { label(title, { Font = Enum.Font.GothamBold }) }
+		for _, line in rivalryLines(profile, Rivalry.Key(opponentId, profile.club.division), false, nil) do
+			table.insert(children, line)
+		end
+		table.insert(children, label(subtitle, { TextColor3 = COLORS.muted, TextSize = 16 }))
+		table.insert(children, styleLine)
+		table.insert(children, hintLine)
+		table.insert(children, button(T("matches.play"), function()
+			Net.Get("RequestMatch"):FireServer(opponentId, state.selectedTactic)
+		end, { BackgroundColor3 = if cooldown > 0 then COLORS.disabled else COLORS.accent }))
+		card(children).Parent = content
 	end
 
 	local division = Divisions.Get(profile.club.division)
@@ -2011,9 +2096,10 @@ function renderers.Matches(profile)
 	for _, club in state.clubs do
 		if club.id ~= myId then
 			local styleLine, hintLine = tacticLines(club.tactic)
-			card({
+			local clubCard = card({
 				label(club.clubName .. (if isFriendClub(profile, club.id) then "  · " .. T("friends.tag") else ""), {
 					Font = Enum.Font.GothamBold,
+					LayoutOrder = -2,
 				}),
 				label(T("matches.clubSubtitle", {
 					owner = club.ownerName,
@@ -2048,8 +2134,13 @@ function renderers.Matches(profile)
 						end,
 					},
 				}),
-			}).Parent =
-				content
+			})
+			-- Rivalités : bannière « DERBY » et bilan, juste sous le nom du club.
+			for _, line in rivalryLines(profile, Rivalry.Key(club.id, profile.club.division), true, club.division) do
+				line.LayoutOrder = -1
+				line.Parent = clubCard
+			end
+			clubCard.Parent = content
 		end
 	end
 end
@@ -3928,6 +4019,27 @@ function UIController.ShowMatchResult(result)
 	if (rewards.press or 0) > 0 then
 		add(label(T("result.pressBonus", { coins = formatCoins(rewards.press) }), {
 			TextColor3 = COLORS.gold,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}))
+	end
+	if (rewards.derby or 0) > 0 then
+		add(label(T("result.derbyBonus", { coins = formatCoins(rewards.derby) }), {
+			Name = "DerbyBonus",
+			TextColor3 = COLORS.gold,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}))
+	end
+	-- Bilan face à cet adversaire (rivalités) et derby gagné ou perdu.
+	local rivalry = type(result.rivalry) == "table" and result.rivalry or nil
+	if rivalry then
+		local text = T("rivalry.resultRecord", { name = tostring(rivalry.name), w = rivalry.w or 0, d = rivalry.d or 0, l = rivalry.l or 0 })
+		if rivalry.derby then
+			text = "🔥 " .. T(if result.outcome == "Win" then "rivalry.derbyWon" else "rivalry.derbyPlayed") .. " · " .. text
+		end
+		add(label(text, {
+			Name = "RivalryResult",
+			TextSize = 16,
+			TextColor3 = if rivalry.derby then COLORS.gold else COLORS.muted,
 			TextXAlignment = Enum.TextXAlignment.Center,
 		}))
 	end

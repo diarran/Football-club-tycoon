@@ -31,7 +31,7 @@ Onglet **Test** > dans la zone **Clients and Servers**, choisis **Local Server**
 Joue dans les fenêtres des joueurs. Pour finir : **Cleanup** (ou Stop) dans la fenêtre
 principale.
 
-## 5. Ce qu'il faut vérifier (33 points, environ 60 minutes)
+## 5. Ce qu'il faut vérifier (34 points, environ 60 minutes)
 
 Note ✅ ou ❌ pour chaque point, avec son numéro. Si c'est ❌, fais une capture
 d'écran. Pendant tout le test, la fenêtre **Sortie** ne doit montrer **aucune ligne
@@ -72,10 +72,20 @@ rouge**.
    **3 réponses** : humble, confiante, critique. Sous chaque réponse, son effet (ex.
    « Confiant · Réputation +2 · Supporters : billetterie +5 % au prochain match »).
    Choisis **la réponse confiante** : un message vert confirme, et la carte
-   **Réputation du club** de l'accueil affiche **« 📣 Supporters motivés… »**. Au match
+   **Réputation du club** de l'accueil affiche **« 📣 Supporters enflammés… »**. Au match
    suivant, le résultat affiche **« Effet de la presse et des supporters : +… »**, puis la ligne 📣
    disparaît. Après un gros score, c'est la **conférence de presse** qui s'ouvre, pas
    l'interview.
+5 ter. **Derbys et rivalités** : dans **Matchs**, joue **3 matchs** contre le même club
+   fictif (le même bouton **Jouer**). Sous son nom apparaît **« Bilan : … V · … N · … D »**,
+   puis, après le 3e match, la bannière rouge **« 🔥 DERBY · billetterie +30 % »**. Joue
+   ce derby : au coup d'envoi, la bannière commence par **« 🔥 DERBY »** ; le résultat
+   affiche **« Derby (billetterie) : +… »** et **« 🔥 Derby gagné ! · Bilan face à … »**
+   (ou « Derby joué » si tu ne gagnes pas). Juste après, sous ce club : **« Rival ·
+   prochain derby dans … min »**. Sur l'**accueil**, la carte **🔥 Rivalités** montre ce
+   club, son bilan et **« Derbys joués : 1 »**. Si tu as construit le **Musée**, le
+   tableau du palmarès affiche **« Grand rival : … »**. À 2 joueurs (Jouer à 2) : sous le
+   club de l'autre joueur, la bannière **DERBY** est là dès le premier match.
 6. **Match en 3D** : dans **Matchs**, clique **Jouer** sous un adversaire ; le match se
    joue sur ton terrain, les buts font jaillir des **confettis** avec un son. À la fin,
    la fenêtre de résultat montre les buteurs (une ligne par équipe), les récompenses et
