@@ -1301,6 +1301,8 @@ return {
 	["help.leagues.text"] = "Crie uma liga privada e compartilhe o código com seus amigos (até 8 clubes). Uma rodada é disputada automaticamente todos os dias, e os três primeiros colocados ganham FC Coins. Você também pode convidar seus amigos para disputar partidas amistosas.",
 	["help.management.title"] = "A comissão técnica e os patrocinadores",
 	["help.management.text"] = "Contrate um treinador, um olheiro, um médico e um comercial: cada um deles oferece um pequeno bônus duradouro. Assine um contrato de patrocínio para receber um pagamento a cada partida.",
+	["help.charges.title"] = "As despesas do clube",
+	["help.charges.text"] = "A partir da 5ª divisão, seu clube arca com despesas a cada partida do campeonato: salários dos jogadores e da comissão técnica, manutenção do estádio e das instalações no modo Criação. Essas despesas nunca ultrapassam 20% da receita da partida e nunca são deduzidas do seu saldo: seu clube não pode ir à falência. Os detalhes estão na aba “Gestão”.",
 	["help.prestige.title"] = "O prestígio e as conquistas",
 	["help.prestige.text"] = "Exiba seus troféus, desbloqueie conquistas e personalize seu clube. Esses itens são meramente visuais: eles não alteram o resultado das partidas.",
 	["help.city.title"] = "O centro da cidade",

@@ -1302,6 +1302,8 @@ return {
 	["help.leagues.text"] = "Create a private league and share its code with your friends (up to 8 clubs). A matchday takes place automatically every day, and the top three teams win FC Coins. You can also invite your friends to play friendly matches.",
 	["help.management.title"] = "Staff and Sponsors",
 	["help.management.text"] = "Hire a coach, a scout, a doctor, and a sales representative: each one provides a small, long-term bonus. Sign a sponsorship deal to get paid for every match.",
+	["help.charges.title"] = "Club Expenses",
+	["help.charges.text"] = "Starting in Division 5, your club pays expenses for every league match: player and staff salaries, and upkeep of the stadium and the Creation Mode buildings. These expenses never exceed 20% of the match earnings and never take anything from your balance: your club cannot go bankrupt. Details can be found in the Management tab.",
 	["help.prestige.title"] = "Prestige and Achievements",
 	["help.prestige.text"] = "Show off your trophies, unlock achievements, and customize your club. These items are purely cosmetic: they don't affect the matches.",
 	["help.city.title"] = "Downtown",

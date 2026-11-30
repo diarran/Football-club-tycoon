@@ -1,8 +1,8 @@
 --[[
 	Help
 	« Aide » du jeu : une courte FAQ et une fiche par système (stade, mode
-	Création, matchs, tactiques, coupes, ligues, marché, ville, voitures,
-	courses, banque, quartiers…). Affichée dans le même panneau que les
+	Création, matchs, tactiques, coupes, ligues, marché, charges du club,
+	ville, voitures, courses, banque, quartiers…). Affichée dans le même panneau que les
 	« Nouveautés » (DiscoveryController, onglet « ❓ Aide ») : pas de second
 	bouton sur l'écran.
 
@@ -31,6 +31,7 @@ Help.TOPICS = {
 	{ id = "cups", icon = "🏆", go = { tab = "Matches" }, tabs = { "Matches" } },
 	{ id = "leagues", icon = "🤝", go = { tab = "Ranking" }, tabs = { "Ranking" } },
 	{ id = "management", icon = "💼", go = { tab = "Management" }, tabs = { "Management" } },
+	{ id = "charges", icon = "🧾", go = { tab = "Management" }, tabs = { "Management" } },
 	{ id = "prestige", icon = "⭐", go = { tab = "Prestige" }, tabs = { "Prestige" } },
 	{ id = "city", icon = "🏙️", go = { city = "dealer" }, city = true },
 	{ id = "cars", icon = "🚗", go = { car = true }, driving = true },

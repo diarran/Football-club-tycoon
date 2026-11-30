@@ -15,6 +15,7 @@ local function giveCharacter(player, pos)
 	local root = Instance.new("Part")
 	root.Name = "HumanoidRootPart"
 	root.CFrame = CFrame.new(pos)
+	root.Position = pos -- lu par la caméra du menu (vue de gestion)
 	root.Parent = character
 	local humanoid = Instance.new("Humanoid")
 	humanoid.Name = "Humanoid"
@@ -50,7 +51,7 @@ H.test("fiches : chaque système a sa fiche, un « Y aller » valide et ses text
 			H.ok(TABS[tab], "onglet connu : " .. tab)
 		end
 	end
-	for _, id in { "stadium", "creation", "matches", "tactics", "cups", "leagues", "market", "city", "cars", "races", "bank", "districts" } do
+	for _, id in { "stadium", "creation", "matches", "tactics", "cups", "leagues", "market", "charges", "city", "cars", "races", "bank", "districts" } do
 		H.ok(ids[id], "système expliqué : " .. id)
 	end
 	for _, lang in Locale.SUPPORTED do
