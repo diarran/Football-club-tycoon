@@ -170,6 +170,64 @@ pourront le combler.
   D5 toujours en ~36-40 min. Bien jouer sa tactique fait gagner un peu de temps,
   sans casser la progression.
 
+## Équilibrage global du 30/11/2026 (ville, mode Création, supporters, coupes)
+
+Le simulateur ne jouait que le stade, le staff, les transferts et le Prestige.
+Il joue maintenant **tout ce qui rapporte ou coûte des FC Coins** : parcelles et
+bâtiments du mode Création (leurs revenus par match compris), voitures, villa,
+yacht, turbo, style de la ville (néons, peintures, déco de la villa, coques,
+jantes), supporters de la Boutique et du Musée, Coupe nationale et Coupe d'Europe.
+Les objets purement visuels sont achetés avec l'argent « en trop » : le joueur
+garde toujours de quoi payer son prochain achat utile.
+
+Nouvelle mesure : **le solde en arrivant dans chaque division**, compté en heures
+de matchs. C'est l'argent qui dort sans rien à acheter (inflation). La CI échoue
+si, pour le joueur actif, il dépasse 4 h.
+
+Problèmes trouvés (avant ce réglage) :
+- **mur en D6** : le joueur perdait 6 matchs sur 10 contre des clubs notés 56 ;
+- **argent qui dort en D2 et D1** : le joueur actif arrivait en D1 avec ~2 millions
+  (5 h de matchs), l'occasionnel avec ~6,7 millions ; la supercar et la villa
+  niveau 3 étaient achetées dès l'arrivée en D1 ;
+- les cadeaux, missions et paliers grimpaient bien plus vite que les matchs en
+  haut du classement (D1 : ×6,5 contre ×3).
+
+Réglages (aucun achat Robux touché) :
+
+| Valeur | Avant | Après |
+| --- | --- | --- |
+| Note des clubs fictifs de D6 | 56 | 54 |
+| Prime de match D2 / D1 | ×2,3 / ×3 | ×2,1 / ×2,7 |
+| Échelle du retour quotidien D3 / D2 / D1 | ×3,5 / ×5 / ×6,5 | ×3,2 / ×4,2 / ×5,2 |
+| Revenus hors ligne | 0,5 match par heure | 0,35 match par heure (plafond 8 h inchangé) |
+| Supercar | 600 000, en D1 | 800 000, dès la D2 |
+| Villa niveau 3 | 900 000 | 1 200 000 |
+
+Résultat (simulateur, 6 parties par profil) :
+
+| Mesure (médiane) | Joueur actif avant | après | Occasionnel avant | après |
+| --- | --- | --- | --- | --- |
+| Victoires en D6 | 41 % | 48 % | 39 % | 44 % |
+| D5 | 42 min | 34 min | 46 min | 55 min |
+| D4 / D3 / D2 | 3,5 h / 9,1 h / 18 h | 3,4 h / 8,9 h / 17,6 h | 4,9 h / 14 h / 26 h | 5 h / 13,8 h / 26,5 h |
+| **D1** | **30 h** (~13 jours) | **29,8 h** (~12,5 jours) | 44,7 h | 45,7 h |
+| Solde en arrivant en D1 | 1,95 million (5 h de matchs) | 0,49 million (1,4 h) | 6,7 millions | 4,9 millions |
+| Personnalisation complète après la D1 | 36 h | 40 h | pas finie (titres) | pas finie (titres) |
+| Part du retour quotidien dans les gains | 5 % | 4 % | 31 % | 25 % |
+
+Le rythme sportif ne bouge pas (D1 en ~30 h, soit ~2 semaines pour un joueur actif,
+puis ~40 h de fin de partie, soit environ 4 semaines au total). Les revenus du mode
+Création pèsent ~15 % des gains de match ; ils sont contrôlés à part (plafonds de
+Campus.lua). Point restant : le joueur occasionnel (15 min par jour) garde un gros
+solde en D2 et D1, car sa progression sportive est lente et les objets les plus chers
+demandent des titres de champion. Des dépenses récurrentes (salaires, entretien)
+seraient la suite logique si cela devient gênant.
+
+Exploits vérifiés (aucun trouvé, test `44_economy_balance`) : emprunter à la banque
+pour placer l'argent ne rapporte rien sur un cycle ; courses (8 primes par jour),
+amicaux (3 par jour), parrainage (10 amis), supporters (~3 000 FC par heure au plus)
+et marché des transferts (taxe de 10 %, aucun argent créé) restent bornés.
+
 ## Dernier rapport (30 parties par profil)
 
 # Simulation de l'économie (30 parties par profil)

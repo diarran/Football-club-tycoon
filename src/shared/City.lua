@@ -181,7 +181,7 @@ City.CARS = {
 	{ id = "Coupe", price = 45000, division = "D5", speed = 76, accel = 32, turn = 92, shape = "coupe" },
 	{ id = "Suv", price = 90000, division = "D4", speed = 70, accel = 28, turn = 80, shape = "suv" },
 	{ id = "Sport", price = 220000, division = "D3", speed = 92, accel = 40, turn = 95, shape = "sport" },
-	{ id = "Super", price = 600000, division = "D1", speed = 112, accel = 48, turn = 100, shape = "super" },
+	{ id = "Super", price = 800000, division = "D2", speed = 112, accel = 48, turn = 100, shape = "super" },
 }
 City.DEFAULT_CAR = "Citadine"
 
@@ -323,7 +323,7 @@ end
 City.VILLA_LEVELS = {
 	{ price = 60000, division = "D5" },
 	{ price = 250000, division = "D3" },
-	{ price = 900000, division = "D1" },
+	{ price = 1200000, division = "D1" },
 }
 -- Yacht du club, amarré à la marina.
 City.YACHT_PRICE = 350000

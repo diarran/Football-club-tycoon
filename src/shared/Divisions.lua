@@ -2,7 +2,7 @@
 	Divisions
 	Progression sportive (document de conception, section 6) : D7 à D1.
 	Seuils, notes et récompenses équilibrés avec tools/economy-sim.js
-	(docs/economy/README.md). D7 → D5 reste le rythme du MVP (~40 min) ;
+	(docs/economy/README.md, réglage global du 30/11/2026). D7 → D5 reste le rythme du MVP (~40 min) ;
 	D1 est l'objectif long terme (plusieurs dizaines d'heures de jeu).
 
 	Tout est lu par le serveur pour valider les matchs : le client ne s'en
@@ -22,7 +22,7 @@ local Divisions = {}
 --   joueurs proposés. Le transfert remplace le joueur le moins bien noté.
 Divisions.List = {
 	{ id = "D7", tier = 7, pointsToPromote = 15, opponentRating = 45, rewardMultiplier = 1, promotionReward = 0 },
-	{ id = "D6", tier = 6, pointsToPromote = 36, opponentRating = 56, rewardMultiplier = 1, promotionReward = 500 },
+	{ id = "D6", tier = 6, pointsToPromote = 36, opponentRating = 54, rewardMultiplier = 1, promotionReward = 500 },
 	{
 		id = "D5",
 		tier = 5,
@@ -55,7 +55,7 @@ Divisions.List = {
 		tier = 2,
 		pointsToPromote = 1500,
 		opponentRating = 86,
-		rewardMultiplier = 2.3,
+		rewardMultiplier = 2.1,
 		promotionReward = 50000,
 		transfer = { cost = 50000, ratingMin = 72, ratingMax = 80, potentialBonusMax = 4 },
 	},
@@ -64,7 +64,7 @@ Divisions.List = {
 		tier = 1,
 		pointsToPromote = nil,
 		opponentRating = 92,
-		rewardMultiplier = 3,
+		rewardMultiplier = 2.7,
 		promotionReward = 100000,
 		transfer = { cost = 80000, ratingMin = 78, ratingMax = 86, potentialBonusMax = 4 },
 	},
