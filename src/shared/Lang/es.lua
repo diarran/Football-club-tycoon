@@ -347,6 +347,12 @@ return {
 	-- Staff du club et sponsors (onglet Gestion)
 	["tab.Management"] = "Gestión",
 	["management.staffTitle"] = "El equipo del club",
+	["finance.title"] = "💼 Finanzas del club",
+	["finance.perMatch"] = "Gastos por partido: {total}",
+	["finance.free"] = "Por ahora no hay gastos: empiezan en la División 5.",
+	["finance.detail"] = "Sueldos de los jugadores {wages} · personal {staff} · mantenimiento del estadio {upkeep} · edificios del modo Construcción {campus}",
+	["finance.rule"] = "Solo se descuentan de las ganancias de los partidos de liga, nunca más del {share} % y nunca de tu saldo: tu club no puede quebrar.",
+	["result.charges"] = "Gastos del club (sueldos y mantenimiento): −{coins}",
 	["management.staffHint"] = "Contrata a especialistas para ayudar a tu club. Cada puesto tiene 4 niveles.",
 	["staff.levelLine"] = "{name} · nivel {level} / {max}",
 	["staff.vacant"] = "{name} · puesto vacante",

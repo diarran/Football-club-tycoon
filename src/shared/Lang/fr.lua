@@ -347,6 +347,12 @@ return {
 	-- Staff du club et sponsors (onglet Gestion)
 	["tab.Management"] = "Gestion",
 	["management.staffTitle"] = "Le staff du club",
+	["finance.title"] = "💼 Finances du club",
+	["finance.perMatch"] = "Charges par match : {total}",
+	["finance.free"] = "Aucune charge pour l'instant : elles commencent en Division 5.",
+	["finance.detail"] = "Salaires des joueurs {wages} · staff {staff} · entretien du stade {upkeep} · bâtiments du mode Création {campus}",
+	["finance.rule"] = "Elles sont prises sur les gains des matchs de championnat seulement, jamais plus de {share} % du gain, jamais sur ton solde : ton club ne peut pas faire faillite.",
+	["result.charges"] = "Charges du club (salaires et entretien) : −{coins}",
 	["management.staffHint"] = "Embauche des spécialistes pour aider ton club. Chaque poste a 4 niveaux.",
 	["staff.levelLine"] = "{name} · niveau {level} / {max}",
 	["staff.vacant"] = "{name} · poste vacant",
