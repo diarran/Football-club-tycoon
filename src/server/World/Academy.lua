@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WorldConfig"))
 local PartUtil = require(script.Parent:WaitForChild("PartUtil"))
+local ModelLoader = require(script.Parent:WaitForChild("ModelLoader"))
 
 type BuildContext = PartUtil.BuildContext
 
@@ -84,7 +85,13 @@ function Academy.build(parent: Instance, origin: CFrame, level: number, ctx: Bui
 	PartUtil.anchor(model, origin, Vector2.new(40, 22), height)
 
 	local buildingOrigin = origin * CFrame.new(spec.bx, 0, 0)
-	if level <= 1 then
+	-- Niveau 5 : modèle Blender détaillé s'il est publié (Shared/Models.lua), sinon blocs.
+	local mesh = if level >= 5
+		then ModelLoader.Place("ClubAcademy", model, buildingOrigin, nil, { primary = ctx.primary, secondary = ctx.secondary })
+		else nil
+	if mesh then
+		-- rien : le modèle remplace la coque du bâtiment
+	elseif level <= 1 then
 		-- Cabane en bois des recruteurs.
 		PartUtil.shell(model, buildingOrigin, size, {
 			wallColor = C.Wood,

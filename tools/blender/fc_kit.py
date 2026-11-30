@@ -52,6 +52,8 @@ def materials():
     new("Lumiere", (1.0, 0.82, 0.58), 0.0, 0.5, emit=6)     # bandeaux lumineux
     new("Siege", (0.62, 0.38, 0.06), 0.1, 0.4)             # sièges (couleur du club)
     new("Siege2", (0.03, 0.03, 0.035), 0.0, 0.45)           # sièges (2e couleur)
+    new("Bois", (0.32, 0.17, 0.07), 0.0, 0.55, noise=(30, 0.45, 0.7))  # lames de bois
+    new("Marbre", (0.55, 0.52, 0.47), 0.0, 0.25, noise=(12, 0.15, 0.4))  # marbre clair
     new("Toit", (0.09, 0.095, 0.10), 0.7, 0.4)              # couverture du toit
     new("Gazon", (0.06, 0.20, 0.05), 0.0, 0.9)
     return M
@@ -267,3 +269,19 @@ def text(body, loc, size, rgb=(0.8, 0.56, 0.2), metal=1.0, extrude=0.08, rot=(ma
     m = bpy.data.materials.new("txt"); b = _bsdf(m); b.inputs["Base Color"].default_value = (*rgb, 1)
     b.inputs["Metallic"].default_value = metal; b.inputs["Roughness"].default_value = 0.25
     t.data.materials.append(m); return t
+
+def save_fit(k, path):
+    # Taille et décalage à recopier dans src/shared/Models.lua (Models.FIT).
+    import json
+    (x0, x1), (y0, y1), (z0, z1) = k.bounds()
+    fit = {"size": [round(x1 - x0, 2), round(z1 - z0, 2), round(y1 - y0, 2)],
+           "offset": [round((x0 + x1) / 2, 2), 0, round((y0 + y1) / 2, 2)]}
+    with open(path, "w") as f:
+        json.dump(fit, f)
+    print("FIT", os.path.basename(path), fit)
+    return fit
+
+def day_render(path, cam_loc, target, lens=32):
+    scene_setup(sun_elev=35, sun_rot=150, samples=96, strength=0.25, exposure=-1.2, sun_energy=3.0)
+    camera(cam_loc, target, lens=lens)
+    render(path)

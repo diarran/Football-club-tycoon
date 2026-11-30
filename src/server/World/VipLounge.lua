@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WorldConfig"))
 local PartUtil = require(script.Parent:WaitForChild("PartUtil"))
+local ModelLoader = require(script.Parent:WaitForChild("ModelLoader"))
 
 type BuildContext = PartUtil.BuildContext
 
@@ -102,7 +103,13 @@ function VipLounge.build(parent: Instance, origin: CFrame, level: number, ctx: B
 
 	local buildingOrigin = origin * CFrame.new(0, 0, BACK_SHIFT)
 	local frontZ = BACK_SHIFT - size.Z / 2
-	if level <= 1 then
+	-- Niveau 5 : modèle Blender détaillé s'il est publié (Shared/Models.lua), sinon blocs.
+	local mesh = if level >= 5
+		then ModelLoader.Place("ClubVip", model, buildingOrigin, nil, { primary = ctx.primary, secondary = ctx.secondary })
+		else nil
+	if mesh then
+		-- rien : le modèle a sa marquise dorée et ses colonnes
+	elseif level <= 1 then
 		buildTent(model, buildingOrigin, size, ctx)
 	else
 		PartUtil.shell(model, buildingOrigin, size, {
@@ -126,7 +133,9 @@ function VipLounge.build(parent: Instance, origin: CFrame, level: number, ctx: B
 	end
 	-- Niveau 5 : bandeau lumineux doré et couronne sur le toit.
 	if level >= 5 then
-		PartUtil.block(model, buildingOrigin, "LightStrip", Vector3.new(size.X + 0.4, 0.5, 0.3), Vector3.new(0, 0.4 + size.Y / 2 - 0.6, -size.Z / 2 - 0.3), C.Gold, Enum.Material.Neon, { canCollide = false })
+		if not mesh then
+			PartUtil.block(model, buildingOrigin, "LightStrip", Vector3.new(size.X + 0.4, 0.5, 0.3), Vector3.new(0, 0.4 + size.Y / 2 - 0.6, -size.Z / 2 - 0.3), C.Gold, Enum.Material.Neon, { canCollide = false })
+		end
 		local crownBase = Vector3.new(0, 0.4 + size.Y + 0.6, size.Z / 4)
 		PartUtil.block(model, buildingOrigin, "CrownBand", Vector3.new(4, 1, 1), crownBase, C.Gold, Enum.Material.Metal)
 		for i = -1, 1 do

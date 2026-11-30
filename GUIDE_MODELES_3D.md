@@ -15,6 +15,10 @@ Modèles disponibles :
 | `bus_du_club.fbx` | Bus du club | Dépôt des véhicules (mode Création) | « bus » |
 | `siege_du_club.fbx` | Siège du club, 4 étages vitrés | Bureaux au niveau 5 | « siège » |
 | `stade_du_club.fbx` | Les 4 tribunes du stade | Tribunes au niveau 5 | « stade » |
+| `boutique_du_club.fbx` | Boutique officielle | Boutique au niveau 5 | « boutique » |
+| `centre_de_formation.fbx` | Centre de formation | Centre de formation au niveau 5 | « formation » |
+| `vestiaires_du_club.fbx` | Vestiaires et salle de récupération | Vestiaires au niveau 5 | « vestiaires » |
+| `espace_vip.fbx` | Pavillon VIP | Espace VIP au niveau 5 | « vip » |
 
 Les images d'aperçu sont dans les fichiers du projet, dossier **apercus/blender**.
 Le stade est un gros modèle : l'import prend une ou deux minutes, c'est normal.
@@ -76,3 +80,7 @@ simplement (« le siège est à l'envers ») : je corrige d'une ligne.
   le décalage et une rotation de secours (`rotY`) si l'import arrive tourné.
 - Siège : 4 260 triangles, 8 MeshParts. Stade : environ 43 000 triangles, 40 MeshParts
   (4 tribunes), angles libres pour les pylônes et écrans du terrain.
+- `batiments_club.py` : boutique, centre de formation, vestiaires, espace VIP (environ
+  2 000 triangles chacun). Ils remplacent seulement la coque (`PartUtil.shell`) : le
+  jeu garde ses meubles, enseignes et objets sur le toit. Le script écrit aussi
+  `<nom>.fit.json` (taille et décalage à recopier dans `Models.FIT`).

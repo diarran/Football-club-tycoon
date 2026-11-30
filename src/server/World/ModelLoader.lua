@@ -76,6 +76,8 @@ local FINISH: { [string]: Finish } = {
 	Lumiere = { material = Enum.Material.Neon, color = Color3.fromRGB(255, 226, 180), shadow = false },
 	Siege = { material = Enum.Material.SmoothPlastic },
 	Siege2 = { material = Enum.Material.SmoothPlastic },
+	Bois = { material = Enum.Material.WoodPlanks, color = Color3.fromRGB(120, 72, 38) },
+	Marbre = { material = Enum.Material.Marble, color = Color3.fromRGB(205, 198, 186) },
 	Gazon = { material = Enum.Material.Grass, color = Color3.fromRGB(60, 120, 50) },
 }
 

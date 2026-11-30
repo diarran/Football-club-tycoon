@@ -19,6 +19,11 @@ Models.ASSET_IDS = {
 	ClubHeadquarters = "",
 	-- Stade du club (assets/models/stade_du_club.fbx) : les 4 tribunes au niveau 5.
 	ClubStadium = "",
+	-- Bâtiments du club au niveau 5 (tools/blender/batiments_club.py) :
+	ClubShop = "", -- boutique_du_club.fbx
+	ClubAcademy = "", -- centre_de_formation.fbx
+	ClubLockerRoom = "", -- vestiaires_du_club.fbx
+	ClubVip = "", -- espace_vip.fbx
 }
 
 -- Taille exacte de chaque modèle en studs (sortie des scripts tools/blender/*.py) :
@@ -41,6 +46,11 @@ Models.FIT = {
 		rotY = 0,
 		solid = { Beton = true },
 	},
+	-- Les vitres restent traversables pour qu'on puisse entrer par la porte.
+	ClubShop = { size = Vector3.new(36.8, 19.5, 19.85), offset = Vector3.new(0, 0, -1.52), solid = { Pierre = true, Noir = true } },
+	ClubAcademy = { size = Vector3.new(22.9, 21.5, 21.4), offset = Vector3.new(-0.05, 0, -1.3), solid = { Pierre = true, Noir = true } },
+	ClubLockerRoom = { size = Vector3.new(36.8, 19.5, 23.4), offset = Vector3.new(0, 0, -1.3), solid = { Pierre = true, Noir = true } },
+	ClubVip = { size = Vector3.new(27.8, 19.5, 20.4), offset = Vector3.new(0, 0, -1.8), solid = { Pierre = true, Noir = true, Marbre = true } },
 } :: { [string]: Fit }
 
 -- Numéro du modèle (nil si vide ou illisible).
