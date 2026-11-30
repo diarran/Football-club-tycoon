@@ -39,6 +39,7 @@ local PlayerDataService = require(script.Parent.PlayerDataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MatchService = require(script.Parent.MatchService)
 local LiveMatchService = require(script.Parent.LiveMatchService)
+local ReputationService = require(script.Parent.ReputationService)
 local SquadService = require(script.Parent.SquadService)
 local ClubService = require(script.Parent.ClubService)
 
@@ -604,6 +605,8 @@ function EuroService.TryPlay(player: Player, tactic)
 		coins = coins,
 	})
 	euro.lastPlayedAt = os.time()
+	-- Interview d'après-match (réputation, moral, supporters).
+	local reputation = ReputationService.OnEuroMatch(player, data, outcome)
 	PlayerDataService.MarkChanged(player)
 
 	-- Replay 3D : construit en dernier, il ne peut rien changer au résultat.
@@ -614,6 +617,7 @@ function EuroService.TryPlay(player: Player, tactic)
 	end
 	return {
 		mode = "euro",
+		reputation = reputation,
 		stage = stage,
 		homeName = home.name,
 		awayName = away.name,

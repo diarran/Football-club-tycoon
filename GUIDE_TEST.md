@@ -31,7 +31,7 @@ Onglet **Test** > dans la zone **Clients and Servers**, choisis **Local Server**
 Joue dans les fenêtres des joueurs. Pour finir : **Cleanup** (ou Stop) dans la fenêtre
 principale.
 
-## 5. Ce qu'il faut vérifier (33 points, environ 62 minutes)
+## 5. Ce qu'il faut vérifier (34 points, environ 64 minutes)
 
 Note ✅ ou ❌ pour chaque point, avec son numéro. Si c'est ❌, fais une capture
 d'écran. Pendant tout le test, la fenêtre **Sortie** ne doit montrer **aucune ligne
@@ -65,6 +65,17 @@ rouge**.
    provocante) et **Ne pas répondre**. Choisis une réponse : un message vert confirme
    l'effet, et la carte de l'accueil affiche le bonus (ex. « 🔥 Les fans sont
    chauds… »). Rien n'est jamais perdu en argent.
+5 bis. **Interview d'après-match** : joue un match normal (par exemple un nul ou une
+   victoire par 1 but). Le résultat affiche **« 🎙️ Un journaliste t'attend pour
+   l'interview d'après-match ! »**. Clique **Continuer** : la fenêtre **🎙️ Interview
+   d'après-match** pose une question qui dépend du score (victoire, nul ou défaite) avec
+   **3 réponses** : humble, confiante, critique. Sous chaque réponse, son effet (ex.
+   « Confiant · Réputation +2 · Supporters : billetterie +5 % au prochain match »).
+   Choisis **la réponse confiante** : un message vert confirme, et la carte
+   **Réputation du club** de l'accueil affiche **« 📣 Supporters motivés… »**. Au match
+   suivant, le résultat affiche **« Effet de la presse et des supporters : +… »**, puis la ligne 📣
+   disparaît. Après un gros score, c'est la **conférence de presse** qui s'ouvre, pas
+   l'interview.
 6. **Match en 3D** : dans **Matchs**, clique **Jouer** sous un adversaire ; le match se
    joue sur ton terrain, les buts font jaillir des **confettis** avec un son. À la fin,
    la fenêtre de résultat montre les buteurs (une ligne par équipe), les récompenses et

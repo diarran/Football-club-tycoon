@@ -9,7 +9,13 @@
 		sincePress,  -- matchs du championnat depuis la dernière conférence
 		streak,      -- victoires d'affilée en championnat
 		nextId, answered, provocative,
+		mood,        -- humeur des supporters (interview) : % de billetterie au prochain match
+		interviews,  -- interviews répondues
 	}
+
+	Interview d'après-match : la même question en attente (pending), avec
+	topic = "interview" et outcome = "Win" | "Draw" | "Loss". Réponses
+	« humble », « confident », « critical » ou « skip ».
 
 	Le serveur décide seul quand une conférence a lieu ; le client répond
 	seulement « humble », « ambitious », « provocative » ou « skip ».
@@ -51,11 +57,12 @@ function ReputationService.Ensure(data)
 	if type(state.buzz) ~= "table" then
 		state.buzz = { kind = "", matches = 0 }
 	end
-	for _, field in { "sincePress", "streak", "nextId", "answered" } do
+	for _, field in { "sincePress", "streak", "nextId", "answered", "mood", "interviews" } do
 		if type(state[field]) ~= "number" or state[field] ~= state[field] then
 			state[field] = if field == "nextId" then 1 elseif field == "sincePress" then Reputation.PRESS_GAP else 0
 		end
 	end
+	state.mood = math.clamp(math.floor(state.mood), 0, Reputation.MOOD_MAX)
 	if type(state.score) ~= "number" or state.score ~= state.score or state.score < 0 then
 		state.score = Reputation.Initial(tierOf(data), standsOf(data))
 	else
@@ -63,7 +70,7 @@ function ReputationService.Ensure(data)
 	end
 	-- Question trop ancienne : elle disparaît sans conséquence.
 	local pending = state.pending
-	if (pending.id or 0) ~= 0 and (os.time() - (pending.at or 0) > Reputation.PRESS_EXPIRES or not Reputation.IsTopic(pending.topic)) then
+	if (pending.id or 0) ~= 0 and (os.time() - (pending.at or 0) > Reputation.PRESS_EXPIRES or not Reputation.IsPending(pending)) then
 		state.pending = { id = 0, topic = "", at = 0 }
 	end
 	return state
@@ -95,19 +102,41 @@ local function openPress(data, topic: string?): boolean
 	return true
 end
 
--- Bonus du buzz pour ce match du championnat (ajouté aux gains, jamais retiré).
+-- Interview d'après-match : posée après chaque match officiel, sauf si une
+-- conférence de presse attend déjà une réponse (elle passe avant).
+local function openInterview(data, outcome: string): boolean
+	if not Reputation.IsOutcome(outcome) then
+		return false
+	end
+	if not (data.tutorial and data.tutorial.completed) then
+		return false
+	end
+	local state = ReputationService.Ensure(data)
+	local pending = state.pending
+	if (pending.id or 0) ~= 0 and pending.topic ~= Reputation.INTERVIEW then
+		return false
+	end
+	state.pending = { id = state.nextId, topic = Reputation.INTERVIEW, outcome = outcome, at = os.time() }
+	state.nextId += 1
+	return true
+end
+
+-- Bonus du buzz pour ce match du championnat (ajouté aux gains, jamais retiré) :
+-- dernière conférence de presse et humeur des supporters (interview).
 -- incomes = { tickets, sponsor, contracts }
 function ReputationService.MatchBonus(data, incomes): number
-	local buzz = ReputationService.Ensure(data).buzz
+	local state = ReputationService.Ensure(data)
+	local buzz = state.buzz
+	local bonus = math.floor((incomes.tickets or 0) * state.mood / 100 + 0.5)
 	if (buzz.matches or 0) <= 0 then
-		return 0
+		return bonus
 	end
 	if buzz.kind == "fans" then
-		return math.floor((incomes.tickets or 0) * Reputation.FANS_BUZZ + 0.5)
+		bonus += math.floor((incomes.tickets or 0) * Reputation.FANS_BUZZ + 0.5)
 	elseif buzz.kind == "sponsors" then
-		return math.floor(((incomes.sponsor or 0) + (incomes.contracts or 0)) * Reputation.SPONSOR_BUZZ + 0.5)
+		bonus += math.floor(((incomes.sponsor or 0) + (incomes.contracts or 0)) * Reputation.SPONSOR_BUZZ + 0.5)
 	end
-	return 0
+	return bonus
 end
 
 --[[
@@ -149,6 +178,7 @@ function ReputationService.OnLeagueMatch(_player: Player, data, match)
 			state.buzz = { kind = "", matches = 0 }
 		end
 	end
+	state.mood = 0 -- l'humeur des supporters a servi pour ce match
 	state.sincePress += 1
 	local press = openPress(data, Reputation.LeagueTopic({
 		outcome = match.outcome,
@@ -158,21 +188,57 @@ function ReputationService.OnLeagueMatch(_player: Player, data, match)
 		promoted = match.promoted,
 		streak = state.streak,
 	}))
-	return { delta = applied, score = state.score, press = press }
+	local interview = not press and openInterview(data, match.outcome)
+	return { delta = applied, score = state.score, press = press, interview = interview }
 end
 
 -- Après un tour de Coupe nationale (CupService).
 function ReputationService.OnCupRound(player: Player, data, won: boolean, giantKill: boolean, champion: boolean)
 	if not won then
-		return { delta = 0, score = ReputationService.Ensure(data).score, press = false }
+		local interview = openInterview(data, "Loss")
+		PlayerDataService.MarkChanged(player)
+		return { delta = 0, score = ReputationService.Ensure(data).score, press = false, interview = interview }
 	end
 	local gains = Reputation.Gains
 	local delta = gains.cupRound + (if giantKill then gains.cupGiant else 0) + (if champion then gains.cupChampion else 0)
 	local applied = ReputationService.Add(data, delta)
 	local topic = if champion then "cupChampion" elseif giantKill then "cupWin" else nil
 	local press = openPress(data, topic)
+	local interview = not press and openInterview(data, "Win")
 	PlayerDataService.MarkChanged(player)
-	return { delta = applied, score = data.reputation.score, press = press }
+	return { delta = applied, score = data.reputation.score, press = press, interview = interview }
+end
+
+-- Après un match de Coupe d'Europe (EuroService) : interview seulement.
+function ReputationService.OnEuroMatch(player: Player, data, outcome: string)
+	local interview = openInterview(data, outcome)
+	PlayerDataService.MarkChanged(player)
+	return { delta = 0, score = ReputationService.Ensure(data).score, press = false, interview = interview }
+end
+
+-- Réponse à l'interview d'après-match (la question est déjà vérifiée).
+local function answerInterview(player: Player, data, state, answer): (boolean, string?)
+	local effect = Reputation.InterviewEffect(answer, state.pending.outcome)
+	if not effect then
+		return false, Locale.TP(player, "press.error.invalid")
+	end
+	state.pending = { id = 0, topic = "", at = 0 }
+	state.interviews += 1
+	local applied = ReputationService.Add(data, effect.reputation)
+	if effect.energy ~= 0 then
+		for _, footballer in data.squad do
+			footballer.energy = math.clamp((footballer.energy or 0) + effect.energy, 0, PlayerConfig.MAX_ENERGY)
+		end
+	end
+	if effect.mood > 0 then
+		state.mood = effect.mood
+	end
+	PlayerDataService.MarkChanged(player)
+	return true, Locale.TP(player, "interview.done." .. answer, {
+		reputation = applied,
+		energy = math.abs(effect.energy),
+		percent = effect.mood,
+	})
 end
 
 -- Tournoi du serveur gagné (TournamentService).
@@ -186,7 +252,8 @@ function ReputationService.OnTournamentWon(player: Player)
 	PlayerDataService.MarkChanged(player)
 end
 
--- Réponse du joueur : "humble", "ambitious", "provocative" ou "skip".
+-- Réponse du joueur : "humble", "ambitious", "provocative" ou "skip"
+-- (interview : "humble", "confident", "critical" ou "skip").
 function ReputationService.TryAnswer(player: Player, answer): (boolean, string?)
 	local data = PlayerDataService.GetData(player)
 	if not data then
@@ -200,6 +267,9 @@ function ReputationService.TryAnswer(player: Player, answer): (boolean, string?)
 		state.pending = { id = 0, topic = "", at = 0 }
 		PlayerDataService.MarkChanged(player)
 		return true, nil
+	end
+	if state.pending.topic == Reputation.INTERVIEW then
+		return answerInterview(player, data, state, answer)
 	end
 	if not Reputation.IsAnswer(answer) then
 		return false, Locale.TP(player, "press.error.invalid")
@@ -234,6 +304,7 @@ function ReputationService.Snapshot(_player: Player, data)
 		pending = {
 			id = state.pending.id,
 			topic = state.pending.topic,
+			outcome = state.pending.outcome,
 			expiresIn = math.max(0, Reputation.PRESS_EXPIRES - (os.time() - state.pending.at)),
 		}
 	end
@@ -245,6 +316,7 @@ function ReputationService.Snapshot(_player: Player, data)
 		sponsorPercent = math.floor((Reputation.SponsorMultiplier(state.score) - 1) * 100 + 0.5),
 		buzz = if state.buzz.matches > 0 then { kind = state.buzz.kind, matches = state.buzz.matches } else nil,
 		pending = pending,
+		mood = state.mood,
 	}
 end
 
