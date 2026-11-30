@@ -228,6 +228,43 @@ pour placer l'argent ne rapporte rien sur un cycle ; courses (8 primes par jour)
 amicaux (3 par jour), parrainage (10 amis), supporters (~3 000 FC par heure au plus)
 et marché des transferts (taxe de 10 %, aucun argent créé) restent bornés.
 
+## Charges du club : salaires et entretien (30/11/2026)
+
+Suite du réglage précédent : des **dépenses régulières modérées** pour que l'argent
+ne s'entasse plus en fin de partie. Règles et montants : `src/shared/Finance.lua`.
+
+| Charge (par match de championnat) | Montant |
+| --- | --- |
+| Salaire d'un footballeur | 2 FC par point de note au-dessus de 55 (note 85 : 60 FC) |
+| Staff | 10 FC par niveau de poste (16 niveaux au maximum) |
+| Entretien du stade | 8 FC par niveau d'installation au-dessus du niveau 1 |
+| Bâtiments du mode Création | 6 FC par niveau de bâtiment |
+| Selon la division | gratuit en D7 et D6, ×0,5 en D5, ×0,75 en D4, entier dès la D3 |
+
+**Jamais de faillite** : les charges sont prises uniquement sur le gain d'un match de
+championnat, au plus **20 %** de ce gain, jamais sur le solde. Un match rapporte donc
+toujours au moins 80 % de son gain, et le solde ne peut jamais baisser à cause d'elles.
+Rien hors ligne, rien sur les coupes, tournois, courses ou cadeaux. Le boost Robux
+s'applique au gain avant les charges : rien de ce qui est payé en Robux ne diminue.
+
+Affichage : une ligne « Charges du club » dans le résultat du match, et une carte
+« Finances du club » en haut de l'onglet Gestion (montant par match, détail, règle).
+
+Premier essai (salaires 3, staff 12, entretien 10, création 8) : 18 % des gains, D1 à
+31,7 h. Trop lourd pour des charges « modérées », réduit aux valeurs du tableau.
+
+| Mesure (médiane, 6 parties) | Joueur actif avant | après | Occasionnel avant | après |
+| --- | --- | --- | --- | --- |
+| Part des gains de match prise par les charges | — | 13 % | — | 13 % |
+| D5 | 34 min | 30 min | 55 min | 51 min |
+| D1 | 29,8 h | 30,1 h | 45,7 h | 44,6 h |
+| Personnalisation complète après la D1 | 40 h | 47 h | pas finie | pas finie |
+| Solde en fin de simulation | ~98 000 | ~80 000 | ~1,96 million | ~0,92 million |
+
+Le rythme sportif ne change pas ; la fin de partie dure ~1 semaine de plus pour un
+joueur actif, et l'argent qui dort chez le joueur occasionnel est divisé par deux.
+Test : `45_club_charges`.
+
 ## Dernier rapport (30 parties par profil)
 
 # Simulation de l'économie (30 parties par profil)

@@ -1339,6 +1339,31 @@ end
 
 function renderers.Management(profile)
 	local staffLevels = profile.staff or {}
+	-- Finances : charges du club par match (salaires + entretien), prises sur
+	-- les gains des matchs de championnat seulement, au plus 20 %.
+	local finance = type(profile.finance) == "table" and profile.finance or nil
+	if finance then
+		local share = math.floor((finance.maxShare or 0.2) * 100 + 0.5)
+		local lines = {
+			label(T("finance.title"), { Font = Enum.Font.GothamBold }),
+			label(
+				if (finance.total or 0) > 0
+					then T("finance.perMatch", { total = formatCoins(finance.total) })
+					else T("finance.free"),
+				{ TextColor3 = COLORS.gold }
+			),
+		}
+		if (finance.total or 0) > 0 then
+			table.insert(lines, label(T("finance.detail", {
+				wages = formatCoins(finance.wages or 0),
+				staff = formatCoins(finance.staff or 0),
+				upkeep = formatCoins(finance.upkeep or 0),
+				campus = formatCoins(finance.campus or 0),
+			}), { TextColor3 = COLORS.muted, TextSize = 16 }))
+		end
+		table.insert(lines, label(T("finance.rule", { share = share }), { TextColor3 = COLORS.muted, TextSize = 16 }))
+		card(lines).Parent = content
+	end
 	card({
 		label(T("management.staffTitle"), { Font = Enum.Font.GothamBold }),
 		label(T("management.staffHint"), { TextColor3 = COLORS.muted, TextSize = 16 }),
@@ -3784,6 +3809,12 @@ function UIController.ShowMatchResult(result)
 			points = result.eventPoints or 0,
 		}), {
 			TextColor3 = COLORS.gold,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}))
+	end
+	if (rewards.charges or 0) > 0 then
+		add(label(T("result.charges", { coins = formatCoins(rewards.charges) }), {
+			TextColor3 = COLORS.muted,
 			TextXAlignment = Enum.TextXAlignment.Center,
 		}))
 	end

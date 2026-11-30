@@ -170,7 +170,8 @@ H.test("bonus : revenus des matchs, sponsors, récupération et blessures", func
 	H.eq(result.rewards.campus, expected, "revenu calculé par le serveur")
 	local sum = result.rewards.match + result.rewards.tickets + result.rewards.sponsor + result.rewards.shop
 		+ result.rewards.vip + result.rewards.contracts + result.rewards.event + result.rewards.campus + (result.rewards.press or 0)
-	H.eq(result.rewards.total, sum, "compris dans le total")
+	H.eq(result.rewards.gross, sum, "compris dans le gain brut")
+	H.eq(result.rewards.total, sum - result.rewards.charges, "total = brut - charges du club")
 	H.ok(result.rewards.total < 5000, "gain par match raisonnable")
 	H.leave(p)
 end)

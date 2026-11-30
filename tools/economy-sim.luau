@@ -360,6 +360,8 @@ local function playRun(profil)
 		euroGains = 0, -- Coupe d'Europe
 		balances = {}, -- [division] = solde au moment de la montée
 		divisionIncomes = {}, -- [division] = gains de chaque match joué dans la division
+		chargesPaid = 0, -- charges du club (salaires + entretien, Finance.lua)
+		grossGains = 0, -- gains de match avant les charges
 	}
 	local function stamp()
 		return { minutes = run.playSeconds / 60, matches = run.matches, session = run.sessions }
@@ -622,6 +624,8 @@ local function playRun(profil)
 				run.weeks[S.Events.Week(os.time())] = true
 				local income = data.coins - coins - (result.promotionReward or 0) - bonus - (result.missionReward or 0)
 				run.matchGains += income
+				run.chargesPaid += result.rewards.charges or 0
+				run.grossGains += result.rewards.gross or result.rewards.total
 				table.insert(run.incomes, income)
 				run.divisionIncomes[divisionBefore] = run.divisionIncomes[divisionBefore] or {}
 				table.insert(run.divisionIncomes[divisionBefore], income)
@@ -855,6 +859,10 @@ for _, profil in PROFILS do
 		return (r.campusIncome or 0) / math.max(1, r.matchGains)
 	end)
 	print(("Revenus du mode Création : %s %% des gains de match (médiane)"):format(fmt(median(campusShare) * 100)))
+	local chargesShare = column(function(r)
+		return r.chargesPaid / math.max(1, r.grossGains)
+	end)
+	print(("Charges du club (salaires + entretien) : %s %% des gains bruts des matchs (médiane)"):format(fmt(median(chargesShare) * 100)))
 	print(("Par heure de jeu (médiane) : supporters %s · Coupe nationale %s · Coupe d'Europe %s FC Coins"):format(
 		fmt(median(supporterPerHour)),
 		fmt(median(cupPerHour)),
