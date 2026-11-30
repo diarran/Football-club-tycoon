@@ -24,6 +24,7 @@
 
 local Trophies = require(script.Parent.Trophies)
 local Divisions = require(script.Parent.Divisions)
+local Rivalry = require(script.Parent.Rivalry)
 
 local Museum = {}
 
@@ -257,6 +258,13 @@ function Museum.BoardLines(data): { { key: string, params: { [string]: any }? } 
 		add("museum.board.bestWin", { gf = museum.bestWin.gf, ga = museum.bestWin.ga })
 	else
 		add("museum.board.bestWinNone")
+	end
+	-- Grand rival (Rivalry.lua) : le club le plus affronté parmi les rivaux.
+	local rival = Rivalry.Main(data, data.club.division)
+	if rival then
+		add("museum.board.rival", { name = rival.name, w = rival.w, d = rival.d, l = rival.l })
+	else
+		add("museum.board.rivalNone")
 	end
 	add("museum.board.scorersTitle")
 	local top = Museum.TopScorers(data)
