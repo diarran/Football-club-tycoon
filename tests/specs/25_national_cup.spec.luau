@@ -62,7 +62,7 @@ H.test("règles : 5 tours, adversaires d'une division de plus à chaque tour, pr
 		H.ok(Cup.REWARDS[round] > Cup.REWARDS[round - 1], "prime croissante au tour " .. round)
 	end
 	H.eq(Cup.Reward(1, "D7", false), Cup.REWARDS[1], "D7 : prime de base")
-	H.eq(Cup.Reward(1, "D1", false), math.floor(Cup.REWARDS[1] * 3 + 0.5), "D1 : × 3")
+	H.eq(Cup.Reward(1, "D1", false), math.floor(Cup.REWARDS[1] * Divisions.Get("D1").rewardMultiplier + 0.5), "D1 : × multiplicateur de la D1")
 	H.eq(Cup.Reward(2, "D7", true), math.floor(Cup.REWARDS[2] * 1.5 + 0.5), "exploit : +50 %")
 	H.eq(Cup.Reward(9, "D7", false), 0, "tour inconnu : rien")
 	-- Équilibre : une édition entière en D1 reste petite face aux matchs (prime D1 = 1 200 FC).

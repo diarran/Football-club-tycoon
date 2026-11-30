@@ -425,7 +425,7 @@ H.test("client : boutons « Ma voiture » et « Ville », fenêtres du concessio
 	H.ok(open and kind == "dealer", "fenêtre du concessionnaire")
 	H.ok(H.findText(gui, "Concessionnaire auto"), "titre")
 	H.ok(H.findText(gui, "Berline"), "berline dans la liste")
-	H.ok(H.findText(gui, "Division 1", "TextButton"), "supercar verrouillée (D1)")
+	H.ok(H.findText(gui, "Division 2", "TextButton"), "supercar verrouillée (D2)")
 	H.advance(City.CAR_SPAWN_COOLDOWN + 1)
 	H.click(gui, "Acheter")
 	H.flush()

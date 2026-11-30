@@ -37,6 +37,7 @@ Le test `07_client` démarre aussi le vrai client (HUD, menus) et clique sur les
 | `10_progression` | 5 niveaux par installation, Boutique, modèles 3D au bon niveau |
 | `11_divisions` | D7 → D1, clubs fictifs, primes croissantes, transferts validés par le serveur, classement de division |
 | `10_progression` | 5 niveaux par installation, prix exacts, modèles 3D au niveau 5, Boutique |
+| `44_economy_balance` | équilibre de l'économie : primes croissantes sans emballement en haut, pas de mur en D6, voitures et villa aux prix croissants, revenus du mode Création plafonnés, banque sans profit en empruntant pour placer, sources quotidiennes bornées |
 | `27_achievements` | succès : 20 succès calculés à partir du profil, prime versée une seule fois, anciens profils servis tout de suite, succès gardé après une baisse, profil abîmé réparé, badges Roblox seulement avec un numéro (une fois, nouvel essai après échec, déjà possédé), accueil + Prestige + bouton Récupérer |
 | `18_friends` | clubs entre amis : amis Roblox repérés par le serveur, match amical sans mise (petit bonus limité par jour), primes d'invitation (une fois par ami, plafonnées, versées même si l'inviteur était absent), valeurs invalides refusées, carte Amis et bouton Match amical |
 | `23_branding` | vraie identité visuelle : numéros d'images collés sous toutes les formes, version dessinée tant que l'image manque ou n'est pas chargée, logo et écusson du HUD, écussons du portique et du toit des bureaux, lien du jeu publié copiable dans la carte Amis |

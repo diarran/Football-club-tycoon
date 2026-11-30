@@ -22,7 +22,7 @@ Daily.DAY_SECONDS = 86400
 
 -- Multiplicateur des récompenses selon la division du club.
 -- Suit à peu près le gain moyen d'un match dans chaque division.
-Daily.SCALE = { D7 = 1, D6 = 1.3, D5 = 1.6, D4 = 2.5, D3 = 3.5, D2 = 5, D1 = 6.5 }
+Daily.SCALE = { D7 = 1, D6 = 1.3, D5 = 1.6, D4 = 2.5, D3 = 3.2, D2 = 4.2, D1 = 5.2 }
 
 function Daily.Scale(divisionId: string): number
 	return Daily.SCALE[divisionId] or 1
@@ -112,7 +112,7 @@ end
 -- par heure, sans prime de match, plafonné à OFFLINE_MAX_SECONDS.
 Daily.OFFLINE_MIN_SECONDS = 300
 Daily.OFFLINE_MAX_SECONDS = 8 * 3600
-Daily.OFFLINE_MATCHES_PER_HOUR = 0.5
+Daily.OFFLINE_MATCHES_PER_HOUR = 0.35
 Daily.OFFLINE_ATTENDANCE = 0.75 -- remplissage moyen des tribunes
 
 -- Revenus des installations pour un match (sans la prime de match).

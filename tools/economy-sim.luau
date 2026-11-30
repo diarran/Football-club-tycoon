@@ -34,9 +34,11 @@ local print = H.realPrint -- les print du jeu restent dans le journal du harnais
 -- la fin du délai : il regarde le résultat, se promène, achète…).
 local PROFILS = {
 -- postSessions : sessions jouées au plus après la D1 (phase de fin de partie).
+-- inflationHours : alerte si, en arrivant dans une division, le solde dépasse ce
+-- nombre d'heures de matchs (de l'argent qui dort sans rien à acheter).
 -- smartTactics : le joueur choisit le style qui bat celui du club fictif (Tactics.lua) ;
 -- sinon il joue toujours Équilibré (aucun avantage ni désavantage).
-	{ id = "actif", label = "Joueur actif", sessionMinutes = 40, pauseHours = 6, matchEvery = 75, maxSessions = 200, postSessions = 200, smartTactics = true },
+	{ id = "actif", label = "Joueur actif", sessionMinutes = 40, pauseHours = 6, matchEvery = 75, maxSessions = 200, postSessions = 200, smartTactics = true, inflationHours = 4 },
 	{ id = "occasionnel", label = "Joueur occasionnel", sessionMinutes = 15, pauseHours = 24, matchEvery = 120, maxSessions = 365, postSessions = 60 },
 }
 
@@ -97,6 +99,214 @@ for _, item in ITEMS do
 	TOTAL_COST += item.cost
 end
 
+-- Dépenses de la ville et du mode Création (ajoutées le 30/11/2026) ----------
+-- Chaque entrée : key, base (prix affiché), cost(data) → prix si achetable
+-- maintenant (division, prérequis), sinon nil ; buy(player) → réussi ?
+-- « progress » : achetées comme les installations (la moins chère d'abord) ;
+-- « style » : purement visuelles, achetées en fin de partie avec la personnalisation.
+local City = mock.run(MODULES.City)
+local Campus = mock.run(MODULES.Campus)
+local CityService = mock.run(MODULES.CityService)
+local CampusService = mock.run(MODULES.CampusService)
+local SupporterService = mock.run(MODULES.SupporterService)
+local Npc = mock.run(MODULES.Npc)
+
+local function allows(data, division)
+	return division == nil or Campus.DivisionAllows(data.club.division, division)
+end
+-- Les services réparent eux-mêmes le profil à chaque action : une seule fois ici.
+local function cityOf(data)
+	if type(data.city) ~= "table" or type(data.city.style) ~= "table" then
+		data.city = City.Sanitize(data.city)
+	end
+	return data.city
+end
+local function campusOf(data)
+	if type(data.campus) ~= "table" or type(data.campus.placed) ~= "table" then
+		data.campus = Campus.Sanitize(data.campus)
+	end
+	return data.campus
+end
+local function freeParcel(campus)
+	for index in Campus.Parcels do
+		if Campus.HasParcel(campus, index) and not Campus.BuildingOn(campus, index) then
+			return index
+		end
+	end
+	return nil
+end
+
+local PROGRESS = {} -- achats utiles ou de standing (mode Création, voitures, villa, yacht, turbo)
+local STYLE = {} -- achats purement visuels de la ville (fin de partie)
+
+for _, def in Campus.List() do
+	for level = 1, #def.levels do
+		table.insert(PROGRESS, {
+			key = ("Création %s %d"):format(def.id, level),
+			base = def.levels[level].cost,
+			cost = function(data)
+				local campus = campusOf(data)
+				if Campus.Level(campus, def.id) ~= level - 1 or not allows(data, def.division) then
+					return nil
+				end
+				if level == 1 then
+					if freeParcel(campus) then
+						return def.levels[1].cost
+					end
+					-- Pas de parcelle libre : d'abord la moins chère des parcelles ouvertes.
+					local best = nil
+					for index, rule in Campus.Parcels do
+						if not Campus.HasParcel(campus, index) and allows(data, rule.division) and (not best or rule.cost < best) then
+							best = rule.cost
+						end
+					end
+					return best and best + def.levels[1].cost or nil
+				end
+				return def.levels[level].cost
+			end,
+			buy = function(player, data)
+				local campus = campusOf(data)
+				if level > 1 then
+					return CampusService.TryUpgrade(player, def.id)
+				end
+				local parcel = freeParcel(campus)
+				if not parcel then
+					local best = nil
+					for index, rule in Campus.Parcels do
+						if not Campus.HasParcel(campus, index) and allows(data, rule.division) and (not best or rule.cost < Campus.Parcels[best].cost) then
+							best = index
+						end
+					end
+					if not best or not CampusService.TryUnlock(player, best) then
+						return false
+					end
+					parcel = best
+				end
+				return CampusService.TryBuild(player, def.id, parcel, 0)
+			end,
+		})
+	end
+end
+for _, car in City.CARS do
+	if car.price > 0 then
+		table.insert(PROGRESS, {
+			key = "Voiture " .. car.id,
+			base = car.price,
+			cost = function(data)
+				return if not cityOf(data).cars[car.id] and allows(data, car.division) then car.price else nil
+			end,
+			buy = function(player)
+				return CityService.TryBuyCar(player, car.id)
+			end,
+		})
+	end
+end
+for level, def in City.VILLA_LEVELS do
+	table.insert(PROGRESS, {
+		key = "Villa " .. level,
+		base = def.price,
+		cost = function(data)
+			return if cityOf(data).villa == level - 1 and allows(data, def.division) then def.price else nil
+		end,
+		buy = function(player)
+			return CityService.TryVilla(player)
+		end,
+	})
+end
+table.insert(PROGRESS, {
+	key = "Yacht",
+	base = City.YACHT_PRICE,
+	cost = function(data)
+		return if not cityOf(data).yacht and allows(data, City.YACHT_DIVISION) then City.YACHT_PRICE else nil
+	end,
+	buy = function(player)
+		return CityService.TryYacht(player)
+	end,
+})
+for level, def in City.TURBO do
+	table.insert(PROGRESS, {
+		key = "Turbo " .. level,
+		base = def.price,
+		cost = function(data)
+			return if (cityOf(data).turbo or 0) == level - 1 then def.price else nil
+		end,
+		buy = function(player)
+			return CityService.TryTurbo(player)
+		end,
+	})
+end
+
+local function addStyle(key, price, division, arg, extra)
+	table.insert(STYLE, {
+		key = key,
+		base = price,
+		cost = function(data)
+			local city = cityOf(data)
+			if city.style.owned[key] or not allows(data, division) or (extra and not extra(city)) then
+				return nil
+			end
+			return price
+		end,
+		buy = function(player)
+			return CityService.TryStyle(player, arg)
+		end,
+	})
+end
+for _, paint in City.PAINTS do
+	if paint.price and paint.price > 0 and not paint.robux then
+		addStyle(City.StyleKey("paint", paint.id), paint.price, paint.division, "paint:" .. paint.id)
+	end
+end
+for category, list in City.STYLE do
+	for _, item in list do
+		if item.price > 0 then
+			addStyle(City.StyleKey(category, item.id), item.price, item.division, category .. ":" .. item.id, if category == "yacht"
+				then function(city)
+					return city.yacht == true
+				end
+				else nil)
+		end
+	end
+end
+for _, decor in City.VILLA_DECOR do
+	addStyle(City.StyleKey("villa", decor.id), decor.price, nil, "villa:" .. decor.id, function(city)
+		return city.villa >= decor.villa
+	end)
+end
+for _, rims in City.RIMS do
+	if rims.price > 0 then
+		table.insert(STYLE, {
+			key = "Jantes " .. rims.id,
+			base = rims.price,
+			cost = function(data)
+				return if not cityOf(data).rimsOwned[rims.id] then rims.price else nil
+			end,
+			buy = function(player)
+				return CityService.TryRims(player, rims.id)
+			end,
+		})
+	end
+end
+-- Bonus de sponsoring maximal du mode Création (bureau présidentiel niveau 3).
+local CAMPUS_SPONSOR_MAX = 0
+for _, def in Campus.List() do
+	CAMPUS_SPONSOR_MAX += def.levels[#def.levels].effects.sponsorBonus or 0
+end
+local CAMPUS_COST, CITY_COST, STYLE_COST = 0, 0, 0
+for _, item in PROGRESS do
+	if string.find(item.key, "Création ", 1, true) == 1 then
+		CAMPUS_COST += item.base
+	else
+		CITY_COST += item.base
+	end
+end
+for _, item in STYLE do
+	STYLE_COST += item.base
+end
+for _, rule in Campus.Parcels do
+	CAMPUS_COST += rule.cost
+end
+
 -- Une partie ----------------------------------------------------------------
 
 local nextUserId = 1000
@@ -138,6 +348,18 @@ local function playRun(profil)
 		trainingSessions = 0, -- séances d'entraînement (Training.lua)
 		trainingSpent = 0,
 		onboardingGains = 0, -- récompenses des objectifs de départ (une seule fois)
+		extraSpent = 0, -- mode Création + ville (voitures, villa, yacht, turbo)
+		campusSpent = 0,
+		citySpent = 0,
+		styleBought = {}, -- [clé] = minutes (style de la ville, fin de partie)
+		styleCount = 0,
+		styleSpent = 0,
+		supporterGains = 0, -- supporters (PNJ) à la Boutique et au Musée
+		supporterCarry = 0, -- secondes pas encore comptées pour le prochain passage
+		cupGains = 0, -- Coupe nationale
+		euroGains = 0, -- Coupe d'Europe
+		balances = {}, -- [division] = solde au moment de la montée
+		divisionIncomes = {}, -- [division] = gains de chaque match joué dans la division
 	}
 	local function stamp()
 		return { minutes = run.playSeconds / 60, matches = run.matches, session = run.sessions }
@@ -152,6 +374,14 @@ local function playRun(profil)
 	local function shop(player, data)
 		while true do
 			local best = nil
+			-- Prochain objectif utile pas encore abordable : le joueur garde de quoi
+			-- l'acheter avant de dépenser en objets purement visuels.
+			local goal = nil
+			local function want(cost)
+				if cost > data.coins and (not goal or cost < goal) then
+					goal = cost
+				end
+			end
 			for _, item in ITEMS do
 				local available
 				if item.staff then
@@ -165,26 +395,60 @@ local function playRun(profil)
 				end
 				if available and item.cost <= data.coins and (not best or item.cost < best.cost) then
 					best = item
+				elseif available then
+					want(item.cost)
 				end
 			end
 			-- Transfert : un candidat de plus, au prix du marché de la division.
 			local market = Divisions.Get(data.club.division).transfer
-			if market and #data.squad >= Config.MAX_SQUAD_SIZE and market.cost <= data.coins then
+			if market and #data.squad >= Config.MAX_SQUAD_SIZE then
 				local weakest = S.SquadService.GetWeakest(data.squad)
-				if weakest.rating < market.ratingMax and (not best or market.cost < best.cost) then
-					best = { transfer = true, cost = market.cost }
+				if weakest.rating < market.ratingMax then
+					if market.cost <= data.coins and (not best or market.cost < best.cost) then
+						best = { transfer = true, cost = market.cost }
+					else
+						want(market.cost)
+					end
+				end
+			end
+			-- Mode Création, voitures, villa, yacht, turbo : même règle (le moins cher d'abord).
+			for _, item in PROGRESS do
+				local cost = item.cost(data)
+				if cost and cost <= data.coins and (not best or cost < best.cost) then
+					best = { extra = item, cost = cost, key = item.key }
+				elseif cost then
+					want(cost)
 				end
 			end
 			if not best then
-				-- Fin de partie : tout est acheté et le club est en D1 → personnalisation.
-				if run.allBoughtAt and data.club.division == TOP then
+				-- Personnalisation (Prestige) et style de la ville : avec l'argent en trop
+				-- seulement (le solde reste au-dessus du prochain objectif utile).
+				local spare = data.coins - (goal or 0)
+				do
 					local pick = nil
 					for _, item in Cosmetics.List do
-						if not data.cosmetics.owned[item.id] and item.cost <= data.coins
+						if not data.cosmetics.owned[item.id] and item.cost <= spare
 							and Cosmetics.IsUnlocked(item, data.club.division, data.trophies.titles)
 							and (not pick or item.cost < pick.cost) then
 							pick = item
 						end
+					end
+					-- Style de la ville (néons, peintures, déco de la villa…) : même rayon.
+					local style = nil
+					for _, item in STYLE do
+						local cost = item.cost(data)
+						if cost and cost <= spare and (not style or cost < style.cost) then
+							style = { item = item, cost = cost }
+						end
+					end
+					if style and (not pick or style.cost < pick.cost) then
+						if style.item.buy(player, data) then
+							run.styleBought[style.item.key] = run.playSeconds / 60
+							run.styleCount += 1
+							run.styleSpent += style.cost
+							continue
+						end
+						return
 					end
 					if pick and S.CosmeticService.TryBuy(player, pick.id) then
 						table.insert(run.cosmeticMinutes, run.playSeconds / 60)
@@ -197,7 +461,17 @@ local function playRun(profil)
 				return
 			end
 			local ok
-			if best.transfer then
+			if best.extra then
+				ok = best.extra.buy(player, data)
+				if ok then
+					run.extraSpent += best.cost
+					if string.find(best.key, "Création ", 1, true) == 1 then
+						run.campusSpent += best.cost
+					else
+						run.citySpent += best.cost
+					end
+				end
+			elseif best.transfer then
 				ok = S.SquadService.TryTransfer(player)
 				if ok then
 					run.transfers += 1
@@ -267,6 +541,29 @@ local function playRun(profil)
 			elseif data.coins > beforeWait then
 				table.insert(run.tournamentGains, data.coins - beforeWait)
 			end
+			-- Supporters (SupporterService) : un passage toutes les Npc.VISIT_INTERVAL
+			-- secondes tant que le président est à son club (toute la session ici).
+			run.supporterCarry += wait
+			while run.supporterCarry >= Npc.VISIT_INTERVAL do
+				run.supporterCarry -= Npc.VISIT_INTERVAL
+				for _, visit in SupporterService.VisitsFor(data) do
+					if S.EconomyService.Add(player, visit.coins, "supporters_" .. visit.kind) then
+						run.supporterGains += visit.coins
+					end
+				end
+			end
+			-- Coupe nationale et Coupe d'Europe : le joueur joue chaque tour dès qu'il est prêt.
+			do
+				local before = data.coins
+				S.CupService.TryPlay(player, "Balanced")
+				run.cupGains += math.max(0, data.coins - before)
+				before = data.coins
+				if data.euro and data.euro.status == "idle" then
+					S.EuroService.TryJoin(player)
+				end
+				S.EuroService.TryPlay(player, "Balanced")
+				run.euroGains += math.max(0, data.coins - before)
+			end
 			shop(player, data)
 			train(player, data)
 			-- Sponsors : le joueur signe l'offre la plus payante dès qu'il a une place.
@@ -326,6 +623,8 @@ local function playRun(profil)
 				local income = data.coins - coins - (result.promotionReward or 0) - bonus - (result.missionReward or 0)
 				run.matchGains += income
 				table.insert(run.incomes, income)
+				run.divisionIncomes[divisionBefore] = run.divisionIncomes[divisionBefore] or {}
+				table.insert(run.divisionIncomes[divisionBefore], income)
 				-- Contrôle des sources anormales : hors bonus voulu de la division
 				-- (prime de match ×1 à ×3), le gain doit rester sous 5 000.
 				-- Les contrats de sponsoring sont contrôlés à part (plafond ci-dessous).
@@ -337,7 +636,13 @@ local function playRun(profil)
 				if press > math.ceil((result.rewards.tickets + result.rewards.sponsor + result.rewards.contracts) * 0.15) + 1 then
 					run.pressOverCap = true
 				end
-				table.insert(run.baseIncomes, income - (result.rewards.match - Config.Rewards[result.outcome]) - result.rewards.contracts - (result.rewards.event or 0) - press)
+				-- Mode Création (place des champions, centre e-sport, musée, bureau
+				-- présidentiel) : revenus voulus, plafonnés par Campus.lua, contrôlés à part.
+				local campusSponsor = Campus.Effect(data.campus, "sponsorBonus")
+				local fromCampus = (result.rewards.campus or 0)
+					+ result.rewards.sponsor * campusSponsor / S.StaffService.SponsorMultiplier(data)
+				run.campusIncome = (run.campusIncome or 0) + fromCampus
+				table.insert(run.baseIncomes, income - (result.rewards.match - Config.Rewards[result.outcome]) - result.rewards.contracts - (result.rewards.event or 0) - press - fromCampus)
 				-- Conférence de presse : le joueur répond toujours (réponse provocante,
 				-- la plus rentable : billetterie +10 % pendant 3 matchs).
 				if data.reputation and data.reputation.pending and data.reputation.pending.id ~= 0 then
@@ -361,6 +666,7 @@ local function playRun(profil)
 				end
 				if result.promoted then
 					run.reach[result.division] = stamp()
+					run.balances[result.division] = data.coins
 				end
 				for _, footballer in data.squad do
 					run.minEnergy = math.min(run.minEnergy, footballer.energy)
@@ -476,6 +782,11 @@ for _, profil in PROFILS do
 	line("Tout acheté", function(r)
 		return r.allBoughtAt
 	end)
+	for _, item in PROGRESS do
+		line(("%s (%d)"):format(item.key, item.base), function(r)
+			return r.bought[item.key]
+		end)
+	end
 
 	-- Objectif long terme : D1 en heures de jeu et en jours.
 	local topHours, topDays = {}, {}
@@ -520,6 +831,65 @@ for _, profil in PROFILS do
 	end
 	print(("Entraînement : médiane %s séances (dépense %s FC Coins)"):format(fmt(median(sessions)), fmt(median(spent))))
 	print(("Transferts : médiane %s (dépense %s FC Coins)"):format(fmt(median(transfers)), fmt(median(transferSpent))))
+	local campusSpent, citySpent, styleCount = {}, {}, {}
+	local supporterPerHour, cupPerHour, euroPerHour = {}, {}, {}
+	for _, run in runs do
+		table.insert(campusSpent, run.campusSpent)
+		table.insert(citySpent, run.citySpent)
+		table.insert(styleCount, run.styleCount)
+		local hours = math.max(1, run.playSeconds / 3600)
+		table.insert(supporterPerHour, run.supporterGains / hours)
+		table.insert(cupPerHour, run.cupGains / hours)
+		table.insert(euroPerHour, run.euroGains / hours)
+	end
+	print(("Mode Création (parcelles + bâtiments) : dépense médiane %s / %s · ville (voitures, villa, yacht, turbo) : %s / %s · style de la ville : %s objets sur %d (%s FC Coins au total)"):format(
+		fmt(median(campusSpent)),
+		fmt(CAMPUS_COST),
+		fmt(median(citySpent)),
+		fmt(CITY_COST),
+		fmt(median(styleCount)),
+		#STYLE,
+		fmt(STYLE_COST)
+	))
+	local campusShare = column(function(r)
+		return (r.campusIncome or 0) / math.max(1, r.matchGains)
+	end)
+	print(("Revenus du mode Création : %s %% des gains de match (médiane)"):format(fmt(median(campusShare) * 100)))
+	print(("Par heure de jeu (médiane) : supporters %s · Coupe nationale %s · Coupe d'Europe %s FC Coins"):format(
+		fmt(median(supporterPerHour)),
+		fmt(median(cupPerHour)),
+		fmt(median(euroPerHour))
+	))
+	local balanceLine = {}
+	for index = 2, #Divisions.List do
+		local id = Divisions.List[index].id
+		local b = column(function(r)
+			return r.balances[id]
+		end)
+		if #b > 0 then
+			table.insert(balanceLine, ("%s %s"):format(id, fmt(median(b))))
+		end
+	end
+	print("Solde en arrivant dans la division (médiane, inflation) : " .. table.concat(balanceLine, " · "))
+	-- Inflation : le solde à l'arrivée, compté en heures de matchs de la division
+	-- précédente (combien de temps de jeu « dort » sans rien à acheter).
+	local hoursLine = {}
+	local matchesPerHour = 3600 / math.max(profil.matchEvery, Config.MATCH_COOLDOWN_SECONDS)
+	for index = 2, #Divisions.List do
+		local id, previous = Divisions.List[index].id, Divisions.List[index - 1].id
+		local hours = column(function(r)
+			local gains = r.divisionIncomes[previous]
+			local m = gains and median(gains)
+			return if r.balances[id] and m and m > 0 then r.balances[id] / (m * matchesPerHour) else nil
+		end)
+		if #hours > 0 then
+			table.insert(hoursLine, ("%s %s h"):format(id, fmt(median(hours))))
+			if profil.inflationHours and median(hours) > profil.inflationHours then
+				table.insert(problems, ("%s : en arrivant en %s, le solde vaut %s h de matchs sans rien à acheter (plus de %d h : inflation)"):format(profil.label, id, fmt(median(hours)), profil.inflationHours))
+			end
+		end
+	end
+	print("Ce solde en heures de matchs : " .. table.concat(hoursLine, " · "))
 
 	-- Fin de partie : personnalisation achetée après la D1.
 	local endHours, ownedLater, titlesEnd, unfinished = {}, {}, {}, 0
@@ -623,7 +993,7 @@ for _, profil in PROFILS do
 	-- Plafond des contrats : 2 contrats de D1 au maximum (tirage, prestige, directeur commercial).
 	-- Réputation : jusqu'à +10 % sur les contrats (Reputation.SPONSOR_MAX).
 	local sponsorCap = 2 * S.Sponsors.BASE_PER_MATCH.D1 * 1.2 * (1 + S.Sponsors.PRESTIGE_BONUS_MAX)
-		* (1 + S.Staff.Effect({ Commercial = S.Staff.MaxLevel("Commercial") }, "sponsorBonus"))
+		* (1 + S.Staff.Effect({ Commercial = S.Staff.MaxLevel("Commercial") }, "sponsorBonus") + CAMPUS_SPONSOR_MAX)
 		* (1 + S.Reputation.SPONSOR_MAX) + 10
 	for _, run in runs do
 		if run.pressOverCap then

@@ -87,7 +87,7 @@ H.test("règles : calendrier complet en 7 journées, primes, D3 minimum", functi
 	H.eq(count, 28, "les 28 matchs du groupe")
 	H.ok(not Euro.IsEligible("D7") and not Euro.IsEligible("D4"), "fermée avant la D3")
 	H.ok(Euro.IsEligible("D3") and Euro.IsEligible("D1"), "ouverte de D3 à D1")
-	H.eq(Euro.Reward("groupWin", "D1"), 450, "victoire de groupe en D1 (× 3)")
+	H.eq(Euro.Reward("groupWin", "D1"), math.floor(150 * S.Divisions.Get("D1").rewardMultiplier + 0.5), "victoire de groupe en D1 (× multiplicateur de la D1)")
 	H.ok(Euro.MaxReward("D1") <= 12000, "D1 : du même ordre que la Coupe nationale")
 	H.eq(Euro.Edition(os.time()), Daily.SeasonId(os.time()), "une édition par saison")
 end)
