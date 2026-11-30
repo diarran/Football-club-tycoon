@@ -140,6 +140,17 @@ H.test("interface : Aide dans le panneau des Nouveautés, fiches du contexte ouv
 	H.eq(DC.IsPanelOpen(), false, "panneau fermé par Y aller")
 	H.eq(UI.CurrentTab(), "Stadium", "onglet du stade ouvert")
 
+	-- « Y aller » vers un onglet encore verrouillé (0 match joué) : pas ouvert,
+	-- le joueur apprend quand il s'ouvre (même message que la barre d'onglets).
+	DC.OpenPanel("help")
+	H.flush()
+	byName(gui, "HelpTopic_creation").Activated:Fire()
+	H.flush()
+	byName(gui, "HelpGo_creation").Activated:Fire()
+	H.flush()
+	H.eq(UI.CurrentTab(), "Stadium", "onglet Création verrouillé : pas ouvert")
+	H.ok(H.findText(gui, "s'ouvre après 6 matchs joués"), "message du verrou affiché")
+
 	-- Rouvert depuis le stade : c'est la fiche du stade qui est en tête.
 	DC.OpenPanel()
 	H.flush()

@@ -2966,17 +2966,7 @@ local function buildPanel()
 	tabButtons = {}
 	for index, tabId in TABS do
 		tabButtons[tabId] = button(T("tab." .. tabId), function()
-			-- Onglet pas encore débloqué (débutant) : on explique quand il s'ouvre.
-			local unlocked, rule = Onboarding.TabUnlocked(tabId, state.profile)
-			if not unlocked then
-				local needed = Onboarding.TAB_RULES[tabId]
-				UIController.Notify(T("onboarding.lock." .. rule, {
-					tab = T("tab." .. tabId),
-					n = needed and needed.matches or 0,
-				}), "info")
-				return
-			end
-			UIController.OpenTab(tabId)
+			UIController.TryOpenTab(tabId)
 		end, {
 			LayoutOrder = index,
 			Size = UDim2.new(1 / #TABS, -TAB_GAP, 0, TAB_HEIGHT),
@@ -3409,6 +3399,27 @@ function UIController.CurrentTab(): string?
 		return currentTab
 	end
 	return nil
+end
+
+-- Ouvre un onglet s'il est débloqué ; sinon explique quand il s'ouvre
+-- (débutant). Utilisé par la barre d'onglets et par les « Y aller » de l'Aide
+-- et des Nouveautés, pour ne jamais ouvrir un onglet encore verrouillé.
+function UIController.IsTabUnlocked(tabId: string): boolean
+	return (Onboarding.TabUnlocked(tabId, state.profile))
+end
+
+function UIController.TryOpenTab(tabId: string): boolean
+	local unlocked, rule = Onboarding.TabUnlocked(tabId, state.profile)
+	if not unlocked then
+		local needed = Onboarding.TAB_RULES[tabId]
+		UIController.Notify(T("onboarding.lock." .. rule, {
+			tab = T("tab." .. tabId),
+			n = needed and needed.matches or 0,
+		}), "info")
+		return false
+	end
+	UIController.OpenTab(tabId)
+	return true
 end
 
 function UIController.OpenTab(tabId: string)

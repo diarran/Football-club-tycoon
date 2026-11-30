@@ -52,6 +52,12 @@ start("RaceController", RaceController.Init, UIController.GetScreenGui(), {
 -- « Nouveautés » : découvertes progressives, carte de conseil, repère sur la carte.
 start("DiscoveryController", DiscoveryController.Init, UIController.GetScreenGui(), {
 	openTab = function(tabId)
+		-- Onglet encore verrouillé (débutant) : message « s'ouvre après N matchs »,
+		-- le menu reste fermé.
+		if not UIController.IsTabUnlocked(tabId) then
+			UIController.TryOpenTab(tabId)
+			return
+		end
 		UIController.SetMenuOpen(true)
 		UIController.OpenTab(tabId)
 	end,
