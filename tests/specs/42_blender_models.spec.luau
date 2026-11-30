@@ -5,7 +5,8 @@ H.test("sans numéro, siège et stade restent en blocs (repli)", function()
 	local Models = mock.run(MODULES.Models)
 	H.eq(Models.Id("ClubHeadquarters"), nil, "numéro du siège vide")
 	H.eq(Models.Id("ClubStadium"), nil, "numéro du stade vide")
-	for _, key in { "ClubHeadquarters", "ClubStadium", "ClubShop", "ClubAcademy", "ClubLockerRoom", "ClubVip" } do
+	for _, key in { "ClubHeadquarters", "ClubStadium", "ClubShop", "ClubAcademy", "ClubLockerRoom", "ClubVip",
+		"CampusEsport", "CampusMuseum", "CampusPresident", "CampusRecovery", "CampusSports", "CampusIndoor", "CampusSecurity", "CampusWorkshop" } do
 		H.ok(Models.FIT[key], "taille du modèle " .. key)
 		H.eq(Models.Id(key), nil, "numéro vide " .. key)
 	end

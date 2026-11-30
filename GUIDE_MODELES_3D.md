@@ -19,6 +19,18 @@ Modèles disponibles :
 | `centre_de_formation.fbx` | Centre de formation | Centre de formation au niveau 5 | « formation » |
 | `vestiaires_du_club.fbx` | Vestiaires et salle de récupération | Vestiaires au niveau 5 | « vestiaires » |
 | `espace_vip.fbx` | Pavillon VIP | Espace VIP au niveau 5 | « vip » |
+| `campus_esport.fbx` | Centre e-sport | Mode Création, niveau 3 | « e-sport » |
+| `campus_musee.fbx` | Musée du club | Mode Création, niveau 3 | « musée » |
+| `campus_president.fbx` | Bureau présidentiel | Mode Création, niveau 3 | « président » |
+| `campus_recuperation.fbx` | Centre de récupération | Mode Création, niveau 3 | « récupération » |
+| `campus_pavillon.fbx` | Pavillon du complexe sportif | Mode Création, niveau 3 | « complexe » |
+| `campus_terrain_couvert.fbx` | Terrain couvert | Mode Création, niveau 3 | « terrain couvert » |
+| `campus_securite.fbx` | Centre de sécurité | Mode Création, niveau 3 | « sécurité » |
+| `campus_atelier.fbx` | Atelier technique | Mode Création, niveau 3 | « atelier » |
+
+Pas besoin de tout faire d'un coup : chaque modèle publié remplace son bâtiment, les
+autres restent en blocs. La place des champions et le dépôt des véhicules n'ont pas de
+modèle (ce sont une place et un hangar ouvert ; le dépôt utilise le bus).
 
 Les images d'aperçu sont dans les fichiers du projet, dossier **apercus/blender**.
 Le stade est un gros modèle : l'import prend une ou deux minutes, c'est normal.
@@ -84,3 +96,4 @@ simplement (« le siège est à l'envers ») : je corrige d'une ligne.
   2 000 triangles chacun). Ils remplacent seulement la coque (`PartUtil.shell`) : le
   jeu garde ses meubles, enseignes et objets sur le toit. Le script écrit aussi
   `<nom>.fit.json` (taille et décalage à recopier dans `Models.FIT`).
+- `campus_creation.py` : 8 bâtiments du mode Création (niveau 3 seulement), même principe.
