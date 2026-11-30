@@ -104,6 +104,7 @@ local state = {
 local gui, hud, crestBadge, panel, content, tabButtons, toast, resultPopup, welcomePopup
 local pressPopup -- conférence de presse (réputation du club)
 local shownPress = nil -- dernière question de la presse affichée
+local pressCheckedOnJoin = false -- premier instantané reçu (arrivée en jeu)
 local tabBar, tabGrid -- barre d'onglets et sa grille (1 ou 2 rangées selon l'écran)
 local TAB_HEIGHT = 44
 local TAB_GAP = 4
@@ -3563,8 +3564,14 @@ function UIController.SetProfile(profile)
 	end
 	-- Tournoi gagné (pas de fenêtre de résultat) : la presse arrive tout de suite.
 	-- Après un match, elle arrive à la fermeture du résultat.
+	-- Retour après une déconnexion : la question encore en attente (interview,
+	-- conférence) revient dès l'arrivée, ou à la fermeture de l'accueil.
 	local reputation = type(profile.reputation) == "table" and profile.reputation or nil
-	if reputation and type(reputation.pending) == "table" and reputation.pending.topic == "tournament" then
+	local firstProfile = not pressCheckedOnJoin and pressPopup ~= nil
+	if firstProfile then
+		pressCheckedOnJoin = true
+	end
+	if reputation and type(reputation.pending) == "table" and (firstProfile or reputation.pending.topic == "tournament") then
 		UIController.MaybeShowPress()
 	end
 end

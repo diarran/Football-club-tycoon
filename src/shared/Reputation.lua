@@ -68,6 +68,7 @@ Reputation.PRESS_EXPIRES = 15 * 60 -- une question non répondue disparaît (sec
 Reputation.BUZZ_MATCHES = 3
 Reputation.FANS_BUZZ = 0.10 -- billetterie +10 %
 Reputation.SPONSOR_BUZZ = 0.15 -- primes de sponsors (bureaux + contrats) +15 %
+Reputation.TICKETS_BONUS_MAX = 0.15 -- buzz des fans + humeur des supporters : billetterie +15 % au plus
 Reputation.MORALE_ENERGY = 10 -- énergie rendue aux joueurs
 Reputation.SPONSOR_MAX = 0.10 -- contrats : jusqu'à +10 % à 100 de réputation
 
