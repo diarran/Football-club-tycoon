@@ -434,8 +434,12 @@ local function reputationCard(profile)
 			percent = math.floor((if buzz.kind == "fans" then Reputation.FANS_BUZZ else Reputation.SPONSOR_BUZZ) * 100 + 0.5),
 		}), { Name = "ReputationBuzz", TextSize = 15 }))
 	end
+	if (reputation.mood or 0) > 0 then
+		table.insert(children, label(T("reputation.mood", { percent = reputation.mood }), { Name = "ReputationMood", TextSize = 15 }))
+	end
 	if type(reputation.pending) == "table" then
-		table.insert(children, button(T("press.open"), function()
+		local openKey = if reputation.pending.topic == Reputation.INTERVIEW then "interview.open" else "press.open"
+		table.insert(children, button(T(openKey), function()
 			UIController.ShowPress(reputation.pending)
 		end, { Name = "PressOpen", Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = COLORS.gold, TextColor3 = COLORS.background }))
 	end
@@ -3160,10 +3164,29 @@ end
 
 local PRESS_EFFECT = { humble = "morale", ambitious = "sponsors", provocative = "fans" }
 
+-- Ligne d'effet d'une réponse d'interview : « Réputation +1 · Moral +5 · Supporters +5 % ».
+function UIController.InterviewEffectText(answer: string, outcome: string): string
+	local effect = Reputation.InterviewEffect(answer, outcome)
+	if not effect then
+		return ""
+	end
+	local parts = { T("interview.fx.reputation", { delta = (if effect.reputation > 0 then "+" else "") .. effect.reputation }) }
+	if effect.energy > 0 then
+		table.insert(parts, T("interview.fx.moraleUp", { energy = effect.energy }))
+	elseif effect.energy < 0 then
+		table.insert(parts, T("interview.fx.moraleDown", { energy = -effect.energy }))
+	end
+	if effect.mood > 0 then
+		table.insert(parts, T("interview.fx.supporters", { percent = effect.mood }))
+	end
+	return table.concat(parts, " · ")
+end
+
 function UIController.ShowPress(pending)
-	if not pressPopup or type(pending) ~= "table" or not Reputation.IsTopic(pending.topic) then
+	if not pressPopup or not Reputation.IsPending(pending) then
 		return
 	end
+	local interview = pending.topic == Reputation.INTERVIEW
 	shownPress = pending.id
 	for _, child in pressPopup:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -3183,15 +3206,38 @@ function UIController.ShowPress(pending)
 		end
 		return instance
 	end
-	add(label("🎤 " .. T("press.title"), {
+	add(label(if interview then "🎙️ " .. T("interview.title") else "🎤 " .. T("press.title"), {
+		Name = "PressTitle",
 		Font = Enum.Font.GothamBold,
 		TextSize = 24,
 		TextColor3 = COLORS.gold,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	}))
-	add(label(T("press.q." .. pending.topic), { Name = "PressQuestion", TextXAlignment = Enum.TextXAlignment.Center }))
-	add(label(T("press.subtitle"), { TextColor3 = COLORS.muted, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Center }))
-	for _, answer in Reputation.Answers do
+	if interview then
+		add(label(T("interview.q." .. pending.outcome), { Name = "PressQuestion", TextXAlignment = Enum.TextXAlignment.Center }))
+		add(label(T("interview.subtitle"), { TextColor3 = COLORS.muted, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Center }))
+		for _, answer in Reputation.InterviewAnswers do
+			add(button("« " .. T("interview.a." .. pending.outcome .. "." .. answer) .. " »", function()
+				pressPopup.Visible = false
+				Net.Get("RequestPressAnswer"):FireServer(answer)
+			end, {
+				Name = "PressAnswer_" .. answer,
+				Size = UDim2.new(1, 0, 0, 52),
+				BackgroundColor3 = COLORS.card,
+				Font = Enum.Font.Gotham,
+				TextSize = 17,
+			}))
+			add(label(T("interview.style." .. answer) .. " · " .. UIController.InterviewEffectText(answer, pending.outcome), {
+				TextColor3 = COLORS.muted,
+				TextSize = 14,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}))
+		end
+	else
+		add(label(T("press.q." .. pending.topic), { Name = "PressQuestion", TextXAlignment = Enum.TextXAlignment.Center }))
+		add(label(T("press.subtitle"), { TextColor3 = COLORS.muted, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Center }))
+	end
+	for _, answer in if interview then {} else Reputation.Answers do
 		local function choose()
 			pressPopup.Visible = false
 			Net.Get("RequestPressAnswer"):FireServer(answer)
@@ -3609,6 +3655,17 @@ function UIController.ShowMatchResult(result)
 		return instance
 	end
 	local centered = { TextXAlignment = Enum.TextXAlignment.Center }
+	-- Interview d'après-match : elle s'ouvre à la fermeture du résultat.
+	local function addInterviewLine(matchResult)
+		local reputation = type(matchResult.reputation) == "table" and matchResult.reputation or nil
+		if reputation and reputation.interview then
+			add(label("🎙️ " .. T("interview.coming"), {
+				Name = "InterviewLine",
+				TextSize = 16,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}))
+		end
+	end
 	-- Réputation gagnée ou perdue pendant ce match (championnat, coupe).
 	local function addReputationLine(matchResult)
 		local reputation = type(matchResult.reputation) == "table" and matchResult.reputation or nil
@@ -3628,6 +3685,7 @@ function UIController.ShowMatchResult(result)
 		if reputation.press then
 			add(label("🎤 " .. T("press.coming"), { TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center }))
 		end
+		addInterviewLine(matchResult)
 	end
 
 	add(label(outcomeText, {
@@ -3724,8 +3782,10 @@ function UIController.ShowMatchResult(result)
 		if (result.coins or 0) > 0 then
 			line(T("euro.result.coins", { coins = formatCoins(result.coins) }), COLORS.gold, true, "EuroResult")
 		end
+		addInterviewLine(result)
 		add(button(T("result.continue"), function()
 			resultPopup.Visible = false
+			UIController.MaybeShowPress()
 		end))
 		resultPopup.Visible = true
 		return
