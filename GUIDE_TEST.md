@@ -31,7 +31,7 @@ Onglet **Test** > dans la zone **Clients and Servers**, choisis **Local Server**
 Joue dans les fenêtres des joueurs. Pour finir : **Cleanup** (ou Stop) dans la fenêtre
 principale.
 
-## 5. Ce qu'il faut vérifier (34 points, environ 64 minutes)
+## 5. Ce qu'il faut vérifier (35 points, environ 67 minutes)
 
 Note ✅ ou ❌ pour chaque point, avec son numéro. Si c'est ❌, fais une capture
 d'écran. Pendant tout le test, la fenêtre **Sortie** ne doit montrer **aucune ligne
@@ -49,6 +49,15 @@ rouge**.
    débloqué : Gestion », puis le bandeau montre **Objectif de départ 1/6**. Fais une
    2e amélioration dans **Stade** : le bandeau devient doré, **Récupérer +250 FC**
    ajoute 250 FC et passe à l'objectif 2/6.
+2 bis. **Boutons au sol** : sur ton terrain, **3 carrés de couleur** sont posés au sol
+   avec un panneau au-dessus (nom, niveau et prix, ex. « ⭐ Vestiaires · niv. 2 » et
+   « 1 500 FC »). Un **rayon doré** part de ton personnage vers le bouton marqué ⭐,
+   avec une flèche ⬇ qui flotte au-dessus. Marche sur un bouton **vert** : l'achat se
+   fait (message vert, l'installation change, le solde baisse) et un **nouveau bouton**
+   apparaît. Sur un bouton **rouge**, un message dit combien il te manque, rien n'est
+   acheté. Dans **Paramètres**, coupe **Flèche vers la prochaine amélioration** : le
+   rayon disparaît ; dans **✨ Nouveautés → ❓ Aide**, **🧭 Montrer la prochaine
+   amélioration** le rallume. L'onglet **Stade** achète toujours comme avant.
 3. **Code admin** : dans **Paramètres**, la carte **Code admin** est là (tu es le
    créateur). Ton code active l'argent illimité (**∞ FC**) et ouvre tous les onglets
    d'un coup ; chacun s'ouvre sans erreur. Garde-le activé pour la suite du test, puis
