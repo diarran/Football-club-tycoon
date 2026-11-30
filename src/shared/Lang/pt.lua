@@ -64,7 +64,7 @@ return {
 	["tutorial.DiscoverPlot"] = "Bem-vindo! Este é o seu terreno. Dê uma volta pelo seu futuro estádio.",
 	["tutorial.OpenMenu"] = "Abra o menu de gerenciamento com o botão “{menu}”.",
 	["tutorial.CheckSquad"] = "Confira seu saldo de FC Coins e seu elenco na aba “{tab}”.",
-	["tutorial.FirstUpgrade"] = "Melhore uma primeira instalação na aba “{tab}”.",
+	["tutorial.FirstUpgrade"] = "Siga a seta dourada e pise no botão verde no chão para melhorar uma instalação (ou use a aba “{tab}”).",
 	["tutorial.FirstMatch"] = "Escolha um adversário na aba “{tab}” e inicie uma partida simulada.",
 	["tutorial.SeeRewards"] = "Parabéns! Confira suas recompensas e, em seguida, tente subir para a D6.",
 	["tactic.Balanced"] = "Equilibrada",
@@ -478,7 +478,7 @@ return {
 
 	-- Objectifs de départ et onglets débloqués (Onboarding)
 	["onboarding.progress"] = "Meta inicial {step}/{total} · {text} ({progress}/{target}) · +{coins} FC",
-	["onboarding.goal.Upgrade"] = "Faça {n} melhorias na aba “{tab}”.",
+	["onboarding.goal.Upgrade"] = "Faça {n} melhorias (botões verdes no chão ou aba “{tab}”).",
 	["onboarding.goal.Win"] = "Vença {n} partidas na aba “{tab}”.",
 	["onboarding.goal.Train"] = "Treine um jogador na aba “{tab}”.",
 	["onboarding.goal.Staff"] = "Contrate um membro da comissão técnica na aba “{tab}”.",
@@ -1374,4 +1374,13 @@ return {
 	["help.faq.friends.a"] = "Convide-os na aba “Classificação”: cada um de vocês ganha um bônus na primeira vez que eles participarem. Depois, joguem partidas amistosas, criem uma liga privada ou façam uma corrida pela cidade.",
 	["help.faq.language.q"] = "Como alterar o idioma?",
 	["help.faq.language.a"] = "Na aba “Configurações”, toque em “Français”, “English”, “Español” ou “Português”.",
+	-- Boutons de déblocage au sol et flèche guide (PadController)
+	["pads.level"] = "{name} · nív. {level}",
+	["pads.parcel"] = "Lote {n}",
+	["pads.build"] = "Construir: {name}",
+	["pads.missing"] = "Faltam {n} para esse botão.",
+	["pads.guideButton"] = "🧭 Mostrar a próxima melhoria",
+	["settings.guideArrow"] = "Seta para a próxima melhoria",
+	["help.pads.title"] = "Os botões no chão",
+	["help.pads.text"] = "No seu terreno, quadrados coloridos no chão indicam as próximas compras: verde = você tem FC Coins suficientes; vermelho = ainda não. Pise neles para comprar. A seta dourada leva à melhoria recomendada (⭐), na ordem. Novos botões aparecem à medida que seu clube cresce. A aba “Estádio” continua funcionando.",
 }

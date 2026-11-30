@@ -64,7 +64,7 @@ return {
 	["tutorial.DiscoverPlot"] = "Bienvenue ! Voici ton terrain. Fais le tour de ton futur stade.",
 	["tutorial.OpenMenu"] = "Ouvre le menu de gestion avec le bouton « {menu} ».",
 	["tutorial.CheckSquad"] = "Consulte ton solde de FC Coins et ton effectif dans l'onglet « {tab} ».",
-	["tutorial.FirstUpgrade"] = "Améliore une première installation dans l'onglet « {tab} ».",
+	["tutorial.FirstUpgrade"] = "Suis la flèche dorée et marche sur le bouton vert au sol pour améliorer une installation (ou passe par l'onglet « {tab} »).",
 	["tutorial.FirstMatch"] = "Choisis un adversaire dans l'onglet « {tab} » et lance un match simulé.",
 	["tutorial.SeeRewards"] = "Bravo ! Consulte tes récompenses, puis vise la montée en D6.",
 	["tactic.Balanced"] = "Équilibrée",
@@ -478,7 +478,7 @@ return {
 
 	-- Objectifs de départ et onglets débloqués (Onboarding)
 	["onboarding.progress"] = "Objectif de départ {step}/{total} · {text} ({progress}/{target}) · +{coins} FC",
-	["onboarding.goal.Upgrade"] = "Fais {n} améliorations dans l'onglet « {tab} ».",
+	["onboarding.goal.Upgrade"] = "Fais {n} améliorations (boutons verts au sol ou onglet « {tab} »).",
 	["onboarding.goal.Win"] = "Gagne {n} matchs dans l'onglet « {tab} ».",
 	["onboarding.goal.Train"] = "Entraîne un joueur dans l'onglet « {tab} ».",
 	["onboarding.goal.Staff"] = "Embauche un membre du staff dans l'onglet « {tab} ».",
@@ -1375,4 +1375,13 @@ return {
 	["help.faq.friends.a"] = "Invite-les depuis l'onglet Classement : vous gagnez chacun une prime à leur première venue. Ensuite, jouez des matchs amicaux, créez une ligue privée ou faites la course en ville.",
 	["help.faq.language.q"] = "Comment changer la langue ?",
 	["help.faq.language.a"] = "Dans l'onglet Paramètres, touche Français, English, Español ou Português.",
+	-- Boutons de déblocage au sol et flèche guide (PadController)
+	["pads.level"] = "{name} · niv. {level}",
+	["pads.parcel"] = "Parcelle {n}",
+	["pads.build"] = "Construire : {name}",
+	["pads.missing"] = "Il te manque {n} pour ce bouton.",
+	["pads.guideButton"] = "🧭 Montrer la prochaine amélioration",
+	["settings.guideArrow"] = "Flèche vers la prochaine amélioration",
+	["help.pads.title"] = "Les boutons au sol",
+	["help.pads.text"] = "Sur ton terrain, des carrés de couleur au sol montrent les prochains achats : vert = tu as assez de FC Coins, rouge = pas encore. Marche dessus pour acheter. La flèche dorée mène à l'amélioration conseillée (⭐), dans l'ordre. De nouveaux boutons apparaissent quand ton club grandit. L'onglet Stade marche toujours.",
 }

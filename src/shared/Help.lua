@@ -13,7 +13,8 @@
 
 	Rien n'est envoyé au serveur : l'aide ne donne ni argent ni objet.
 	Textes : « help.<id>.title », « help.<id>.text », « help.faq.<id>.q/.a ».
-	go : même forme que dans Discovery (« Y aller »).
+	go : même forme que dans Discovery (« Y aller ») ; go.guide = flèche guide
+	vers la prochaine amélioration (PadController).
 ]]
 
 local Help = {}
@@ -22,6 +23,8 @@ local Help = {}
 -- est une astuce contextuelle ; city / driving : en ville / en voiture.
 Help.TOPICS = {
 	{ id = "start", icon = "💰", go = { tab = "Home" }, tabs = { "Home" } },
+	-- Boutons au sol : « Y aller » rallume la flèche vers la prochaine amélioration.
+	{ id = "pads", icon = "🟢", go = { guide = true }, tabs = { "Stadium", "Creation" } },
 	{ id = "stadium", icon = "🏟️", go = { tab = "Stadium" }, tabs = { "Stadium" } },
 	{ id = "creation", icon = "🏗️", go = { tab = "Creation" }, tabs = { "Creation" } },
 	{ id = "squad", icon = "👥", go = { tab = "Squad" }, tabs = { "Squad" } },
