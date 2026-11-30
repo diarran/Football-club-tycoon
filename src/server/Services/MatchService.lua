@@ -22,6 +22,7 @@ local ClubIdentity = require(Shared.ClubIdentity)
 local Campus = require(Shared.Campus)
 local Config = require(Shared.Config)
 local Divisions = require(Shared.Divisions)
+local Finance = require(Shared.Finance)
 local Locale = require(Shared.Locale)
 local MatchReplay = require(Shared.MatchReplay)
 local Monetization = require(Shared.Monetization)
@@ -398,8 +399,14 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 	-- Buzz de la dernière conférence de presse (fans ou sponsors) : petit bonus.
 	local pressBonus = ReputationService.MatchBonus(data, { tickets = tickets, sponsor = sponsor, contracts = contracts })
 	local totalReward = matchReward + tickets + sponsor + shop + vip + contracts + eventBonus + pressBonus + campus
+	-- Charges du club (salaires, entretien) : prises sur ce gain uniquement,
+	-- au plus 20 % (Finance.lua). Le solde n'est jamais touché : pas de faillite.
+	local charges = Finance.Charges(data)
+	local chargesPaid = Finance.ChargeFor(data, totalReward)
+	local gross = totalReward
 	-- Boost de revenus acheté en Robux : coupé par défaut (Monetization.BOOST_ENABLED).
-	totalReward = math.floor(totalReward * Monetization.BoostMultiplier(data, os.time()))
+	-- Il s'applique au gain brut : les charges n'enlèvent rien à ce qui est payé en Robux.
+	totalReward = math.floor(totalReward * Monetization.BoostMultiplier(data, os.time())) - chargesPaid
 	EconomyService.Add(player, totalReward, "match:" .. outcome)
 	-- Prêt de la banque du centre-ville : une part du gain le rembourse.
 	local loanRepaid = CityService.RepayFromMatch(player, data, totalReward)
@@ -492,6 +499,9 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 			event = eventBonus,
 			press = pressBonus,
 			total = totalReward,
+			gross = gross, -- avant les charges
+			charges = chargesPaid, -- salaires + entretien réellement prélevés
+			chargesDetail = { wages = charges.wages, staff = charges.staff, upkeep = charges.upkeep, campus = charges.campus, capped = chargesPaid < charges.total },
 			loanRepaid = loanRepaid, -- déjà prélevé sur le total (banque du centre-ville)
 		},
 		sponsorBonuses = sponsorReport.bonuses,
@@ -509,7 +519,16 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 	}
 end
 
+-- Instantané client : charges du club par match (écran Gestion → Finances).
+function MatchService.FinanceSnapshot(_, data)
+	local charges = Finance.Charges(data)
+	charges.maxShare = Finance.MAX_SHARE
+	charges.factor = Finance.Factor(data.club and data.club.division)
+	return charges
+end
+
 function MatchService.Init()
+	PlayerDataService.AddSnapshotField("finance", MatchService.FinanceSnapshot)
 	Net.Handle("RequestMatch", function(player, opponentId, tactic)
 		local result, err = MatchService.TryStartMatch(player, opponentId, tactic)
 		if result then

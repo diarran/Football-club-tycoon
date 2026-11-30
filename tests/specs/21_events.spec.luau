@@ -63,7 +63,7 @@ H.test("match pendant l'événement : bonus compris dans le total, points d'év�
 	local result = playMatch(p)
 	local r = result.rewards
 	H.eq(r.event, Events.MatchBonus(theme, r, result.homeGoals, false, data.club.division), "bonus du thème " .. theme.id)
-	H.eq(r.total, r.match + r.tickets + r.sponsor + r.shop + r.vip + r.contracts + r.event, "total = somme, bonus compris")
+	H.eq(r.total, r.match + r.tickets + r.sponsor + r.shop + r.vip + r.contracts + r.event - (r.charges or 0), "total = somme, bonus compris, moins les charges")
 	H.eq(data.coins, coins + r.total + (result.promotionReward or 0), "bonus versé une seule fois, avec le match")
 	H.eq(result.eventPoints, Events.MatchPoints(theme, result.outcome, result.homeGoals, false), "points du match")
 	H.eq(data.events.points, result.eventPoints, "points enregistrés")
