@@ -19,6 +19,14 @@ V3.__index = function(v, k)
 	elseif k == "Unit" then
 		local m = math.sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z)
 		return Vector3.new(v.X / m, v.Y / m, v.Z / m)
+	elseif k == "Dot" then
+		return function(a, b)
+			return a.X * b.X + a.Y * b.Y + a.Z * b.Z
+		end
+	elseif k == "Cross" then
+		return function(a, b)
+			return Vector3.new(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X)
+		end
 	end
 	return nil
 end
@@ -104,11 +112,38 @@ local function matvec(A, v)
 	)
 end
 local IDENTITY = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } }
+local function transpose(A)
+	return {
+		{ A[1][1], A[2][1], A[3][1] },
+		{ A[1][2], A[2][2], A[3][2] },
+		{ A[1][3], A[2][3], A[3][3] },
+	}
+end
+local function cfInverse(cf)
+	local Rt = transpose(cf.R)
+	return mkcf(-matvec(Rt, cf.p), Rt)
+end
 CF.__index = function(cf, k)
 	if k == "Position" then
 		return cf.p
 	elseif k == "LookVector" then
 		return Vector3.new(-cf.R[1][3], -cf.R[2][3], -cf.R[3][3])
+	elseif k == "RightVector" then
+		return Vector3.new(cf.R[1][1], cf.R[2][1], cf.R[3][1])
+	elseif k == "UpVector" then
+		return Vector3.new(cf.R[1][2], cf.R[2][2], cf.R[3][2])
+	elseif k == "Rotation" then
+		return mkcf(Vector3.zero, cf.R)
+	elseif k == "Inverse" then
+		return cfInverse
+	elseif k == "ToObjectSpace" then
+		return function(a, b)
+			return cfInverse(a) * b
+		end
+	elseif k == "ToWorldSpace" then
+		return function(a, b)
+			return a * b
+		end
 	end
 	return nil
 end
@@ -129,6 +164,15 @@ function CFrame.new(x: any?, y: number?, z: number?)
 		return mkcf(x, IDENTITY)
 	end
 	return mkcf(Vector3.new(x, y, z), IDENTITY)
+end
+-- Colonnes = axes X (droite), Y (haut), Z (arrière) ; Z = X × Y si absent.
+function CFrame.fromMatrix(pos, vx, vy, vz)
+	local z = vz or Vector3.new(vx.Y * vy.Z - vx.Z * vy.Y, vx.Z * vy.X - vx.X * vy.Z, vx.X * vy.Y - vx.Y * vy.X)
+	return mkcf(pos, {
+		{ vx.X, vy.X, z.X },
+		{ vx.Y, vy.Y, z.Y },
+		{ vx.Z, vy.Z, z.Z },
+	})
 end
 function CFrame.Angles(rx: number, ry: number, rz: number)
 	local cx, sx = math.cos(rx), math.sin(rx)
@@ -198,6 +242,7 @@ local CLASS_TREE = {
 	Model = { "Model", "PVInstance" },
 	SurfaceGui = { "SurfaceGui", "SurfaceGuiBase", "LayerCollector", "GuiBase" },
 	TextLabel = { "TextLabel", "GuiLabel", "GuiObject", "GuiBase2d" },
+	MeshPart = { "MeshPart", "TriangleMeshPart", "BasePart", "PVInstance" },
 	SpotLight = { "SpotLight", "Light" },
 	PointLight = { "PointLight", "Light" },
 }
@@ -261,6 +306,16 @@ function methods:GetAttribute(key: string)
 end
 function methods:GetAttributes()
 	return table.clone(rawget(self, "_attributes"))
+end
+function methods:Clone()
+	local props = table.clone(rawget(self, "_props"))
+	props.Parent = nil
+	local copy = setmetatable({ _props = props, _children = {}, _attributes = table.clone(rawget(self, "_attributes")) }, Inst)
+	mock.created += 1
+	for _, c in rawget(self, "_children") do
+		c:Clone().Parent = copy
+	end
+	return copy
 end
 function methods:Destroy()
 	self.Parent = nil

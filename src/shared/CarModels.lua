@@ -9,7 +9,16 @@
 	  - caisse peinte, habitacle vitré, toit, 4 roues, phares, feux arrière,
 	    aileron pour les sportives. 9 à 12 Parts seulement (budget téléphone).
 	L'avant de la voiture est côté -Z (comme LookVector). `cframe` = centre au sol.
+
+	Modèles Blender (GUIDE_MODELES_3D.md) : si « Car_<forme> » est chargé
+	(ReplicatedStorage.BlenderModels), CarModels.ApplyMesh remplace la caisse,
+	les vitres, les roues, les jantes et les feux par les MeshParts détaillées,
+	avec les mêmes noms (Body, Cabin, Wheel, Rim…) : peinture, jantes, néons et
+	plaques continuent de marcher. Sinon on garde la version en Parts.
 ]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MeshKit = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MeshKit"))
 
 local CarModels = {}
 
@@ -151,7 +160,71 @@ function CarModels.Build(shape: string, color: Color3, cframe: CFrame, name: str
 			text.Parent = gui
 		end
 	end
+	CarModels.ApplyMesh(model)
 	return model
+end
+
+-- Apparence des pièces Blender (nom de l'objet Blender → couleur, matière).
+local MESH_LOOK = {
+	Cabin = { color = GLASS, material = Enum.Material.Glass, transparency = 0.2, reflectance = 0.3 },
+	Wheel = { color = TIRE, material = Enum.Material.Rubber },
+	Rim = { color = RIM, material = Enum.Material.Metal },
+	Headlights = { color = HEAD, material = Enum.Material.Neon },
+	Taillights = { color = TAIL, material = Enum.Material.Neon },
+	Trim = { color = Color3.fromRGB(26, 26, 29), material = Enum.Material.SmoothPlastic },
+	Chrome = { color = Color3.fromRGB(205, 208, 214), material = Enum.Material.Metal, reflectance = 0.35, detail = true },
+	Interior = { color = Color3.fromRGB(34, 31, 31), material = Enum.Material.Fabric, detail = true },
+	Accent = { color = GOLD, material = Enum.Material.Metal, detail = true },
+}
+-- Pièces en Parts remplacées par le modèle Blender (le reste est gardé :
+-- châssis invisible, néons, plaques).
+local REPLACED = { Body = true, Cabin = true, Roof = true, Wheel = true, Rim = true, Headlights = true, Taillights = true, Spoiler = true, Stripe = true }
+
+-- Remplace la silhouette en Parts par le modèle Blender « Car_<forme> » s'il est
+-- chargé. Sans effet sinon, ou si c'est déjà fait. Renvoie true si appliqué.
+function CarModels.ApplyMesh(model: Model): boolean
+	if model:GetAttribute("Mesh") then
+		return false
+	end
+	local shape = model:GetAttribute("Shape")
+	local template = MeshKit.Template("Car_" .. tostring(shape))
+	local chassis = model.PrimaryPart
+	if not template or not chassis then
+		return false
+	end
+	local s = CarModels.Dimensions(shape)
+	local body = model:FindFirstChild("Body")
+	local color = if body and body:IsA("BasePart") then body.Color else Color3.new(1, 1, 1)
+	-- Origin du modèle = centre au sol, sous le châssis.
+	local ground = chassis.CFrame * CFrame.new(0, -(CarModels.WHEEL / 2 + 0.1 + s.body / 2), 0)
+	local placed = MeshKit.Fit(template, model, ground)
+	if not placed or #placed == 0 then
+		return false
+	end
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and REPLACED[p.Name] and not p:GetAttribute("Mesh") then
+			p:Destroy()
+		end
+	end
+	for _, p in placed do
+		local look = MESH_LOOK[p.Name]
+		if p.Name == "Body" then
+			p.Color = color
+			p.Material = Enum.Material.SmoothPlastic
+			p.Reflectance = 0.08
+		elseif look then
+			p.Color = look.color
+			p.Material = look.material
+			p.Reflectance = look.reflectance or 0
+			p.Transparency = look.transparency or 0
+			if look.detail then
+				p:SetAttribute("Detail", true)
+			end
+		end
+		p.CastShadow = p.Name == "Body"
+	end
+	model:SetAttribute("Mesh", true)
+	return true
 end
 
 -- Applique le style d'une voiture de joueur (peinture, jantes, néons, plaques).

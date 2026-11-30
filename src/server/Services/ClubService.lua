@@ -474,7 +474,18 @@ function ClubService.Init()
 			local loaderModule = world:FindFirstChild("ModelLoader")
 			local loaded, loader = pcall(require, loaderModule)
 			if loaderModule and loaded then
-				loader.Preload(function()
+				local swapModule = world:FindFirstChild("MeshSwap")
+				loader.Preload(function(key: string?)
+					-- Voitures et centre-ville (lots) : on habille ce qui est déjà construit.
+					if key == "CityCars" or key == "CityBuildings" then
+						if swapModule then
+							local okSwap, swap = pcall(require, swapModule)
+							if okSwap then
+								pcall(swap.ApplyAll, workspace)
+							end
+						end
+						return
+					end
 					for player in slotByPlayer do
 						pcall(ClubService.RefreshPlot, player)
 					end
