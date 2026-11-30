@@ -315,25 +315,19 @@ function TrafficController.Init()
 	-- Voitures Blender arrivées après coup (ReplicatedStorage.BlenderModels) :
 	-- on refait la circulation une fois, avec les modèles détaillés.
 	task.spawn(function()
-		local models = ReplicatedStorage:WaitForChild("BlenderModels", 600)
-		if not models then
-			return
-		end
-		local pending = false
-		local function refresh()
-			if pending then
-				return
-			end
-			pending = true
-			task.delay(2, function()
-				pending = false
+		-- Simple sondage (toutes les 10 s, 1 h au plus) : pas d'attente bloquante.
+		local seen = 0
+		for _ = 1, 360 do
+			task.wait(10)
+			local models = ReplicatedStorage:FindFirstChild("BlenderModels")
+			local count = if models then #models:GetChildren() else 0
+			if count ~= seen then
+				seen = count
 				if folder and #cars > 0 then
 					pcall(TrafficController.Rebuild)
 				end
-			end)
+			end
 		end
-		models.ChildAdded:Connect(refresh)
-		refresh()
 	end)
 end
 
