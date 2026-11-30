@@ -293,7 +293,17 @@ H.test("interface : interview après le résultat, effets affichés, réponse en
 	UI.SetMenuOpen(true)
 	UI.OpenTab("Home")
 	H.ok(H.findText(gui, "📣 Supporters motivés"), "humeur affichée sur l'accueil")
-	H.click(gui, "🎙️ Un journaliste t'attend")
+	-- Bandeau doré du tableau de bord : texte de l'invitation + bouton « Répondre ».
+	H.ok(H.findText(gui, "🎙️ Un journaliste t'attend"), "bandeau de la presse")
+	local pressOpen
+	for _, d in gui:GetDescendants() do
+		if d.Name == "PressOpen" then
+			pressOpen = d
+		end
+	end
+	H.ok(pressOpen and pressOpen.Text == "Répondre", "bouton Répondre")
+	pressOpen.Activated:Fire()
+	H.flush()
 	H.ok(H.findText(gui, "Défaite aujourd'hui"), "interview rouverte")
 	H.click(gui, "Ne pas répondre")
 	H.eq(data.reputation.pending.id, 0, "interview passée")

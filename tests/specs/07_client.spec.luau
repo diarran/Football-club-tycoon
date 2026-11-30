@@ -36,7 +36,8 @@ H.test("bouton Améliorer : le serveur débite et l'interface se met à jour", f
 	H.click(gui, "Améliorer")
 	H.eq(data.coins, S.Config.STARTING_COINS - S.Buildings.GetUpgradeCost("Pitch", 1), "solde serveur")
 	H.eq(data.buildings.Pitch, 2, "terrain niveau 2")
-	H.ok(H.findText(gui, "Terrain principal · niveau 2"), "niveau affiché")
+	H.ok(H.findText(gui, "Terrain principal"), "carte du terrain")
+	H.ok(H.findText(gui, "Niveau 2 / 5"), "niveau affiché")
 end)
 
 H.test("bouton Recruter : un joueur rejoint l'effectif", function()
