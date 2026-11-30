@@ -7,6 +7,8 @@
 	Niveau 3 : tribunes sur les 4 côtés ; grands côtés plus hauts et couverts d'un toit.
 	Niveau 4 : les 4 tribunes sont couvertes, virages plus hauts, loges vitrées en tribune nord.
 	Niveau 5 : grand stade : tribunes plus hautes partout, loges VIP sur les deux grands côtés.
+	           Si le modèle Blender « ClubStadium » est publié (Shared/Models.lua), les
+	           4 tribunes en blocs sont remplacées par ce modèle détaillé (mêmes dimensions).
 
 	La capacité de chaque niveau est définie dans WorldConfig.STANDS_CAPACITY et
 	recopiée dans l'attribut « Capacity » du Model.
@@ -18,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WorldConfig"))
 local PartUtil = require(script.Parent:WaitForChild("PartUtil"))
+local ModelLoader = require(script.Parent:WaitForChild("ModelLoader"))
 
 type BuildContext = PartUtil.BuildContext
 
@@ -237,6 +240,13 @@ function Stands.build(parent: Instance, origin: CFrame, level: number, ctx: Buil
 
 	local L = WorldConfig.PITCH_SIZE.X
 	local W = WorldConfig.PITCH_SIZE.Y
+
+	if level >= 5 then
+		local mesh = ModelLoader.Place("ClubStadium", model, origin, nil, { primary = ctx.primary, secondary = ctx.secondary })
+		if mesh then
+			return model
+		end
+	end
 
 	if level <= 1 then
 		woodenBleacher(model, standFrame(origin, "North"), 40, 4)

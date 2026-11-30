@@ -15,6 +15,10 @@ local Models = {}
 Models.ASSET_IDS = {
 	-- Bus du club (assets/models/bus_du_club.fbx) : dépôt des véhicules du mode Création.
 	ClubBus = "",
+	-- Siège du club (assets/models/siege_du_club.fbx) : bureaux au niveau 5.
+	ClubHeadquarters = "",
+	-- Stade du club (assets/models/stade_du_club.fbx) : les 4 tribunes au niveau 5.
+	ClubStadium = "",
 	-- Les 6 voitures de la ville (assets/models/voitures.fbx) : voitures des joueurs,
 	-- concessionnaire, circulation. Peinture, jantes et néons restent réglables.
 	CityCars = "",
@@ -28,6 +32,28 @@ Models.BUNDLES = {
 	CityCars = true,
 	CityBuildings = true,
 }
+
+-- Taille exacte de chaque modèle en studs (sortie des scripts tools/blender/*.py) :
+-- le jeu remet le modèle à cette taille quelle que soit l'unité choisie à l'import.
+--   size   : X (largeur), Y (hauteur), Z (profondeur) de la boîte englobante
+--   offset : décalage du centre de la boîte par rapport au point d'origine du bâtiment
+--   rotY   : rotation en degrés si le modèle arrive tourné dans le mauvais sens
+--   solid  : matériaux qui bloquent le joueur (les autres sont traversables :
+--            un toit ou une façade ne doit pas fermer l'accès aux gradins)
+export type Fit = { size: Vector3, offset: Vector3?, rotY: number?, solid: { [string]: boolean }? }
+Models.FIT = {
+	ClubHeadquarters = {
+		size = Vector3.new(39, 32.5, 24),
+		offset = Vector3.new(0, 0, -2.5), -- marches et auvent dépassent à l'avant
+		rotY = 0,
+		solid = { Pierre = true, Noir = true, Verre = true, Or = true },
+	},
+	ClubStadium = {
+		size = Vector3.new(156.9, 27.2, 130.9),
+		rotY = 0,
+		solid = { Beton = true },
+	},
+} :: { [string]: Fit }
 
 -- Numéro du modèle (nil si vide ou illisible).
 function Models.Id(key: string): number?
