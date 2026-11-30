@@ -11,6 +11,10 @@
 	    « Y aller », prime, « ✓ Fait ») ;
 	  - repère sur la carte (BillboardGui au-dessus du guichet visé, avec la
 	    distance) après « Y aller », retiré une fois arrivé ou la découverte faite.
+	Le même panneau a un onglet « ❓ Aide » (shared/Help.lua) : courte FAQ et
+	une fiche par système, celles du contexte (onglet ouvert, ville, voiture)
+	en tête et ouvertes. Pas de second bouton sur l'écran : on y entre par
+	« ✨ Nouveautés » (le panneau s'ouvre sur l'Aide quand il n'y a rien de neuf).
 	Le client n'envoie que des demandes (RequestDiscovery, RequestCity) :
 	primes et conditions sont vérifiées par le serveur.
 ]]
@@ -21,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Discovery = require(Shared.Discovery)
 local Divisions = require(Shared.Divisions)
+local Help = require(Shared.Help)
 local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 
@@ -53,6 +58,12 @@ local lastStates = nil -- états au dernier profil (repère des découvertes qui
 local readyQueue = {} -- découvertes réussies à annoncer
 local tracked = nil -- { id, counter } repère sur la carte
 local marker, markerLabel
+local view = "news" -- « news » (Nouveautés) ou « help » (Aide)
+local viewChosen = false -- le joueur a choisi un onglet du panneau lui-même
+local expanded = {} -- fiches d'aide ouvertes / fermées à la main ([id] = bool)
+local helpContext = nil -- contexte au moment de l'ouverture de l'Aide
+local renderedHelpLang = nil -- l'Aide n'est reconstruite que si la langue change
+local switchNews, switchHelp
 
 local function T(key: string, params: { [string]: any }?): string
 	return Locale.T(Locale.ForPlayer(player), key, params)
@@ -230,13 +241,13 @@ local function clearMarker()
 	end
 end
 
-local function track(id: string, counter: string)
+local function track(id: string, counter: string, help: boolean?)
 	local part = findCounter(counter)
 	if not part then
 		clearMarker()
 		return
 	end
-	tracked = { id = id, counter = counter, part = part, at = os.clock() }
+	tracked = { id = id, counter = counter, part = part, at = os.clock(), help = help == true }
 	if not marker then
 		marker = create("BillboardGui", {
 			Name = "DiscoveryMarker",
@@ -269,10 +280,11 @@ function DiscoveryController.UpdateMarker()
 	if not tracked or not marker then
 		return
 	end
-	local item = itemById(tracked.id)
+	local item = if tracked.help then nil else itemById(tracked.id)
 	-- Le repère reste jusqu'à l'arrivée (même si la découverte vient d'être
 	-- réussie en arrivant en ville), au plus MARKER_SECONDS.
-	if not item or item.state == "locked" or not tracked.part.Parent or os.clock() - tracked.at > MARKER_SECONDS then
+	local gone = not tracked.help and (not item or item.state == "locked")
+	if gone or not tracked.part.Parent or os.clock() - tracked.at > MARKER_SECONDS then
 		clearMarker()
 		return
 	end
@@ -284,7 +296,7 @@ function DiscoveryController.UpdateMarker()
 		return
 	end
 	markerLabel.Text = T("discovery.marker", {
-		name = name(tracked.id),
+		name = if tracked.help then T("help." .. tracked.id .. ".title") else name(tracked.id),
 		m = if distance then math.floor(distance + 0.5) else "?",
 	})
 end
@@ -295,18 +307,13 @@ end
 
 -- « Y aller » ------------------------------------------------------------
 
-function DiscoveryController.Go(id: string)
-	local entry = Discovery.Get(id)
-	if not entry then
-		return
-	end
-	local go = entry.go
+local function goTo(id: string, go, help: boolean?)
 	if go.city then
 		local inCity = hooks.inCity and hooks.inCity()
 		if not inCity then
 			Net.Get("RequestCity"):FireServer("goto", "city")
 		end
-		track(id, go.city)
+		track(id, go.city, help)
 	elseif go.car then
 		local out = profile and profile.city and profile.city.carOut
 		if not out then
@@ -316,6 +323,21 @@ function DiscoveryController.Go(id: string)
 		hooks.openTab(go.tab)
 	end
 	DiscoveryController.ClosePanel()
+end
+
+function DiscoveryController.Go(id: string)
+	local entry = Discovery.Get(id)
+	if entry then
+		goTo(id, entry.go)
+	end
+end
+
+-- « Y aller » d'une fiche d'aide (même chemin que les découvertes).
+function DiscoveryController.GoHelp(id: string)
+	local topic = Help.Get(id)
+	if topic then
+		goTo(id, topic.go, true)
+	end
 end
 
 -- Carte « Nouveauté » ----------------------------------------------------
@@ -428,17 +450,97 @@ local function statusText(item): string
 	return T("discovery.reward", { coins = item.reward })
 end
 
-local function renderPanel()
-	if not panel or not panel.Visible then
-		return
-	end
-	panel.Title.Text = T("discovery.panelTitle")
-	panel.Close.Text = T("discovery.close")
+local function clearList()
 	for _, child in list:GetChildren() do
 		if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
 			child:Destroy()
 		end
 	end
+end
+
+local function rowFrame(rowName: string, order: number)
+	return create("Frame", {
+		Name = rowName,
+		BackgroundColor3 = COLORS.card,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = order,
+		Parent = list,
+	}, {
+		corner(8),
+		padding(8),
+		create("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+end
+
+local renderPanel
+
+-- Une fiche repliable : une ligne (bouton) ; ouverte, le texte et « Y aller ».
+local function helpRow(id: string, order: number, title: string, body: string, isOpen: boolean, here: boolean, onGo)
+	local row = rowFrame("Help_" .. id, order)
+	local head = (if isOpen then "▾ " else "▸ ") .. title .. (if here then "  ·  " .. T("help.here") else "")
+	button("HelpTopic_" .. id, head, function()
+		expanded[id] = not isOpen
+		renderedHelpLang = nil
+		renderPanel()
+	end, {
+		LayoutOrder = 1,
+		Size = UDim2.new(1, 0, 0, 44),
+		BackgroundColor3 = if here then COLORS.gold else COLORS.panel,
+		TextColor3 = if here then COLORS.panel else COLORS.text,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = row,
+	})
+	if isOpen then
+		label(body, { Name = "Text", TextSize = 14, LayoutOrder = 2, Parent = row })
+		if onGo then
+			button("HelpGo_" .. id, T("discovery.go"), onGo, { LayoutOrder = 3, Parent = row })
+		end
+	end
+end
+
+local function renderHelp()
+	local lang = Locale.ForPlayer(player)
+	if renderedHelpLang == lang then
+		return -- rien n'a changé : pas de reconstruction (léger sur téléphone)
+	end
+	renderedHelpLang = lang
+	clearList()
+	label(T("help.intro"), { TextColor3 = COLORS.muted, TextSize = 14, LayoutOrder = 0, Parent = list })
+	local params = { city = T("city.hud.city"), car = T("city.hud.car") }
+	for index, entry in Help.Ordered(helpContext) do
+		local topic = entry.topic
+		local isOpen = expanded[topic.id]
+		if isOpen == nil then
+			isOpen = entry.here
+		end
+		helpRow(
+			topic.id,
+			index,
+			topic.icon .. " " .. T("help." .. topic.id .. ".title"),
+			T("help." .. topic.id .. ".text", params),
+			isOpen,
+			entry.here,
+			function()
+				DiscoveryController.GoHelp(topic.id)
+			end
+		)
+	end
+	label(T("help.faqTitle"), {
+		Name = "FaqTitle",
+		Font = Enum.Font.GothamBold,
+		TextColor3 = COLORS.gold,
+		LayoutOrder = 100,
+		Parent = list,
+	})
+	for index, id in Help.FAQ do
+		local key = "faq_" .. id
+		helpRow(key, 100 + index, "❔ " .. T("help.faq." .. id .. ".q"), T("help.faq." .. id .. ".a"), expanded[key] == true, false, nil)
+	end
+end
+
+local function renderNews()
+	clearList()
 	label(T("discovery.panelHint"), { TextColor3 = COLORS.muted, TextSize = 14, LayoutOrder = 0, Parent = list })
 	for index, item in (snapshot and snapshot.list) or {} do
 		local entry = Discovery.Get(item.id)
@@ -510,11 +612,68 @@ local function renderPanel()
 	})
 end
 
-function DiscoveryController.OpenPanel()
+local function styleSwitch(b, on: boolean)
+	if b then
+		b.BackgroundColor3 = if on then COLORS.gold else COLORS.card
+		b.TextColor3 = if on then COLORS.panel else COLORS.text
+	end
+end
+
+function renderPanel()
+	if not panel or not panel.Visible then
+		return
+	end
+	panel.Title.Text = if view == "help" then T("help.title") else T("discovery.panelTitle")
+	panel.Close.Text = T("discovery.close")
+	switchNews.Text = T("help.newsView")
+	switchHelp.Text = T("help.view")
+	styleSwitch(switchNews, view == "news")
+	styleSwitch(switchHelp, view == "help")
+	if view == "help" then
+		renderHelp()
+	else
+		renderedHelpLang = nil
+		renderNews()
+	end
+end
+
+-- Contexte des astuces : onglet du menu ouvert, en ville, au volant.
+local function readContext()
+	local ok, context = pcall(function()
+		return hooks.context and hooks.context()
+	end)
+	return if ok and type(context) == "table" then context else {}
+end
+
+function DiscoveryController.ShowView(newView: string)
+	if newView ~= "help" and newView ~= "news" then
+		return
+	end
+	view = newView
+	viewChosen = true
+	renderedHelpLang = nil
+	renderPanel()
+end
+
+function DiscoveryController.View(): string
+	return view
+end
+
+function DiscoveryController.OpenPanel(newView: string?)
 	if not panel then
 		return
 	end
 	hideCard()
+	helpContext = readContext()
+	expanded = {} -- les fiches du contexte du moment s'ouvrent d'elles-mêmes
+	renderedHelpLang = nil
+	if newView == "help" or newView == "news" then
+		view = newView
+	elseif Discovery.BadgeCount(snapshot) > 0 then
+		view = "news" -- quelque chose de neuf : on le montre d'abord
+	elseif not viewChosen then
+		view = "help"
+	end
 	panel.Visible = true
 	renderPanel()
 end
@@ -689,6 +848,26 @@ local function buildPanel(parent: Instance)
 		AutomaticSize = Enum.AutomaticSize.None,
 		Parent = panel,
 	})
+	-- Deux onglets dans le même panneau : « ✨ Nouveautés » et « ❓ Aide ».
+	local switchRow = create("Frame", {
+		Name = "Views",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(10, 56),
+		Size = UDim2.new(1, -20, 0, 40),
+		Parent = panel,
+	}, {
+		create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	switchNews = button("ViewNews", T("help.newsView"), function()
+		DiscoveryController.ShowView("news")
+	end, { LayoutOrder = 1, Size = UDim2.new(0.5, -4, 0, 40), Parent = switchRow })
+	switchHelp = button("ViewHelp", T("help.view"), function()
+		DiscoveryController.ShowView("help")
+	end, { LayoutOrder = 2, Size = UDim2.new(0.5, -4, 0, 40), Parent = switchRow })
 	button("Close", T("discovery.close"), function()
 		DiscoveryController.ClosePanel()
 	end, {
@@ -701,8 +880,8 @@ local function buildPanel(parent: Instance)
 	list = create("ScrollingFrame", {
 		Name = "List",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(10, 58),
-		Size = UDim2.new(1, -20, 1, -68),
+		Position = UDim2.fromOffset(10, 104),
+		Size = UDim2.new(1, -20, 1, -114),
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 6,
@@ -713,7 +892,8 @@ local function buildPanel(parent: Instance)
 end
 
 -- hooks : openTab(tabId), inCity() -> bool, busy() -> bool (match en cours…),
--- covered() -> bool (menu ou fenêtre de la ville ouverts : carte cachée)
+-- covered() -> bool (menu ou fenêtre de la ville ouverts : carte cachée),
+-- context() -> { tab, inCity, driving } (astuces de l'Aide)
 function DiscoveryController.Init(parent: Instance, options)
 	gui = parent
 	hooks = options or {}

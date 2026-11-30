@@ -64,6 +64,14 @@ start("DiscoveryController", DiscoveryController.Init, UIController.GetScreenGui
 	covered = function()
 		return UIController.HasOpenWindow() or (CityController.IsOpen())
 	end,
+	-- Aide : les fiches de ce que le joueur regarde passent en tête.
+	context = function()
+		return {
+			tab = UIController.CurrentTab(),
+			inCity = CityController.InCity(),
+			driving = CarController.DrivenSeat() ~= nil,
+		}
+	end,
 })
 start("NpcController", NpcController.Init) -- PNJ : supporters, joueurs, gardiens, passants
 start("SoundController", function()

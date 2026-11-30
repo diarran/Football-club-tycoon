@@ -3378,6 +3378,14 @@ local function announceUnlocks(profile)
 	unlockedTabs = now
 end
 
+-- Onglet affiché, ou nil quand le menu est fermé (astuces de l'Aide).
+function UIController.CurrentTab(): string?
+	if panel ~= nil and panel.Visible == true then
+		return currentTab
+	end
+	return nil
+end
+
 function UIController.OpenTab(tabId: string)
 	currentTab = tabId
 	UIController.Refresh()
