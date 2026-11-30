@@ -123,12 +123,14 @@ H.test("l'espace VIP ajoute un bonus de billetterie et un revenu fixe", function
 	S.SquadService.OnPlayerReady(p, S.PlayerDataService.Get(p))
 	for level = 1, 5 do
 		data.buildings.VIP = level
+		data.rivalries = nil -- pas de derby ni de supporters enflammés (Rivalry.lua) : gains du match seul
+		data.reputation.mood = 0
 		local result = play()
 		H.ok(result, "match joué niveau " .. level)
 		local fx = S.Buildings.GetEffects("VIP", level)
 		local r = result.rewards
 		H.eq(r.vip, math.floor(r.tickets * fx.ticketBonus) + fx.vipIncome, "revenu VIP niveau " .. level)
-		H.eq(r.total, r.match + r.tickets + r.sponsor + r.shop + r.vip + r.event + (r.derby or 0), "total")
+		H.eq(r.total, r.match + r.tickets + r.sponsor + r.shop + r.vip + r.event, "total")
 	end
 end)
 
