@@ -24,6 +24,7 @@ local TrafficController = require(Controllers.TrafficController)
 local NpcController = require(Controllers.NpcController)
 local RaceController = require(Controllers.RaceController)
 local DiscoveryController = require(Controllers.DiscoveryController)
+local LiveMatchController = require(Controllers.LiveMatchController)
 
 -- Chaque contrôleur démarre séparément : si l'un échoue (caméra, tutoriel…),
 -- le menu et le HUD restent utilisables et l'erreur s'affiche dans la sortie.
@@ -65,6 +66,8 @@ start("DiscoveryController", DiscoveryController.Init, UIController.GetScreenGui
 		return UIController.HasOpenWindow() or (CityController.IsOpen())
 	end,
 })
+-- Matchs en direct au stade : annonce « Regarder » et entrée automatique près d'un stade.
+start("LiveMatchController", LiveMatchController.Init)
 start("NpcController", NpcController.Init) -- PNJ : supporters, joueurs, gardiens, passants
 start("SoundController", function()
 	SoundController.Init()
@@ -127,8 +130,9 @@ MatchReplayController.OnStart = function(crowdLevel, spectator, slotIndex)
 	pcall(NpcController.MatchDay, slotIndex) -- les supporters rejoignent les tribunes
 	pcall(WeatherController.SetMatchMode, true) -- projecteurs du match
 end
-MatchReplayController.OnGoal = function()
+MatchReplayController.OnGoal = function(side, _spectator, slotIndex)
 	SoundController.Goal()
+	pcall(NpcController.Cheer, slotIndex, side) -- les supporters autour du stade fêtent le but
 end
 MatchReplayController.OnEnd = function()
 	SoundController.EndMatch()
@@ -162,10 +166,13 @@ Net.Get("MatchResult").OnClientEvent:Connect(function(result)
 	end
 	UIController.ShowMatchResult(result)
 end)
--- Match d'un autre club : les visiteurs proches du terrain le regardent.
-Net.Get("MatchReplay").OnClientEvent:Connect(function(replay)
-	MatchReplayController.Play(replay, { spectator = true })
-end)
+-- Match en direct d'un autre club : les visiteurs proches du terrain le
+-- regardent tout de suite ; les autres peuvent venir (« Regarder »).
+Net.Get("MatchReplay").OnClientEvent:Connect(LiveMatchController.OnReplay)
+Net.Get("LiveMatchesUpdated").OnClientEvent:Connect(LiveMatchController.SetList)
+LiveMatchController.OnChanged = UIController.OnLiveMatchesChanged
+UIController.LiveMatches = LiveMatchController.Entries
+UIController.WatchLiveMatch = LiveMatchController.Watch
 Net.Get("Notify").OnClientEvent:Connect(function(message, kind)
 	UIController.Notify(message, kind)
 	if kind == "success" then

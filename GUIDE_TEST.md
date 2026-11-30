@@ -31,7 +31,7 @@ Onglet **Test** > dans la zone **Clients and Servers**, choisis **Local Server**
 Joue dans les fenêtres des joueurs. Pour finir : **Cleanup** (ou Stop) dans la fenêtre
 principale.
 
-## 5. Ce qu'il faut vérifier (32 points, environ 60 minutes)
+## 5. Ce qu'il faut vérifier (33 points, environ 62 minutes)
 
 Note ✅ ou ❌ pour chaque point, avec son numéro. Si c'est ❌, fais une capture
 d'écran. Pendant tout le test, la fenêtre **Sortie** ne doit montrer **aucune ligne
@@ -226,6 +226,18 @@ rouge**.
     match : le joueur 2 voit le match se jouer, sans que sa caméra bouge. Environ
     **3 minutes** après le Start, inscris les deux joueurs au **tournoi** dans
     **Matchs** ; un vainqueur est annoncé.
+26 bis. **Match en direct au stade** : le joueur 2 reste **loin** du terrain du joueur 1
+    (par exemple sur son propre terrain). Le joueur 1 lance un match. Chez le joueur 2,
+    un bandeau **« 🔴 En direct : … »** apparaît en haut avec **📺 Regarder** (il
+    disparaît seul après quelques secondes). Dans **Matchs**, la carte **Matchs en
+    direct au stade** montre le score et la minute. Le joueur 2 clique **📺 Regarder** :
+    il est placé au bord du terrain du joueur 1, le match continue **au même moment**
+    que chez le joueur 1 (même score), avec en haut **« 🔴 EN DIRECT »**, un bouton
+    **🧍 Vue libre / 📺 Vue TV** et **Quitter**. Le joueur 1 reçoit **« 👀 … regarde ton
+    match en direct ! »**. À chaque but, les supporters de l'équipe qui marque sautent
+    (les autres restent assis) ; sur un arrêt, tout le stade se lève. **Quitter** rend la
+    caméra ; le match ne revient pas tout seul. Bonus : relance un match et fais marcher
+    le joueur 2 jusqu'au stade pendant le match : il le voit dès qu'il arrive.
 
 27. **Couleurs vues par l'autre** : le joueur 1 change ses couleurs dans **Prestige** ;
     le joueur 2 voit le terrain du joueur 1 se repeindre.

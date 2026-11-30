@@ -47,6 +47,7 @@ local MarketService = require(Services.MarketService)
 local RaceService = require(Services.RaceService)
 local PrivateLeagueService = require(Services.PrivateLeagueService)
 local DiscoveryService = require(Services.DiscoveryService)
+local LiveMatchService = require(Services.LiveMatchService)
 
 -- Ordre d'initialisation : les données d'abord, puis ce qui en dépend.
 local ORDERED_SERVICES = {
@@ -79,6 +80,7 @@ local ORDERED_SERVICES = {
 	{ name = "RaceService", module = RaceService },
 	{ name = "PrivateLeagueService", module = PrivateLeagueService },
 	{ name = "DiscoveryService", module = DiscoveryService },
+	{ name = "LiveMatchService", module = LiveMatchService },
 	-- Après les autres : les succès lisent les titres mis à jour par CosmeticService.
 	{ name = "AchievementService", module = AchievementService },
 }
