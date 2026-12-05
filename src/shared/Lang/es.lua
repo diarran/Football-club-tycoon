@@ -64,7 +64,7 @@ return {
 	["tutorial.DiscoverPlot"] = "¡Bienvenido! Este es tu terreno. Echa un vistazo a tu futuro estadio.",
 	["tutorial.OpenMenu"] = "Abre el menú de gestión con el botón «{menu}».",
 	["tutorial.CheckSquad"] = "Consulta tu saldo de FC Coins y tu plantilla en la pestaña «{tab}».",
-	["tutorial.FirstUpgrade"] = "Mejora una primera instalación en la pestaña «{tab}».",
+	["tutorial.FirstUpgrade"] = "Sigue la flecha dorada y pisa el botón verde del suelo para mejorar una instalación (o ve a la pestaña «{tab}»).",
 	["tutorial.FirstMatch"] = "Elige un rival en la pestaña «{tab}» e inicia un partido simulado.",
 	["tutorial.SeeRewards"] = "¡Enhorabuena! Consulta tus recompensas y luego intenta ascender a la D6.",
 	["tactic.Balanced"] = "Equilibrada",
@@ -478,7 +478,7 @@ return {
 
 	-- Objectifs de départ et onglets débloqués (Onboarding)
 	["onboarding.progress"] = "Objetivo inicial {step}/{total} · {text} ({progress}/{target}) · +{coins} FC",
-	["onboarding.goal.Upgrade"] = "Realiza {n} mejoras en la pestaña «{tab}».",
+	["onboarding.goal.Upgrade"] = "Realiza {n} mejoras (botones verdes en el suelo o pestaña «{tab}»).",
 	["onboarding.goal.Win"] = "Gana {n} partidos en la pestaña «{tab}».",
 	["onboarding.goal.Train"] = "Entrena a un jugador en la pestaña «{tab}».",
 	["onboarding.goal.Staff"] = "Contrata a un miembro del cuerpo técnico en la pestaña «{tab}».",
@@ -1374,6 +1374,15 @@ return {
 	["help.faq.friends.a"] = "Invítalos desde la pestaña «Clasificación»: cada uno de vosotros ganará una bonificación la primera vez que vengan. Después, jugad partidos amistosos, cread una liga privada o competid en la ciudad.",
 	["help.faq.language.q"] = "¿Cómo se cambia el idioma?",
 	["help.faq.language.a"] = "En la pestaña «Ajustes», pulsa «Français», «English», «Español» o «Português».",
+	-- Boutons de déblocage au sol et flèche guide (PadController)
+	["pads.level"] = "{name} · nv. {level}",
+	["pads.parcel"] = "Parcela {n}",
+	["pads.build"] = "Construir: {name}",
+	["pads.missing"] = "Te faltan {n} para este botón.",
+	["pads.guideButton"] = "🧭 Mostrar la próxima mejora",
+	["settings.guideArrow"] = "Flecha hacia la próxima mejora",
+	["help.pads.title"] = "Los botones del suelo",
+	["help.pads.text"] = "En tu terreno, los cuadrados de colores del suelo indican las próximas compras: verde = tienes suficientes FC Coins; rojo = aún no. Písalos para comprar. La flecha dorada te lleva a la mejora recomendada (⭐), en orden. Aparecen nuevos botones a medida que tu club crece. La pestaña «Estadio» sigue funcionando.",
 	-- Tableau de bord du club (onglet Accueil)
 	["dash.balance"] = "SALDO DEL CLUB",
 	["dash.promotion"] = "Ascenso a División {tier}",

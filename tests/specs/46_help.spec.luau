@@ -44,7 +44,7 @@ H.test("fiches : chaque système a sa fiche, un « Y aller » valide et ses text
 		ids[topic.id] = true
 		local go = topic.go
 		H.ok(
-			(go.tab and TABS[go.tab]) or (go.city and COUNTERS[go.city]) or go.car == true,
+			(go.tab and TABS[go.tab]) or (go.city and COUNTERS[go.city]) or go.car == true or go.guide == true,
 			"Y aller valide : " .. topic.id
 		)
 		for _, tab in topic.tabs or {} do

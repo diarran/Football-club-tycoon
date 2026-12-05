@@ -131,6 +131,7 @@ local state = {
 		music = true,
 		weatherEffects = true,
 		details = true,
+		guideArrow = true, -- flèche vers la prochaine amélioration (PadController)
 	},
 }
 
@@ -3839,6 +3840,7 @@ function renderers.Settings(profile)
 	end
 	toggle("managementCamera", T("settings.managementCamera"))
 	toggle("showTutorial", T("settings.showTutorial"))
+	toggle("guideArrow", T("settings.guideArrow"))
 	renderSoundSettings(toggle)
 	toggle("weatherEffects", T("settings.weatherEffects"))
 	label(T("settings.weatherEffectsHint"), { TextColor3 = COLORS.muted, TextSize = 14 }).Parent = content
@@ -4733,6 +4735,20 @@ function UIController.SetClubs(clubs)
 end
 
 local toastToken = 0
+-- Change un réglage depuis un autre contrôleur (ex. l'aide rallume la flèche guide).
+function UIController.SetSetting(settingId: string, value)
+	if state.settings[settingId] == nil or state.settings[settingId] == value then
+		return
+	end
+	state.settings[settingId] = value
+	if UIController.OnSettingChanged then
+		UIController.OnSettingChanged(settingId, value)
+	end
+	if UIController.CurrentTab() == "Settings" then
+		UIController.Refresh()
+	end
+end
+
 function UIController.Notify(message: string, kind: string?)
 	toastToken += 1
 	local token = toastToken
