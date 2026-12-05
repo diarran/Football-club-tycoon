@@ -80,6 +80,15 @@ rouge**.
    Onglet **🏟️ Stade** : une **carte par installation** (icône, ruban « Niveau 1 / 5 »,
    barres dorées, description, gros bouton vert **Améliorer · prix**). Clique
    **Améliorer** sur le Terrain principal : le ruban passe à **Niveau 2 / 5**.
+   Onglet **👕 Effectif** : en haut, **EFFECTIF**, le nombre de joueurs, la **note
+   moyenne** et le bouton vert **Recruter** ; chaque joueur est une carte avec, à
+   gauche, une pastille **or** (note 75+), **argent** (65+) ou **bronze**, sa note en
+   grand et son poste ; une ★ marque les titulaires ; une barre d'énergie verte (orange
+   si fatigué). Onglet **📅 Matchs** : chaque adversaire a une **affiche** (ton écusson
+   doré **VS** le sien) et un grand bouton vert **▶ Jouer** ; la tactique choisie est
+   **dorée**. Onglet **🏆 Classement** : la carte **Classement de la Division …** est
+   un tableau avec un petit écusson par club, les points à droite et **ta ligne en
+   doré**.
 5. **Réputation et presse** : dans **Accueil**, la carte **Réputation du club** montre
    « … / 100 · Club local » avec une barre dorée. Gagne un match par 3 buts d'écart ou
    plus (ou monte de division) : le résultat affiche **« Réputation : +… »** et **« Les

@@ -1431,4 +1431,11 @@ return {
 	["dash.trophyCount"] = "{n} trophées",
 	["dash.jerseys"] = "Maillots les plus vendus",
 	["dash.sold"] = "{n} vendus",
+	["dash.avgRating"] = "Note moyenne {n}",
+	["dash.league"] = "Championnat",
+	["dash.fictional"] = "club fictif",
+	["dash.pos.GK"] = "GAR",
+	["dash.pos.DEF"] = "DEF",
+	["dash.pos.MID"] = "MIL",
+	["dash.pos.ATT"] = "ATT",
 }
