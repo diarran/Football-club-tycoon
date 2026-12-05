@@ -60,17 +60,50 @@ UIController.OnMatchResultClosed = nil -- function()
 UIController.OnSettingChanged = nil -- function(settingId, value)
 UIController.OnLanguageChanged = nil -- function(lang)
 
+-- Thème « Soir de match » : noir profond, or, touches de vert (actions) et
+-- de rouge (erreurs). Les dégradés et contours sont ajoutés par les outils
+-- de construction (button, card, goldGradient…).
 local COLORS = {
-	background = Color3.fromRGB(18, 24, 38),
-	panel = Color3.fromRGB(28, 36, 54),
-	card = Color3.fromRGB(40, 50, 72),
-	accent = Color3.fromRGB(46, 170, 90),
-	accentDark = Color3.fromRGB(30, 120, 64),
-	gold = Color3.fromRGB(245, 196, 66),
-	text = Color3.fromRGB(240, 244, 250),
-	muted = Color3.fromRGB(160, 170, 190),
-	error = Color3.fromRGB(220, 80, 80),
-	disabled = Color3.fromRGB(80, 86, 100),
+	background = Color3.fromRGB(10, 10, 12),
+	panel = Color3.fromRGB(14, 13, 11),
+	card = Color3.fromRGB(30, 28, 22),
+	cardDark = Color3.fromRGB(17, 17, 20),
+	header = Color3.fromRGB(48, 41, 22),
+	line = Color3.fromRGB(70, 60, 36),
+	track = Color3.fromRGB(42, 39, 32),
+	accent = Color3.fromRGB(40, 168, 88),
+	accentDark = Color3.fromRGB(28, 120, 62),
+	gold = Color3.fromRGB(242, 201, 76),
+	goldLight = Color3.fromRGB(255, 238, 170),
+	goldDark = Color3.fromRGB(156, 122, 30),
+	ink = Color3.fromRGB(22, 18, 10), -- texte sombre sur fond doré
+	orange = Color3.fromRGB(255, 122, 61),
+	win = Color3.fromRGB(31, 138, 68),
+	draw = Color3.fromRGB(91, 90, 85),
+	loss = Color3.fromRGB(192, 57, 43),
+	text = Color3.fromRGB(246, 243, 233),
+	muted = Color3.fromRGB(172, 162, 134),
+	error = Color3.fromRGB(214, 72, 58),
+	disabled = Color3.fromRGB(66, 63, 58),
+}
+
+-- Polices : titres et chiffres en Oswald (style sport), textes en Gotham.
+local FONT_TITLE = Enum.Font.Oswald
+
+-- Taille maximale du menu (grands écrans).
+local PANEL_MAX = Vector2.new(1040, 660)
+
+-- Icône de chaque onglet (devant son nom).
+local TAB_ICONS = {
+	Home = "🏠",
+	Stadium = "🏟️",
+	Creation = "🏗️",
+	Squad = "👕",
+	Management = "💼",
+	Matches = "📅",
+	Ranking = "🏆",
+	Prestige = "⭐",
+	Settings = "⚙️",
 }
 
 -- Nom affiché : clé « tab.<id> » de Locale.
@@ -111,6 +144,7 @@ local TAB_GAP = 4
 local shownWelcome = nil -- dernier résumé « Pendant ton absence… » affiché
 local shownEventWeek = nil -- dernier événement de la semaine annoncé
 local currentTab = "Home"
+local uiScaleObject -- UIScale de l'interface (setupScaling)
 local seenAchievements = nil -- succès débloqués au dernier profil reçu (annonce des nouveaux)
 local unlockedTabs = nil -- onglets ouverts au dernier profil reçu (annonce des déblocages)
 
@@ -145,6 +179,44 @@ local function padding(px: number)
 	})
 end
 
+-- Dégradé doré (or clair -> or -> or foncé) : fond blanc + ce dégradé.
+local function goldGradient(rotation: number?)
+	return create("UIGradient", {
+		Name = "Gold",
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, COLORS.goldLight),
+			ColorSequenceKeypoint.new(0.55, COLORS.gold),
+			ColorSequenceKeypoint.new(1, COLORS.goldDark),
+		}),
+		Rotation = rotation or 0,
+	})
+end
+
+-- Ombrage : éclaircit le haut et assombrit le bas de n'importe quelle couleur
+-- (effet « bouton de jeu » en relief).
+local function shade(darkness: number?)
+	local v = math.floor(255 * (1 - (darkness or 0.35)))
+	return create("UIGradient", {
+		Name = "Shade",
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(v, v, v)),
+		}),
+		Rotation = 90,
+	})
+end
+
+-- Contour fin (doré sombre par défaut), autour du cadre et jamais du texte.
+local function stroke(color: Color3?, thickness: number?, transparency: number?)
+	return create("UIStroke", {
+		Name = "Stroke",
+		Color = color or COLORS.line,
+		Thickness = thickness or 1,
+		Transparency = transparency or 0,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	})
+end
+
 local function label(text: string, props)
 	local base = {
 		BackgroundTransparency = 1,
@@ -167,20 +239,25 @@ local function button(text: string, onClick, props)
 	local base = {
 		AutoButtonColor = true,
 		BackgroundColor3 = COLORS.accent,
-		Font = Enum.Font.GothamBold,
+		Font = FONT_TITLE,
 		Text = text,
 		TextColor3 = COLORS.text,
-		TextSize = 18,
+		TextSize = 20,
 		Size = UDim2.new(0, 160, 0, 44), -- 44 px minimum : confortable au doigt
 	}
 	for key, value in props or {} do
 		base[key] = value
+	end
+	-- Texte sombre sur les boutons dorés (lisible).
+	if base.BackgroundColor3 == COLORS.gold and not (props and props.TextColor3) then
+		base.TextColor3 = COLORS.ink
 	end
 	-- Le texte rétrécit s'il est trop long (langues plus longues, petits écrans),
 	-- sans dépasser sa taille normale.
 	base.TextScaled = true
 	local instance = create("TextButton", base, {
 		corner(8),
+		shade(0.3),
 		create("UITextSizeConstraint", { MaxTextSize = base.TextSize, MinTextSize = 10 }),
 		create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }),
 	})
@@ -194,8 +271,10 @@ local function card(children, height: number?)
 		Size = UDim2.new(1, 0, 0, height or 0),
 		AutomaticSize = if height then Enum.AutomaticSize.None else Enum.AutomaticSize.Y,
 	}, {
-		corner(8),
-		padding(10),
+		corner(10),
+		shade(0.45),
+		stroke(),
+		padding(12),
 		create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		table.unpack(children),
 	})
@@ -206,6 +285,16 @@ local function formatCoins(amount: number): string
 	local text = string.format("%.0f", math.floor(amount))
 	local formatted = text:reverse():gsub("(%d%d%d)", "%1 "):reverse():gsub("^ ", "")
 	return formatted .. " FC"
+end
+
+-- Grand nombre lisible : 12 450 -> « 12 450 », 1 250 000 -> « 1,25 M ».
+local function formatCount(amount: number): string
+	amount = math.max(0, math.floor(amount or 0))
+	if amount >= 1000000 then
+		return (("%.2f"):format(amount / 1000000):gsub("%.?0+$", "")) .. " M"
+	end
+	local text = tostring(amount)
+	return (text:reverse():gsub("(%d%d%d)", "%1 "):reverse():gsub("^ ", ""))
 end
 
 local function divisionLabel(id: string): string
@@ -233,246 +322,9 @@ local function formatDuration(seconds: number): string
 	return T("time.m", { m = math.max(1, m) })
 end
 
--- Objectifs quotidiens et saison (accueil). daily = instantané de DailyService.
-local function dailyCards(daily)
-	if type(daily) ~= "table" then
-		return
-	end
-	card({
-		label(T("daily.title"), { Font = Enum.Font.GothamBold }),
-		label(T("daily.streak", { day = daily.cycleDay }), { TextColor3 = COLORS.gold }),
-		label(T("daily.next", { coins = formatCoins(daily.nextReward or 0) }), { TextColor3 = COLORS.muted }),
-	}).Parent = content
-
-	local missionLines = {
-		label(T("daily.missionsTitle"), { Font = Enum.Font.GothamBold }),
-	}
-	for _, mission in daily.missions or {} do
-		local name = T("mission." .. mission.id, { n = mission.target })
-		local line = if mission.done
-			then T("mission.lineDone", { mission = name, coins = formatCoins(mission.reward) })
-			else T("mission.line", {
-				mission = name,
-				progress = mission.progress,
-				target = mission.target,
-				coins = formatCoins(mission.reward),
-			})
-		table.insert(missionLines, label(line, {
-			Name = "Mission_" .. mission.id,
-			TextColor3 = if mission.done then COLORS.accent else COLORS.text,
-		}))
-	end
-	table.insert(missionLines, label(T("daily.resetIn", { time = formatDuration(daily.resetIn) }), { TextColor3 = COLORS.muted }))
-	local missionsCard = card(missionLines)
-	missionsCard.Name = "Missions"
-	missionsCard.Parent = content
-
-	local season = daily.season
-	if type(season) == "table" then
-		local lines = {
-			label(T("season.title"), { Font = Enum.Font.GothamBold }),
-			label(T("season.status", {
-				rank = season.rank,
-				total = #(season.rows or {}),
-				points = season.points,
-				time = formatDuration(season.endsIn),
-			}), { TextColor3 = COLORS.gold }),
-		}
-		for index, row in season.rows or {} do
-			table.insert(lines, label(("%d. %s · %d pts"):format(index, row.name, row.points), {
-				TextSize = 16,
-				Font = if row.me then Enum.Font.GothamBold else Enum.Font.Gotham,
-				TextColor3 = if row.me then COLORS.accent else COLORS.muted,
-			}))
-		end
-		table.insert(lines, label(T("season.rewardNow", { coins = formatCoins(season.reward or 0) }), { TextColor3 = COLORS.muted }))
-		table.insert(lines, label(T("season.info"), { TextColor3 = COLORS.muted, TextSize = 16 }))
-		if type(season.last) == "table" then
-			table.insert(lines, label(T("season.last", { rank = season.last.rank, coins = formatCoins(season.last.reward) }), {
-				TextColor3 = COLORS.muted,
-				TextSize = 16,
-			}))
-		end
-		local seasonCard = card(lines)
-		seasonCard.Name = "Season"
-		seasonCard.Parent = content
-	end
-end
-
--- Événement de la semaine (accueil). event = instantané d'EventService.
-local function eventCard(event)
-	if type(event) ~= "table" or type(event.theme) ~= "string" then
-		return
-	end
-	local endsIn = math.max(0, (state.eventEndsAt or 0) - os.clock())
-	local lines = {
-		label(T("event.title", { event = T("event.theme." .. event.theme) }), {
-			Font = Enum.Font.GothamBold,
-			TextColor3 = COLORS.gold,
-		}),
-		label(T("event.desc." .. event.theme), { TextSize = 16 }),
-		label(T("event.status", { points = event.points or 0, time = formatDuration(endsIn) }), { TextColor3 = COLORS.accent }),
-	}
-	local claimable = false
-	for index, tier in event.tiers or {} do
-		local reward = formatCoins(tier.coins)
-		if tier.cosmetic then
-			reward ..= " + " .. T("cosmetic." .. tier.cosmetic)
-		end
-		local key = if tier.claimed then "event.tierClaimed" elseif tier.reached then "event.tierReady" else "event.tier"
-		claimable = claimable or (tier.reached and not tier.claimed)
-		table.insert(lines, label(T(key, { n = index, points = tier.points, reward = reward }), {
-			Name = "EventTier_" .. index,
-			TextSize = 16,
-			TextColor3 = if tier.claimed then COLORS.muted elseif tier.reached then COLORS.gold else COLORS.text,
-		}))
-	end
-	if claimable then
-		table.insert(lines, button(T("event.claim"), function()
-			Net.Get("RequestEventClaim"):FireServer()
-		end, { Name = "EventClaim", Size = UDim2.new(0, 260, 0, 44), BackgroundColor3 = COLORS.gold }))
-	end
-	table.insert(lines, label(
-		if event.weekend
-			then T("event.cupNow", { percent = math.floor(((event.cupMultiplier or 1) - 1) * 100 + 0.5) })
-			else T("event.cupSoon", { time = formatDuration(math.max(0, (state.eventWeekendAt or 0) - os.clock())) }),
-		{ TextColor3 = COLORS.muted, TextSize = 16 }
-	))
-	local eventFrame = card(lines)
-	eventFrame.Name = "WeeklyEvent"
-	eventFrame.Parent = content
-end
-
 -- Contenu des onglets ---------------------------------------------------
 
 local renderers = {}
-
--- Carte « Soutiens le jeu » : favori, groupe Roblox (bonus unique), J'aime.
--- Les fenêtres de Roblox attendent la réponse du joueur : lancées à part.
-local function communityCard(profile)
-	local children = {
-		label(T("community.title"), { Font = Enum.Font.GothamBold }),
-		label(T("community.likeReminder"), { TextColor3 = COLORS.muted }),
-	}
-	local row = create("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44) }, {
-		create("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 8),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-	local placeId = game.PlaceId
-	if type(placeId) == "number" and placeId > 0 then
-		button(T("community.favorite"), function()
-			task.spawn(pcall, function()
-				game:GetService("AvatarEditorService"):PromptSetFavorite(placeId, Enum.AvatarItemType.Asset, true)
-			end)
-		end, { Name = "FavoriteButton", LayoutOrder = 1, Parent = row })
-	end
-	if Community.GroupEnabled() then
-		local claimed = profile.community and profile.community.groupRewardClaimed
-		button(
-			if claimed then T("community.group") else T("community.groupReward", { coins = formatCoins(Community.GROUP_REWARD) }),
-			function()
-				task.spawn(function()
-					local ok, status = pcall(function()
-						return game:GetService("GroupService"):PromptJoinAsync(Community.GROUP_ID)
-					end)
-					local joined = ok
-						and (status == Enum.GroupMembershipStatus.Joined or status == Enum.GroupMembershipStatus.AlreadyMember)
-					if joined and not claimed then
-						Net.Get("RequestGroupReward"):FireServer()
-					end
-				end)
-			end,
-			{ Name = "GroupButton", LayoutOrder = 2, Size = UDim2.new(0, 220, 0, 44), Parent = row }
-		)
-	end
-	if #row:GetChildren() > 1 then
-		table.insert(children, row)
-	end
-	card(children).Parent = content
-end
-
--- Réputation du club (Reputation.lua) et rappel d'une conférence de presse.
-local function reputationCard(profile)
-	local reputation = type(profile.reputation) == "table" and profile.reputation or nil
-	if not reputation then
-		return
-	end
-	local ratio = math.clamp((reputation.score or 0) / 100, 0, 1)
-	local bar = create("Frame", {
-		BackgroundColor3 = COLORS.panel,
-		Size = UDim2.new(1, 0, 0, 10),
-	}, {
-		corner(5),
-		create("Frame", {
-			Name = "Fill",
-			BackgroundColor3 = COLORS.gold,
-			Size = UDim2.fromScale(ratio, 1),
-		}, { corner(5) }),
-	})
-	local children = {
-		label(T("reputation.title"), { Font = Enum.Font.GothamBold }),
-		label(T("reputation.score", {
-			score = reputation.score or 0,
-			level = T("reputation.level." .. tostring(reputation.level or "unknown")),
-		}), { Name = "ReputationScore", TextColor3 = COLORS.gold, Font = Enum.Font.GothamBold }),
-		bar,
-		label(T("reputation.limits", { floor = reputation.floor or 0, cap = reputation.cap or 100 }), {
-			TextColor3 = COLORS.muted,
-			TextSize = 15,
-		}),
-		label(T("reputation.sponsorBonus", { percent = reputation.sponsorPercent or 0 }), {
-			TextColor3 = COLORS.muted,
-			TextSize = 15,
-		}),
-	}
-	local buzz = type(reputation.buzz) == "table" and reputation.buzz or nil
-	if buzz and (buzz.kind == "fans" or buzz.kind == "sponsors" or buzz.kind == "morale") then
-		table.insert(children, label(T("reputation.buzz." .. buzz.kind, {
-			matches = buzz.matches,
-			percent = math.floor((if buzz.kind == "fans" then Reputation.FANS_BUZZ else Reputation.SPONSOR_BUZZ) * 100 + 0.5),
-		}), { Name = "ReputationBuzz", TextSize = 15 }))
-	end
-	if (reputation.mood or 0) > 0 then
-		table.insert(children, label(T("reputation.mood", { percent = reputation.mood }), { Name = "ReputationMood", TextSize = 15 }))
-	end
-	if type(reputation.pending) == "table" then
-		local openKey = if reputation.pending.topic == Reputation.INTERVIEW then "interview.open" else "press.open"
-		table.insert(children, button(T(openKey), function()
-			UIController.ShowPress(reputation.pending)
-		end, { Name = "PressOpen", Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = COLORS.gold, TextColor3 = COLORS.background }))
-	end
-	local frame = card(children)
-	frame.Name = "ReputationCard"
-	frame.Parent = content
-end
-
--- Succès (AchievementService) : rappel sur l'accueil quand des primes attendent.
-local function achievementReminder(profile)
-	local achievements = profile.achievements
-	if type(achievements) ~= "table" or (achievements.ready or 0) <= 0 then
-		return
-	end
-	local coins = 0
-	for _, entry in achievements.list or {} do
-		if entry.unlocked and not entry.claimed then
-			coins += entry.reward
-		end
-	end
-	local reminder = card({
-		label(T("achievement.homeReady", { count = achievements.ready, coins = formatCoins(coins) }), {
-			Font = Enum.Font.GothamBold,
-			TextColor3 = COLORS.gold,
-		}),
-		button(T("achievement.homeOpen"), function()
-			UIController.OpenTab("Prestige")
-		end, { Name = "AchievementsOpen", Size = UDim2.new(0, 260, 0, 44), BackgroundColor3 = COLORS.gold }),
-	})
-	reminder.Name = "AchievementReminder"
-	reminder.Parent = content
-end
 
 -- Liste des succès (onglet Prestige), avec le bouton pour tout récupérer.
 local function achievementCards(profile)
@@ -527,28 +379,396 @@ local function achievementCards(profile)
 	end
 end
 
-function renderers.Home(profile)
-	local club = profile.club
-	local division = Divisions.Get(club.division)
-	local progress = if division and division.pointsToPromote
-		then T("home.pointsToPromote", { points = club.divisionPoints, needed = division.pointsToPromote })
-		else T("prestige.titleProgress", { points = club.divisionPoints, needed = Trophies.TITLE_POINTS })
-	local nextDivision = Divisions.GetNext(club.division)
-	if nextDivision and (nextDivision.promotionReward or 0) > 0 then
-		progress ..= " · " .. T("home.promotionReward", { coins = formatCoins(nextDivision.promotionReward) })
-	end
-	local stats = club.stats
+-- Tableau de bord du club (onglet Accueil), style « Soir de match » -------
+-- Bannière (écusson, nom, solde), 4 tuiles de chiffres clés, bandeaux dorés
+-- des actions à faire, puis missions, cadeau, saison et événement en deux
+-- colonnes (une seule sur téléphone). Tout est relu dans le profil envoyé
+-- par le serveur : rien n'est calculé ici.
 
-	-- Logo du jeu en tête de l'accueil : titre écrit, remplacé par l'image importée
-	-- (Brand) dès qu'elle est chargée.
-	local title = label(Brand.GAME_TITLE, {
-		Name = "Logo",
-		Font = Enum.Font.GothamBlack,
-		TextColor3 = COLORS.gold,
-		TextSize = 26,
-		TextXAlignment = Enum.TextXAlignment.Center,
+-- Largeur utile du contenu (unités de l'interface, avant UIScale), pour
+-- choisir entre 2 colonnes (PC, tablette, téléphone à l'horizontale) et 1.
+local function contentWidth(): number
+	local camera = workspace.CurrentCamera
+	local scale = (uiScaleObject and uiScaleObject.Scale) or 1
+	local viewportX = if camera then camera.ViewportSize.X else 1280
+	return math.min(viewportX * 0.92 / scale, PANEL_MAX.X) - 38
+end
+
+local DASH_WIDE = 640 -- au-delà : 2 colonnes, 4 tuiles par rangée
+
+-- Ordre d'affichage (UIListLayout trie par LayoutOrder).
+local dashOrder = 0
+local function put(parent: Instance, child: Instance): Instance
+	dashOrder += 1
+	child.LayoutOrder = dashOrder
+	child.Parent = parent
+	return child
+end
+
+local function vstack(name: string, gap: number?, props)
+	local frame = create("Frame", {
+		Name = name,
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+	}, {
+		create("UIListLayout", { Padding = UDim.new(0, gap or 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	title.Parent = content
+	for key, value in props or {} do
+		frame[key] = value
+	end
+	return frame
+end
+
+-- Texte d'une seule ligne, sans retour à la ligne automatique.
+local function line(text: string, props)
+	local base = {
+		AutomaticSize = Enum.AutomaticSize.None,
+		TextWrapped = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextYAlignment = Enum.TextYAlignment.Center,
+	}
+	for key, value in props or {} do
+		base[key] = value
+	end
+	return label(text, base)
+end
+
+-- Barre en segments dorés (niveau, progression).
+local function segmentBar(ratio: number, count: number, props)
+	local bar = create("Frame", {
+		Name = "Segments",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 8),
+	}, {
+		create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 3),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	for key, value in props or {} do
+		bar[key] = value
+	end
+	local filled = math.floor(math.clamp(ratio, 0, 1) * count + 0.5)
+	bar:SetAttribute("Filled", filled)
+	for index = 1, count do
+		local on = index <= filled
+		create("Frame", {
+			Name = "Segment" .. index,
+			LayoutOrder = index,
+			BorderSizePixel = 0,
+			BackgroundColor3 = if on then Color3.new(1, 1, 1) else COLORS.track,
+			Size = UDim2.new(1 / count, -3, 1, 0),
+			Parent = bar,
+		}, if on then { goldGradient(0) } else nil)
+	end
+	return bar
+end
+
+-- Barre de progression pleine (missions, événement).
+local function progressBar(ratio: number, color: Color3, height: number?)
+	return create("Frame", {
+		Name = "Progress",
+		BackgroundColor3 = COLORS.track,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, height or 7),
+	}, {
+		corner(3),
+		create("Frame", {
+			Name = "Fill",
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(math.clamp(ratio, 0, 1), 1),
+		}, { corner(3), shade(0.25) }),
+	})
+end
+
+-- Pastille arrondie (bannière) : division, humeur des supporters…
+local function chip(text: string, background: Color3, textColor: Color3, name: string?)
+	local frame = create("Frame", {
+		Name = name or "Chip",
+		BackgroundColor3 = background,
+		Size = UDim2.fromOffset(0, 26),
+		AutomaticSize = Enum.AutomaticSize.X,
+	}, {
+		corner(4),
+		create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }),
+		line(text, {
+			Name = "Text",
+			Font = FONT_TITLE,
+			TextSize = 15,
+			TextColor3 = textColor,
+			Size = UDim2.fromScale(0, 1),
+			AutomaticSize = Enum.AutomaticSize.X,
+			TextTruncate = Enum.TextTruncate.None,
+		}),
+	})
+	return frame
+end
+
+-- Cadre de section : en-tête (icône, titre, info à droite) et corps.
+local function section(icon: string, title: string, right: string?, name: string)
+	local box = create("Frame", {
+		Name = name,
+		BackgroundColor3 = COLORS.cardDark,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ClipsDescendants = true,
+	}, {
+		corner(10),
+		stroke(),
+		create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	local header = create("Frame", {
+		Name = "Header",
+		LayoutOrder = 1,
+		BackgroundColor3 = COLORS.header,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, 40),
+		Parent = box,
+	}, {
+		create("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 90, 90)),
+			}),
+		}),
+		line(icon, {
+			Name = "Icon",
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.fromOffset(24, 40),
+			TextSize = 18,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}),
+		line(title, {
+			Name = "Title",
+			Font = FONT_TITLE,
+			TextSize = 20,
+			Position = UDim2.fromOffset(42, 0),
+			Size = UDim2.new(if right then 0.62 else 1, -50, 1, 0),
+		}),
+		create("Frame", {
+			Name = "Rule",
+			BackgroundColor3 = COLORS.line,
+			BorderSizePixel = 0,
+			Position = UDim2.new(0, 0, 1, -1),
+			Size = UDim2.new(1, 0, 0, 1),
+		}),
+	})
+	if right then
+		line(right, {
+			Name = "Right",
+			TextSize = 14,
+			TextColor3 = COLORS.muted,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -12, 0, 0),
+			Size = UDim2.new(0.38, -12, 1, 0),
+			Parent = header,
+		})
+	end
+	local body = vstack("Body", 8, { LayoutOrder = 2, Parent = box })
+	create("UIPadding", {
+		PaddingTop = UDim.new(0, 10),
+		PaddingBottom = UDim.new(0, 12),
+		PaddingLeft = UDim.new(0, 14),
+		PaddingRight = UDim.new(0, 14),
+		Parent = body,
+	})
+	return box, body
+end
+
+-- Écusson doré dessiné (sigle du club), remplacé par l'image importée (Brand).
+local function dashCrest(profile, size: Vector2)
+	local frame = create("Frame", {
+		Name = "DashCrest",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Size = UDim2.fromOffset(size.X, size.Y),
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(0.22, 0) }),
+		goldGradient(90),
+		create("Frame", {
+			Name = "Inner",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, -10, 1, -10),
+			BackgroundColor3 = Color3.fromRGB(14, 14, 14),
+		}, {
+			create("UICorner", { CornerRadius = UDim.new(0.2, 0) }),
+			line("★ ★ ★", {
+				Name = "Stars",
+				Font = FONT_TITLE,
+				TextSize = 11,
+				TextColor3 = COLORS.gold,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Position = UDim2.fromScale(0, 0.1),
+				Size = UDim2.fromScale(1, 0.2),
+			}),
+			line(Brand.Tag(profile.club.name), {
+				Name = "Tag",
+				Font = FONT_TITLE,
+				TextScaled = true,
+				TextColor3 = COLORS.gold,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Position = UDim2.fromScale(0.1, 0.3),
+				Size = UDim2.fromScale(0.8, 0.45),
+			}),
+		}),
+	})
+	local identity = type(profile.identity) == "table" and profile.identity or nil
+	local slot = player:GetAttribute("ClubSlot")
+	local crestIndex = if identity and ClubIdentity.ValidCrest(identity.crest) then identity.crest else slot
+	local image = Brand.CrestImage(crestIndex)
+	if image then
+		local picture = create("ImageLabel", {
+			Name = "Image",
+			BackgroundTransparency = 1,
+			Image = image,
+			ScaleType = Enum.ScaleType.Fit,
+			Size = UDim2.fromScale(1, 1),
+			Visible = false,
+			ZIndex = 2,
+			Parent = frame,
+		})
+		Brand.ShowWhenLoaded(picture, function(loaded)
+			picture.Visible = loaded
+			frame.Inner.Visible = not loaded
+			frame.BackgroundTransparency = if loaded then 1 else 0
+		end)
+	end
+	return frame
+end
+
+-- Fond de la bannière : photo du stade (Brand.BANNER_ASSET_ID) ou, en
+-- attendant, un stade dessiné (tribunes dorées et pelouse rayée).
+local function heroBackground(hero: Frame)
+	local drawn = create("Frame", {
+		Name = "Drawn",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		Parent = hero,
+	})
+	local stands = create("Frame", {
+		Name = "Stands",
+		BackgroundColor3 = Color3.fromRGB(70, 56, 24),
+		BorderSizePixel = 0,
+		Position = UDim2.fromScale(0.3, 0),
+		Size = UDim2.fromScale(0.7, 0.6),
+		Parent = drawn,
+	}, { shade(0.5) })
+	for row = 1, 6 do
+		create("Frame", {
+			Name = "Row" .. row,
+			BackgroundColor3 = COLORS.gold,
+			BackgroundTransparency = 0.75,
+			BorderSizePixel = 0,
+			Position = UDim2.fromScale(0, row / 7),
+			Size = UDim2.new(1, 0, 0, 2),
+			Parent = stands,
+		})
+	end
+	local pitch = create("Frame", {
+		Name = "Pitch",
+		BackgroundColor3 = Color3.fromRGB(44, 120, 58),
+		BorderSizePixel = 0,
+		Position = UDim2.fromScale(0.3, 0.6),
+		Size = UDim2.fromScale(0.7, 0.4),
+		Parent = drawn,
+	})
+	for stripe = 0, 6, 2 do
+		create("Frame", {
+			Name = "Stripe" .. stripe,
+			BackgroundColor3 = Color3.fromRGB(36, 104, 50),
+			BorderSizePixel = 0,
+			Position = UDim2.fromScale(stripe / 7, 0),
+			Size = UDim2.fromScale(1 / 7, 1),
+			Parent = pitch,
+		})
+	end
+	create("Frame", {
+		Name = "CenterCircle",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.55, 0.75),
+		Size = UDim2.fromOffset(110, 40),
+		Parent = pitch,
+	}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }), stroke(Color3.new(1, 1, 1), 2, 0.55) })
+	local image = Brand.BannerImage()
+	if image then
+		local photo = create("ImageLabel", {
+			Name = "Photo",
+			BackgroundTransparency = 1,
+			Image = image,
+			ScaleType = Enum.ScaleType.Crop,
+			Size = UDim2.fromScale(1, 1),
+			Visible = false,
+			Parent = hero,
+		})
+		Brand.ShowWhenLoaded(photo, function(loaded)
+			photo.Visible = loaded
+			drawn.Visible = not loaded
+		end)
+	end
+	-- Voile noir à gauche pour que le nom reste lisible.
+	create("Frame", {
+		Name = "Shadow",
+		BackgroundColor3 = Color3.fromRGB(6, 6, 8),
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+		Parent = hero,
+	}, {
+		create("UIGradient", { Transparency = NumberSequence.new(0.04, 0.75) }),
+	})
+end
+
+-- Bannière du club : écusson, titre du jeu, nom, pastilles, solde.
+local function dashHero(profile, wide: boolean)
+	local club = profile.club
+	local hero = create("Frame", {
+		Name = "Hero",
+		BackgroundColor3 = Color3.fromRGB(12, 14, 12),
+		Size = UDim2.new(1, 0, 0, if wide then 156 else 232),
+		ClipsDescendants = true,
+	}, { corner(12), stroke(COLORS.goldDark, 1, 0.3) })
+	heroBackground(hero)
+	if wide then
+		-- Deux traits dorés en biais (signature du style).
+		for index, spec in { { x = 0.6, w = 14, t = 0.1 }, { x = 0.6, w = 5, t = 0.4 } } do
+			create("Frame", {
+				Name = "Slash" .. index,
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = spec.t,
+				BorderSizePixel = 0,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(spec.x, (index - 1) * 22, 0.5, 0),
+				Rotation = 18,
+				Size = UDim2.fromOffset(spec.w, 220),
+				Parent = hero,
+			}, { goldGradient(90) })
+		end
+	end
+
+	local crest = dashCrest(profile, Vector2.new(88, 100))
+	crest.Position = UDim2.fromOffset(20, 26)
+	crest.Parent = hero
+
+	local textBox = create("Frame", {
+		Name = "Identity",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(124, 22),
+		Size = UDim2.new(if wide then 0.6 else 1, if wide then -130 else -136, 0, 110),
+		Parent = hero,
+	})
+	-- Titre du jeu (texte), remplacé par le logo importé quand il est chargé.
+	local title = line(Brand.GAME_TITLE, {
+		Name = "Logo",
+		Font = FONT_TITLE,
+		TextSize = 15,
+		TextColor3 = COLORS.gold,
+		Size = UDim2.new(1, 0, 0, 20),
+		Parent = textBox,
+	})
 	local logo = Brand.LogoImage()
 	if logo then
 		local logoImage = create("ImageLabel", {
@@ -556,97 +776,904 @@ function renderers.Home(profile)
 			BackgroundTransparency = 1,
 			Image = logo,
 			ScaleType = Enum.ScaleType.Fit,
-			Size = UDim2.new(1, 0, 0, 72),
+			Size = UDim2.fromOffset(150, 22),
 			Visible = false,
-			Parent = content,
+			Parent = textBox,
 		})
 		Brand.ShowWhenLoaded(logoImage, function(loaded)
 			logoImage.Visible = loaded
 			title.Visible = not loaded
 		end)
 	end
+	local name = line(club.name, {
+		Name = "ClubName",
+		Font = FONT_TITLE,
+		TextScaled = true,
+		TextSize = 44,
+		Position = UDim2.fromOffset(0, 22),
+		Size = UDim2.new(1, 0, 0, 50),
+		Parent = textBox,
+	})
+	create("UITextSizeConstraint", { MaxTextSize = 44, MinTextSize = 20, Parent = name })
 
-	card({
-		label(club.name, { Font = Enum.Font.GothamBold, TextSize = 24 }),
-		label(divisionLabel(club.division) .. " · " .. progress, { TextColor3 = COLORS.muted }),
-		label(
-			T("home.balance", { coins = formatCoins(profile.coins) }),
-			{ TextColor3 = COLORS.gold, Font = Enum.Font.GothamBold }
-		),
-		label(
-			T("home.record", {
-				played = stats.played,
-				wins = stats.wins,
-				draws = stats.draws,
-				losses = stats.losses,
-				goals = stats.goalsFor,
+	local chips = create("Frame", {
+		Name = "Chips",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(0, 78),
+		Size = UDim2.new(1, 0, 0, 26),
+		ClipsDescendants = true,
+		Parent = textBox,
+	}, {
+		create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local division = chip(divisionLabel(club.division), Color3.new(1, 1, 1), COLORS.ink, "DivisionChip")
+	goldGradient(0).Parent = division
+	put(chips, division)
+	if profile.temporary then
+		put(chips, chip(T("hud.testMode"), COLORS.disabled, COLORS.text, "TestChip"))
+	end
+	local reputation = type(profile.reputation) == "table" and profile.reputation or nil
+	local buzz = reputation and type(reputation.buzz) == "table" and reputation.buzz or nil
+	if buzz and (buzz.kind == "fans" or buzz.kind == "sponsors" or buzz.kind == "morale") then
+		put(chips, chip(T("dash.buzz." .. buzz.kind), COLORS.orange, COLORS.text, "BuzzChip"))
+	end
+	if reputation and (reputation.mood or 0) > 0 then
+		put(chips, chip(T("dash.mood"), Color3.fromRGB(16, 40, 24), Color3.fromRGB(150, 228, 165), "MoodChip"))
+	end
+
+	-- Solde du club : grand chiffre doré dans un cadre noir.
+	local balance = create("Frame", {
+		Name = "Balance",
+		BackgroundColor3 = Color3.fromRGB(6, 6, 8),
+		BackgroundTransparency = 0.2,
+		AnchorPoint = if wide then Vector2.new(1, 0) else Vector2.new(0, 1),
+		Position = if wide then UDim2.new(1, -18, 0, 26) else UDim2.new(0, 14, 1, -12),
+		Size = if wide then UDim2.fromOffset(270, 100) else UDim2.new(1, -28, 0, 92),
+		Parent = hero,
+	}, {
+		corner(10),
+		stroke(COLORS.gold, 1, 0.35),
+		line(T("dash.balance"), {
+			Name = "Caption",
+			Font = FONT_TITLE,
+			TextSize = 14,
+			TextColor3 = COLORS.gold,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Position = UDim2.fromOffset(14, 8),
+			Size = UDim2.new(1, -28, 0, 18),
+		}),
+	})
+	local coinText = if profile.adminUnlimited then T("admin.infiniteCoins") else formatCoins(profile.coins)
+	local amount = line(coinText, {
+		Name = "Amount",
+		Font = FONT_TITLE,
+		TextScaled = true,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Position = UDim2.fromOffset(14, 28),
+		Size = UDim2.new(1, -28, 0, 46),
+		Parent = balance,
+	}, nil)
+	create("UITextSizeConstraint", { MaxTextSize = 42, MinTextSize = 16, Parent = amount })
+	goldGradient(90).Parent = amount
+	return hero
+end
+
+-- Tuile de chiffre clé : icône, légende, grand chiffre, barre, détail.
+local function statTile(name: string, icon: string, caption: string)
+	local tile = create("Frame", {
+		Name = name,
+		BackgroundColor3 = COLORS.card,
+		ClipsDescendants = true,
+	}, {
+		corner(8),
+		shade(0.5),
+		stroke(),
+		create("Frame", {
+			Name = "Accent",
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Size = UDim2.new(0, 4, 1, 0),
+		}, { goldGradient(90) }),
+		create("Frame", {
+			Name = "Icon",
+			BackgroundColor3 = Color3.fromRGB(44, 37, 20),
+			Position = UDim2.fromOffset(14, 10),
+			Size = UDim2.fromOffset(30, 30),
+		}, {
+			create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			stroke(COLORS.goldDark),
+			line(icon, { Size = UDim2.fromScale(1, 1), TextSize = 15, TextXAlignment = Enum.TextXAlignment.Center }),
+		}),
+		line(caption, {
+			Name = "Caption",
+			Font = FONT_TITLE,
+			TextSize = 16,
+			TextColor3 = COLORS.muted,
+			Position = UDim2.fromOffset(52, 10),
+			Size = UDim2.new(1, -60, 0, 30),
+		}),
+	})
+	return tile
+end
+
+local function tileValue(tile: Frame, big: string, small: string?, color: Color3?)
+	local text = big
+	if small then
+		text ..= ('<font size="17" color="#8D846D"> %s</font>'):format(small)
+	end
+	line(text, {
+		Name = "Value",
+		Font = FONT_TITLE,
+		RichText = true,
+		TextSize = 36,
+		TextColor3 = color or COLORS.text,
+		Position = UDim2.fromOffset(14, 46),
+		Size = UDim2.new(1, -28, 0, 38),
+		Parent = tile,
+	})
+end
+
+local function tileDetail(tile: Frame, text: string, y: number?, name: string?)
+	return label(text, {
+		Name = name or "Detail",
+		TextSize = 14,
+		TextColor3 = COLORS.muted,
+		Position = UDim2.fromOffset(14, y or 100),
+		Size = UDim2.new(1, -28, 0, 18),
+		AutomaticSize = Enum.AutomaticSize.None,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = tile,
+	})
+end
+
+-- Les 4 tuiles : montée (ou titre en D1), réputation, bilan, trophées.
+local function dashTiles(profile, columns: number)
+	local club = profile.club
+	local stats = club.stats
+	local grid = create("Frame", {
+		Name = "Tiles",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, if columns >= 4 then 134 else 278),
+	}, {
+		create("UIGridLayout", {
+			CellPadding = UDim2.fromOffset(10, 10),
+			CellSize = UDim2.new(1 / columns, -10 + 10 / columns, 0, 134),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+
+	-- Montée : points de division (titre de champion en Division 1).
+	local division = Divisions.Get(club.division)
+	local nextDivision = Divisions.GetNext(club.division)
+	local needed = if division and division.pointsToPromote then division.pointsToPromote else Trophies.TITLE_POINTS
+	local caption = if nextDivision then T("dash.promotion", { tier = nextDivision.tier }) else T("dash.title")
+	local promo = statTile("PromotionTile", "⬆️", caption)
+	tileValue(promo, tostring(club.divisionPoints), "/ " .. needed .. " pts")
+	put(grid, promo)
+	segmentBar((club.divisionPoints or 0) / math.max(1, needed), 10, { Position = UDim2.fromOffset(14, 88), Size = UDim2.new(1, -28, 0, 8), Parent = promo })
+	tileDetail(promo, if nextDivision and (nextDivision.promotionReward or 0) > 0
+		then T("dash.promotionReward", { coins = formatCoins(nextDivision.promotionReward) })
+		else T("dash.titleSub", { needed = Trophies.TITLE_POINTS }), 104)
+
+	-- Réputation (même échelle que Reputation.lua : 0 à 100).
+	local reputation = type(profile.reputation) == "table" and profile.reputation or nil
+	if reputation then
+		local tile = statTile("ReputationCard", "⭐", T("reputation.title"))
+		tileValue(tile, tostring(reputation.score or 0), "/ 100", COLORS.gold)
+		put(grid, tile)
+		segmentBar((reputation.score or 0) / 100, 10, { Position = UDim2.fromOffset(14, 88), Size = UDim2.new(1, -28, 0, 8), Parent = tile })
+		tileDetail(tile, T("reputation.score", {
+			score = reputation.score or 0,
+			level = T("reputation.level." .. tostring(reputation.level or "unknown")),
+		}) .. " · " .. T("dash.sponsors", { percent = reputation.sponsorPercent or 0 }), 104, "ReputationScore")
+	end
+
+	-- Bilan : victoires, nuls, défaites en blocs de couleur.
+	local record = statTile("RecordTile", "⚽", T("dash.record", { played = stats.played }))
+	put(grid, record)
+	local blocks = create("Frame", {
+		Name = "Blocks",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(14, 48),
+		Size = UDim2.new(1, -28, 0, 36),
+		Parent = record,
+	}, {
+		create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 5),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	for index, entry in {
+		{ key = "w", value = stats.wins, color = COLORS.win },
+		{ key = "d", value = stats.draws, color = COLORS.draw },
+		{ key = "l", value = stats.losses, color = COLORS.loss },
+	} do
+		create("Frame", {
+			Name = "Block_" .. entry.key,
+			LayoutOrder = index,
+			BackgroundColor3 = entry.color,
+			Size = UDim2.new(1 / 3, -4, 1, 0),
+			Parent = blocks,
+		}, {
+			corner(4),
+			shade(0.3),
+			line(tostring(entry.value or 0) .. " " .. T("dash.wdl." .. entry.key), {
+				Font = FONT_TITLE,
+				TextScaled = true,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Size = UDim2.fromScale(1, 1),
+			}, nil),
+		})
+	end
+	local trophyCount = if type(profile.trophies) == "table" then #profile.trophies else 0
+	tileDetail(record, T("dash.goals", { goals = stats.goalsFor or 0 })
+		.. (if type(profile.fans) == "table" then " · " .. T("dash.trophyCount", { n = trophyCount }) else ""), 104)
+
+	-- Fans du club (profile.fans, envoyé par le serveur quand il existe) :
+	-- tuile en tête de rangée. Sinon, trophées gagnés et taille de l'effectif.
+	local fans = type(profile.fans) == "table" and tonumber(profile.fans.count) or nil
+	if fans then
+		local tile = statTile("FansTile", "📣", T("dash.fans"))
+		tileValue(tile, formatCount(fans), nil, COLORS.gold)
+		tile.LayoutOrder = -1
+		tile.Parent = grid
+		local trend = tonumber(profile.fans.trend)
+		tileDetail(tile, if trend and trend ~= 0
+			then T(if trend > 0 then "dash.fansUp" else "dash.fansDown", { n = formatCount(math.abs(trend)) })
+			else T("dash.fansHint"), 104)
+		return grid
+	end
+	local trophies = statTile("TrophyTile", "🏆", T("dash.trophies"))
+	tileValue(trophies, tostring(if type(profile.trophies) == "table" then #profile.trophies else 0), nil, COLORS.gold)
+	put(grid, trophies)
+	tileDetail(trophies, T("dash.squad", { n = if type(profile.squad) == "table" then #profile.squad else 0 }), 104)
+	return grid
+end
+
+-- Bandeau doré d'une action à faire tout de suite.
+local function actionBanner(name: string, icon: string, title: string, buttonText: string, onClick, buttonName: string)
+	local banner = create("Frame", {
+		Name = name,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Size = UDim2.new(1, 0, 0, 68),
+	}, {
+		corner(10),
+		goldGradient(0),
+		create("Frame", {
+			Name = "Icon",
+			BackgroundColor3 = COLORS.ink,
+			Position = UDim2.fromOffset(12, 14),
+			Size = UDim2.fromOffset(40, 40),
+		}, {
+			create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			line(icon, { Size = UDim2.fromScale(1, 1), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center }),
+		}),
+	})
+	local text = label(title, {
+		Name = "Title",
+		Font = FONT_TITLE,
+		TextColor3 = COLORS.ink,
+		TextScaled = true,
+		AutomaticSize = Enum.AutomaticSize.None,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		Position = UDim2.fromOffset(62, 6),
+		Size = UDim2.new(1, -230, 1, -12),
+		Parent = banner,
+	})
+	create("UITextSizeConstraint", { MaxTextSize = 19, MinTextSize = 11, Parent = text })
+	button(buttonText, onClick, {
+		Name = buttonName,
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -12, 0.5, 0),
+		Size = UDim2.fromOffset(150, 46),
+		BackgroundColor3 = COLORS.ink,
+		TextColor3 = COLORS.goldLight,
+		Parent = banner,
+	})
+	return banner
+end
+
+local function dashActions(profile, wide: boolean)
+	local banners = {}
+	local achievements = profile.achievements
+	if type(achievements) == "table" and (achievements.ready or 0) > 0 then
+		local coins = 0
+		for _, entry in achievements.list or {} do
+			if entry.unlocked and not entry.claimed then
+				coins += entry.reward
+			end
+		end
+		table.insert(banners, actionBanner("AchievementReminder", "🏅",
+			T("achievement.homeReady", { count = achievements.ready, coins = formatCoins(coins) }),
+			T("achievement.homeOpen"), function()
+				UIController.OpenTab("Prestige")
+			end, "AchievementsOpen"))
+	end
+	local reputation = type(profile.reputation) == "table" and profile.reputation or nil
+	if reputation and type(reputation.pending) == "table" then
+		local pending = reputation.pending
+		local openKey = if pending.topic == Reputation.INTERVIEW then "interview.open" else "press.open"
+		table.insert(banners, actionBanner("PressReminder", if pending.topic == Reputation.INTERVIEW then "🎙️" else "🎤",
+			T(openKey), T("dash.answer"), function()
+				UIController.ShowPress(pending)
+			end, "PressOpen"))
+	end
+	if #banners == 0 then
+		return nil
+	end
+	local columns = if wide and #banners > 1 then 2 else 1
+	local rows = math.ceil(#banners / columns)
+	local grid = create("Frame", {
+		Name = "Actions",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, rows * 68 + (rows - 1) * 10),
+	}, {
+		create("UIGridLayout", {
+			CellPadding = UDim2.fromOffset(10, 10),
+			CellSize = UDim2.new(1 / columns, -10 + 10 / columns, 0, 68),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	for _, banner in banners do
+		put(grid, banner)
+	end
+	return grid
+end
+
+-- Missions du jour (barres vertes) et cadeau de connexion (7 cases).
+local function dashMissions(daily, parent: Instance)
+	local box, body = section("🎯", T("daily.missionsTitle"),
+		T("daily.resetIn", { time = formatDuration(daily.resetIn) }), "Missions")
+	for _, mission in daily.missions or {} do
+		local row = create("Frame", {
+			Name = "Mission_" .. mission.id,
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 40),
+		})
+		line(T("mission." .. mission.id, { n = mission.target }), {
+			Name = "Name",
+			TextSize = 16,
+			TextColor3 = if mission.done then COLORS.muted else COLORS.text,
+			Size = UDim2.new(1, -170, 0, 24),
+			Parent = row,
+		})
+		line(if mission.done
+			then "✓ " .. T("dash.done")
+			else ("%d / %d"):format(mission.progress or 0, mission.target or 0), {
+			Name = "Count",
+			Font = FONT_TITLE,
+			TextSize = 17,
+			TextColor3 = if mission.done then Color3.fromRGB(95, 217, 122) else COLORS.text,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -96, 0, 0),
+			Size = UDim2.fromOffset(70, 24),
+			Parent = row,
+		})
+		create("Frame", {
+			Name = "Reward",
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 0, 0, 1),
+			Size = UDim2.fromOffset(88, 22),
+			Parent = row,
+		}, {
+			corner(4),
+			goldGradient(90),
+			line("+" .. formatCoins(mission.reward or 0), {
+				Font = FONT_TITLE,
+				TextScaled = true,
+				TextColor3 = COLORS.ink,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Size = UDim2.fromScale(1, 1),
 			}),
-			{ TextColor3 = COLORS.muted }
-		),
-	}).Parent =
-		content
+		})
+		local bar = progressBar(
+			if mission.done then 1 else (mission.progress or 0) / math.max(1, mission.target or 1),
+			COLORS.accent
+		)
+		bar.Position = UDim2.fromOffset(0, 30)
+		bar.Parent = row
+		put(body, row)
+	end
 
-	reputationCard(profile)
-	achievementReminder(profile)
-	eventCard(profile.event)
-	dailyCards(profile.daily)
+	-- Cadeau du jour : série de connexions sur 7 jours.
+	put(body, line(T("daily.title") .. " · " .. T("daily.streak", { day = daily.cycleDay }), {
+		Name = "GiftTitle",
+		Font = FONT_TITLE,
+		TextSize = 17,
+		TextColor3 = COLORS.gold,
+		Size = UDim2.new(1, 0, 0, 24),
+	}))
+	local days = create("Frame", {
+		Name = "GiftDays",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 40),
+	}, {
+		create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	for day = 1, 7 do
+		local today = day == daily.cycleDay
+		local past = day < (daily.cycleDay or 0)
+		local cell = create("Frame", {
+			Name = "Day" .. day,
+			LayoutOrder = day,
+			BackgroundColor3 = if today then Color3.new(1, 1, 1) elseif past then Color3.fromRGB(46, 38, 18) else COLORS.card,
+			Size = UDim2.new(1 / 7, -6, 1, 0),
+			Parent = days,
+		}, {
+			corner(6),
+			stroke(if past or today then COLORS.goldDark else COLORS.line),
+			line(if day == 7 then "🎁" else tostring(day), {
+				Font = FONT_TITLE,
+				TextSize = 18,
+				TextColor3 = if today then COLORS.ink elseif past then COLORS.gold else COLORS.muted,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Size = UDim2.fromScale(1, 1),
+			}),
+		})
+		if today then
+			goldGradient(90).Parent = cell
+		end
+	end
+	put(body, days)
+	put(body, label(T("daily.next", { coins = formatCoins(daily.nextReward or 0) }), {
+		TextSize = 14,
+		TextColor3 = COLORS.muted,
+	}))
+	put(parent, box)
+end
 
+-- Saison de la semaine : tableau façon championnat, ton club en doré.
+local function dashSeason(season, parent: Instance)
+	local box, body = section("📊", T("season.title"),
+		T("dash.endsIn", { time = formatDuration(season.endsIn) }), "Season")
+	put(body, label(T("season.status", {
+		rank = season.rank,
+		total = #(season.rows or {}),
+		points = season.points,
+		time = formatDuration(season.endsIn),
+	}), { TextColor3 = COLORS.gold, TextSize = 15 }))
+	for index, row in season.rows or {} do
+		local frame = create("Frame", {
+			Name = "Row" .. index,
+			BackgroundColor3 = if row.me then COLORS.header else COLORS.cardDark,
+			BackgroundTransparency = if row.me then 0 else 1,
+			Size = UDim2.new(1, 0, 0, 32),
+		}, {
+			corner(4),
+			create("Frame", {
+				Name = "Rank",
+				BackgroundColor3 = if index == 1 then Color3.new(1, 1, 1) else COLORS.track,
+				Position = UDim2.fromOffset(6, 5),
+				Size = UDim2.fromOffset(22, 22),
+			}, {
+				corner(3),
+				line(tostring(index), {
+					Font = FONT_TITLE,
+					TextSize = 14,
+					TextColor3 = if index == 1 then COLORS.ink else COLORS.text,
+					TextXAlignment = Enum.TextXAlignment.Center,
+					Size = UDim2.fromScale(1, 1),
+				}),
+			}),
+			line(row.name, {
+				Name = "Club",
+				Font = if row.me then Enum.Font.GothamBold else Enum.Font.Gotham,
+				TextSize = 15,
+				TextColor3 = if row.me then COLORS.goldLight else COLORS.text,
+				Position = UDim2.fromOffset(38, 0),
+				Size = UDim2.new(1, -110, 1, 0),
+			}),
+			line(("%d pts"):format(row.points or 0), {
+				Name = "Points",
+				Font = FONT_TITLE,
+				TextSize = 16,
+				TextColor3 = if row.me then COLORS.gold else COLORS.text,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -8, 0, 0),
+				Size = UDim2.fromOffset(70, 32),
+			}),
+		})
+		if index == 1 then
+			goldGradient(90).Parent = frame.Rank
+		end
+		put(body, frame)
+	end
+	put(body, label(T("season.rewardNow", { coins = formatCoins(season.reward or 0) }), { TextColor3 = COLORS.gold, TextSize = 15 }))
+	put(body, label(T("season.info"), { TextColor3 = COLORS.muted, TextSize = 14 }))
+	if type(season.last) == "table" then
+		put(body, label(T("season.last", { rank = season.last.rank, coins = formatCoins(season.last.reward) }), {
+			TextColor3 = COLORS.muted,
+			TextSize = 14,
+		}))
+	end
+	put(parent, box)
+end
+
+-- Maillots les plus vendus (profile.fans.jerseys : { name, sold }), du
+-- plus vendu au moins vendu. Rien tant que le serveur n'envoie pas la liste.
+local function dashJerseys(fans, parent: Instance)
+	local jerseys = type(fans) == "table" and type(fans.jerseys) == "table" and fans.jerseys or nil
+	if not jerseys or #jerseys == 0 then
+		return
+	end
+	local box, body = section("👕", T("dash.jerseys"), nil, "Jerseys")
+	for index, entry in jerseys do
+		if index > 5 then
+			break
+		end
+		put(body, create("Frame", {
+			Name = "Jersey" .. index,
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 28),
+		}, {
+			line(("%d. %s"):format(index, tostring(entry.name)), {
+				Name = "Player",
+				TextSize = 15,
+				TextColor3 = if index == 1 then COLORS.goldLight else COLORS.text,
+				Size = UDim2.new(1, -120, 1, 0),
+			}),
+			line(T("dash.sold", { n = formatCount(tonumber(entry.sold) or 0) }), {
+				Name = "Sold",
+				Font = FONT_TITLE,
+				TextSize = 16,
+				TextColor3 = COLORS.gold,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.fromScale(1, 0),
+				Size = UDim2.new(0, 120, 1, 0),
+			}),
+		}))
+	end
+	put(parent, box)
+end
+
+-- Événement de la semaine : barre orange vers le dernier palier, paliers.
+local function dashEvent(event, parent: Instance)
+	local endsIn = math.max(0, (state.eventEndsAt or 0) - os.clock())
+	local box, body = section("⚡", T("event.title", { event = T("event.theme." .. event.theme) }),
+		nil, "WeeklyEvent")
+	box.Header.BackgroundColor3 = Color3.fromRGB(80, 36, 16)
+	put(body, label(T("event.desc." .. event.theme), { TextSize = 15 }))
+	put(body, label(T("event.status", { points = event.points or 0, time = formatDuration(endsIn) }), {
+		TextColor3 = COLORS.orange,
+		TextSize = 15,
+		Font = Enum.Font.GothamBold,
+	}))
+	local maxPoints = 1
+	for _, tier in event.tiers or {} do
+		maxPoints = math.max(maxPoints, tier.points or 0)
+	end
+	put(body, progressBar((event.points or 0) / maxPoints, COLORS.orange, 9))
+	local claimable = false
+	for index, tier in event.tiers or {} do
+		local reward = formatCoins(tier.coins)
+		if tier.cosmetic then
+			reward ..= " + " .. T("cosmetic." .. tier.cosmetic)
+		end
+		local key = if tier.claimed then "event.tierClaimed" elseif tier.reached then "event.tierReady" else "event.tier"
+		claimable = claimable or (tier.reached and not tier.claimed)
+		put(body, label((if tier.claimed then "✅ " elseif tier.reached then "🎁 " else "▫️ ") .. T(key, {
+			n = index,
+			points = tier.points,
+			reward = reward,
+		}), {
+			Name = "EventTier_" .. index,
+			TextSize = 14,
+			TextColor3 = if tier.claimed then COLORS.muted elseif tier.reached then COLORS.gold else COLORS.text,
+		}))
+	end
+	if claimable then
+		put(body, button(T("event.claim"), function()
+			Net.Get("RequestEventClaim"):FireServer()
+		end, { Name = "EventClaim", Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = COLORS.gold }))
+	end
+	put(body, label(
+		if event.weekend
+			then T("event.cupNow", { percent = math.floor(((event.cupMultiplier or 1) - 1) * 100 + 0.5) })
+			else T("event.cupSoon", { time = formatDuration(math.max(0, (state.eventWeekendAt or 0) - os.clock())) }),
+		{ TextColor3 = COLORS.muted, TextSize = 14 }
+	))
+	put(parent, box)
+end
+
+-- Nom du club (renommer) : filtré par le serveur.
+local function dashRename(parent: Instance)
+	local box, body = section("✏️", T("home.clubNameTitle"), nil, "ClubNameCard")
 	local nameBox = create("TextBox", {
-		BackgroundColor3 = COLORS.panel,
+		Name = "NameBox",
+		BackgroundColor3 = COLORS.card,
 		ClearTextOnFocus = false,
 		Font = Enum.Font.Gotham,
 		PlaceholderText = T("home.newNamePlaceholder"),
+		PlaceholderColor3 = COLORS.muted,
 		Text = "",
 		TextColor3 = COLORS.text,
 		TextSize = 18,
 		Size = UDim2.new(1, -170, 0, 44),
-	}, { corner(8) })
+	}, { corner(8), stroke(), create("UIPadding", { PaddingLeft = UDim.new(0, 10) }) })
 	local renameButton = button(T("home.rename"), function()
 		Net.Get("RequestRename"):FireServer(nameBox.Text)
 	end, { Position = UDim2.new(1, -160, 0, 0) })
-
-	card({
-		label(T("home.clubNameTitle"), { Font = Enum.Font.GothamBold }),
-		create(
-			"Frame",
-			{ BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44) },
-			{ nameBox, renameButton }
-		),
-	}).Parent =
-		content
-
-	communityCard(profile)
+	put(body, create("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44) }, { nameBox, renameButton }))
+	put(parent, box)
 end
 
+-- Soutiens le jeu : favori, groupe Roblox (bonus unique), J'aime.
+-- Les fenêtres de Roblox attendent la réponse du joueur : lancées à part.
+local function dashCommunity(profile, parent: Instance)
+	local box, body = section("❤️", T("community.title"), nil, "CommunityCard")
+	put(body, label(T("community.likeReminder"), { TextColor3 = COLORS.muted, TextSize = 15 }))
+	local row = create("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44) }, {
+		create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local placeId = game.PlaceId
+	if type(placeId) == "number" and placeId > 0 then
+		button(T("community.favorite"), function()
+			task.spawn(pcall, function()
+				game:GetService("AvatarEditorService"):PromptSetFavorite(placeId, Enum.AvatarItemType.Asset, true)
+			end)
+		end, { Name = "FavoriteButton", LayoutOrder = 1, Parent = row })
+	end
+	if Community.GroupEnabled() then
+		local claimed = profile.community and profile.community.groupRewardClaimed
+		button(
+			if claimed then T("community.group") else T("community.groupReward", { coins = formatCoins(Community.GROUP_REWARD) }),
+			function()
+				task.spawn(function()
+					local ok, status = pcall(function()
+						return game:GetService("GroupService"):PromptJoinAsync(Community.GROUP_ID)
+					end)
+					local joined = ok
+						and (status == Enum.GroupMembershipStatus.Joined or status == Enum.GroupMembershipStatus.AlreadyMember)
+					if joined and not claimed then
+						Net.Get("RequestGroupReward"):FireServer()
+					end
+				end)
+			end,
+			{ Name = "GroupButton", LayoutOrder = 2, Size = UDim2.new(0, 220, 0, 44), Parent = row }
+		)
+	end
+	if #row:GetChildren() > 1 then
+		put(body, row)
+	end
+	put(parent, box)
+end
+
+-- Deux colonnes côte à côte (PC, tablette) ou l'une sous l'autre (téléphone).
+local function dashColumns(name: string, wide: boolean)
+	local row = create("Frame", {
+		Name = name,
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+	}, {
+		create("UIListLayout", {
+			FillDirection = if wide then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical,
+			Padding = UDim.new(0, 12),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local left = vstack("Left", 12, { LayoutOrder = 1, Parent = row })
+	local right = vstack("Right", 12, { LayoutOrder = 2, Parent = row })
+	if wide then
+		left.Size = UDim2.new(0.52, -6, 0, 0)
+		right.Size = UDim2.new(0.48, -6, 0, 0)
+	end
+	return row, left, right
+end
+
+function renderers.Home(profile)
+	dashOrder = 0
+	local wide = contentWidth() >= DASH_WIDE
+	put(content, dashHero(profile, wide))
+	put(content, dashTiles(profile, if wide then 4 else 2))
+	local actions = dashActions(profile, wide)
+	if actions then
+		put(content, actions)
+	end
+
+	local row, left, right = dashColumns("Columns", wide)
+	put(content, row)
+	if type(profile.daily) == "table" then
+		dashMissions(profile.daily, left)
+		if type(profile.daily.season) == "table" then
+			dashSeason(profile.daily.season, right)
+		end
+	end
+	dashJerseys(profile.fans, right)
+	local event = profile.event
+	if type(event) == "table" and type(event.theme) == "string" then
+		dashEvent(event, right)
+	end
+
+	local bottom, bottomLeft, bottomRight = dashColumns("Bottom", wide)
+	put(content, bottom)
+	dashRename(bottomLeft)
+	dashCommunity(profile, bottomRight)
+end
+
+-- Icône de chaque installation (cartes de l'onglet Stade).
+local BUILDING_ICONS = {
+	Pitch = "⚽",
+	Stands = "🏟️",
+	Training = "🏃",
+	Offices = "🏢",
+	LockerRoom = "🚿",
+	Shop = "🛍️",
+	Academy = "🎓",
+	VIP = "🥂",
+}
+
+-- Onglet Stade : une carte par installation (photo ou décor dessiné, niveau
+-- en barres dorées, bouton Améliorer avec le prix). Le prix affiché est
+-- celui du serveur (même calcul) ; le serveur revérifie tout à l'achat.
 function renderers.Stadium(profile)
-	for _, def in Buildings.List() do
+	dashOrder = 0
+	local width = contentWidth()
+	local columns = if width >= DASH_WIDE then 3 elseif width >= 420 then 2 else 1
+	local list = Buildings.List()
+	local rows = math.ceil(#list / columns)
+	local cardHeight = 244
+	put(content, line(T("dash.stadiumTitle"), {
+		Name = "StadiumTitle",
+		Font = FONT_TITLE,
+		TextSize = 32,
+		Size = UDim2.new(1, 0, 0, 40),
+	}))
+	put(content, label(T("dash.stadiumHint", { coins = formatCoins(profile.coins) }), {
+		Name = "StadiumHint",
+		TextColor3 = COLORS.muted,
+		TextSize = 15,
+	}))
+	local grid = create("Frame", {
+		Name = "Buildings",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, rows * cardHeight + (rows - 1) * 12),
+	}, {
+		create("UIGridLayout", {
+			CellPadding = UDim2.fromOffset(12, 12),
+			CellSize = UDim2.new(1 / columns, -12 + 12 / columns, 0, cardHeight),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	put(content, grid)
+	for _, def in list do
 		local level = profile.buildings[def.id] or 1
 		local maxLevel = Buildings.MaxLevel(def.id)
 		local cost = Buildings.GetUpgradeCost(def.id, level)
 		if cost then
 			cost = Campus.DiscountedCost(profile.campus, cost) -- atelier technique (même calcul que le serveur)
 		end
-		local action
+		local name = T("building." .. def.id .. ".label")
+		local tile = create("Frame", {
+			Name = "Building_" .. def.id,
+			BackgroundColor3 = COLORS.cardDark,
+			ClipsDescendants = true,
+		}, { corner(10), stroke() })
+		-- Visuel : photo importée (Brand) sinon décor dessiné avec l'icône.
+		local visual = create("Frame", {
+			Name = "Visual",
+			BackgroundColor3 = Color3.fromRGB(58, 48, 24),
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 112),
+			Parent = tile,
+		}, {
+			shade(0.6),
+			line(BUILDING_ICONS[def.id] or "🏗️", {
+				Name = "Icon",
+				TextSize = 54,
+				TextTransparency = 0.15,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -16, 0, 6),
+				Size = UDim2.fromOffset(90, 70),
+			}),
+		})
+		local photo = Brand.BuildingImage(def.id)
+		if photo then
+			local picture = create("ImageLabel", {
+				Name = "Photo",
+				BackgroundTransparency = 1,
+				Image = photo,
+				ScaleType = Enum.ScaleType.Crop,
+				Size = UDim2.fromScale(1, 1),
+				Visible = false,
+				Parent = visual,
+			})
+			Brand.ShowWhenLoaded(picture, function(loaded)
+				picture.Visible = loaded
+				visual.Icon.Visible = not loaded
+			end)
+		end
+		create("Frame", {
+			Name = "Fade",
+			BackgroundColor3 = Color3.fromRGB(8, 8, 10),
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 2,
+			Parent = visual,
+		}, {
+			create("UIGradient", { Transparency = NumberSequence.new(1, 0.05), Rotation = 90 }),
+		})
+		local ribbon = chip(T("dash.level", { level = level, max = maxLevel }), Color3.new(1, 1, 1), COLORS.ink, "Level")
+		ribbon.Position = UDim2.fromOffset(10, 10)
+		ribbon.ZIndex = 3
+		ribbon.Text.ZIndex = 3
+		goldGradient(0).Parent = ribbon
+		ribbon.Parent = visual
+		line(name, {
+			Name = "Name",
+			Font = FONT_TITLE,
+			TextSize = 24,
+			ZIndex = 3,
+			Position = UDim2.fromOffset(12, 76),
+			Size = UDim2.new(1, -24, 0, 32),
+			Parent = visual,
+		})
+		segmentBar(level / math.max(1, maxLevel), maxLevel, {
+			Position = UDim2.fromOffset(12, 122),
+			Size = UDim2.new(1, -24, 0, 7),
+			Parent = tile,
+		})
+		label(T("building." .. def.id .. ".description"), {
+			Name = "Description",
+			TextSize = 14,
+			TextColor3 = COLORS.muted,
+			AutomaticSize = Enum.AutomaticSize.None,
+			Position = UDim2.fromOffset(12, 136),
+			Size = UDim2.new(1, -24, 0, 40),
+			Parent = tile,
+		})
 		if cost then
 			local affordable = profile.coins >= cost
-			action = button(T("stadium.upgrade", { cost = formatCoins(cost) }), function()
+			button(T("stadium.upgrade", { cost = formatCoins(cost) }), function()
 				Net.Get("RequestUpgrade"):FireServer(def.id)
 			end, {
-				Size = UDim2.new(0, 240, 0, 44),
+				Name = "Upgrade",
+				Position = UDim2.new(0, 12, 1, -58),
+				Size = UDim2.new(1, -24, 0, 46),
 				BackgroundColor3 = if affordable then COLORS.accent else COLORS.disabled,
+				TextColor3 = if affordable then COLORS.text else COLORS.muted,
+				Parent = tile,
 			})
 		else
-			action = label(T("stadium.maxLevel"), { TextColor3 = COLORS.gold })
+			local done = create("Frame", {
+				Name = "MaxLevel",
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				Position = UDim2.new(0, 12, 1, -58),
+				Size = UDim2.new(1, -24, 0, 46),
+				Parent = tile,
+			}, {
+				corner(8),
+				goldGradient(0),
+				line("★ " .. T("stadium.maxLevel"), {
+					Font = FONT_TITLE,
+					TextSize = 20,
+					TextColor3 = COLORS.ink,
+					TextXAlignment = Enum.TextXAlignment.Center,
+					Size = UDim2.fromScale(1, 1),
+				}),
+			})
+			done.Name = "MaxLevel"
 		end
-		card({
-			label(
-				T("stadium.levelLine", { name = T("building." .. def.id .. ".label"), level = level, max = maxLevel }),
-				{ Font = Enum.Font.GothamBold }
-			),
-			label(T("building." .. def.id .. ".description"), { TextColor3 = COLORS.muted, TextSize = 16 }),
-			action,
-		}).Parent =
-			content
+		put(grid, tile)
 	end
 end
 
@@ -2955,6 +3982,7 @@ local function buildHud()
 		Parent = gui,
 	}, {
 		corner(10),
+		stroke(COLORS.goldDark, 1, 0.3),
 		padding(10),
 		create("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }),
 		label(T("hud.loadingClub"), { Name = "ClubName", Font = Enum.Font.GothamBold, LayoutOrder = 1 }),
@@ -2962,8 +3990,8 @@ local function buildHud()
 		label("", {
 			Name = "Coins",
 			TextColor3 = COLORS.gold,
-			Font = Enum.Font.GothamBold,
-			TextSize = 22,
+			Font = FONT_TITLE,
+			TextSize = 26,
 			LayoutOrder = 3,
 		}),
 		-- Événement de la semaine et compte à rebours (mis à jour chaque seconde).
@@ -2993,18 +4021,37 @@ local function buildPanel()
 		Name = "Menu",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.9, 0.82),
+		Size = UDim2.fromScale(0.92, 0.86),
 		BackgroundColor3 = COLORS.panel,
+		ClipsDescendants = true,
 		Visible = false,
 		Parent = gui,
 	}, {
 		corner(14),
-		create("UISizeConstraint", { MaxSize = Vector2.new(760, 560) }),
+		stroke(COLORS.goldDark, 1, 0.35),
+		-- Lueur dorée en haut du menu, puis noir profond.
+		create("UIGradient", {
+			Name = "Glow",
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 236, 190)),
+				ColorSequenceKeypoint.new(0.35, Color3.fromRGB(150, 150, 150)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(110, 110, 110)),
+			}),
+			Rotation = 90,
+		}),
+		create("UISizeConstraint", { MaxSize = PANEL_MAX }),
+		-- Filet doré tout en haut.
+		create("Frame", {
+			Name = "GoldTop",
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 4),
+		}, { goldGradient(0) }),
 	})
 
 	-- Tous les onglets restent visibles, sans barre qui défile : chaque bouton
 	-- prend une part égale de la largeur. Sur PC, une seule rangée ; sur
-	-- téléphone, deux rangées de 4 pour que le texte reste lisible
+	-- téléphone, deux rangées pour que le texte reste lisible
 	-- (voir layoutTabs, appelée quand la taille de l'écran change).
 	tabGrid = create("UIGridLayout", {
 		CellPadding = UDim2.fromOffset(TAB_GAP, TAB_GAP),
@@ -3014,44 +4061,52 @@ local function buildPanel()
 	tabBar = create("Frame", {
 		Name = "Tabs",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(10, 10),
-		Size = UDim2.new(1, -74, 0, TAB_HEIGHT),
+		Position = UDim2.fromOffset(12, 14),
+		Size = UDim2.new(1, -78, 0, TAB_HEIGHT),
 		Parent = panel,
 	}, { tabGrid })
 	tabButtons = {}
 	for index, tabId in TABS do
-		tabButtons[tabId] = button(T("tab." .. tabId), function()
+		local tabButton = button(T("tab." .. tabId), function()
 			UIController.TryOpenTab(tabId)
 		end, {
+			Name = "Tab_" .. tabId,
 			LayoutOrder = index,
 			Size = UDim2.new(1 / #TABS, -TAB_GAP, 0, TAB_HEIGHT),
-			TextSize = 16,
+			BackgroundColor3 = COLORS.card,
+			TextSize = 17,
 			Parent = tabBar,
 		})
+		stroke(COLORS.line).Parent = tabButton
+		tabButtons[tabId] = tabButton
 	end
 
-	button("X", function()
+	button("✕", function()
 		UIController.SetMenuOpen(false)
 	end, {
+		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 10),
+		Position = UDim2.new(1, -12, 0, 14),
 		Size = UDim2.fromOffset(48, 44),
-		BackgroundColor3 = COLORS.error,
+		BackgroundColor3 = Color3.fromRGB(70, 26, 22),
+		TextColor3 = Color3.fromRGB(255, 150, 130),
 		Parent = panel,
 	})
 
 	content = create("ScrollingFrame", {
 		Name = "Content",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(10, 66),
-		Size = UDim2.new(1, -20, 1, -76),
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(14, 70),
+		Size = UDim2.new(1, -28, 1, -82),
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 6,
+		ScrollBarImageColor3 = COLORS.gold,
 		Parent = panel,
 	}, {
-		create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
-		create("UIPadding", { PaddingRight = UDim.new(0, 8) }),
+		create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
+		create("UIPadding", { PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 10) }),
 	})
 end
 
@@ -3073,7 +4128,6 @@ local function buildToast()
 	create("UISizeConstraint", { MaxSize = Vector2.new(520, math.huge) }).Parent = toast
 end
 
-local uiScaleObject -- UIScale de l'interface (setupScaling)
 
 -- Fenêtre de résultat : elle grandit avec son contenu, mais jamais plus haut
 -- que l'écran (téléphone) ; au-delà, on fait défiler (bouton Continuer en bas).
@@ -3343,12 +4397,12 @@ local function layoutTabs(scale: number)
 	local barHeight = rows * TAB_HEIGHT + (rows - 1) * TAB_GAP
 	local cell = UDim2.new(1 / perRow, -TAB_GAP, 0, TAB_HEIGHT)
 	tabGrid.CellSize = cell
-	tabBar.Size = UDim2.new(1, -74, 0, barHeight)
+	tabBar.Size = UDim2.new(1, -78, 0, barHeight)
 	for _, tabButton in tabButtons do
 		tabButton.Size = cell
 	end
-	content.Position = UDim2.fromOffset(10, 22 + barHeight)
-	content.Size = UDim2.new(1, -20, 1, -(32 + barHeight))
+	content.Position = UDim2.fromOffset(14, 26 + barHeight)
+	content.Size = UDim2.new(1, -28, 1, -(38 + barHeight))
 end
 
 -- Échelle de l'interface selon la taille de l'écran (mobile, tablette, PC).
@@ -3432,12 +4486,14 @@ local function refreshTabs()
 	local focus = Onboarding.FocusTab(profile, stepId)
 	for tabId, tabButton in tabButtons do
 		local unlocked = Onboarding.TabUnlocked(tabId, profile)
-		tabButton.Text = (if unlocked then "" else "🔒 ") .. T("tab." .. tabId)
-		tabButton.TextColor3 = if unlocked then COLORS.text else COLORS.muted
-		tabButton.BackgroundColor3 = if tabId == currentTab
-			then COLORS.accent
+		local active = tabId == currentTab
+		tabButton.Text = (if unlocked then (TAB_ICONS[tabId] or "") .. " " else "🔒 ") .. T("tab." .. tabId)
+		-- Onglet ouvert : doré, texte sombre. Onglet conseillé (débutant) : orange.
+		tabButton.TextColor3 = if active then COLORS.ink elseif unlocked then COLORS.text else COLORS.muted
+		tabButton.BackgroundColor3 = if active
+			then COLORS.gold
 			elseif not unlocked then COLORS.disabled
-			elseif tabId == focus then COLORS.gold
+			elseif tabId == focus then COLORS.orange
 			else COLORS.card
 		tabButton:SetAttribute("Locked", not unlocked)
 		tabButton:SetAttribute("Focus", tabId == focus)

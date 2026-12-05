@@ -16,6 +16,21 @@ local Brand = {}
 
 -- Logo horizontal (assets/brand/logo.png) : en haut de l'écran d'accueil.
 Brand.LOGO_ASSET_ID = ""
+-- Photo du stade (assets/brand/banniere-stade.png) : fond de la bannière du
+-- tableau de bord (onglet Accueil). Vide : un stade dessiné la remplace.
+Brand.BANNER_ASSET_ID = ""
+-- Photos des installations (assets/brand/batiments/<id>.png) : cartes de
+-- l'onglet Stade. Vide : une icône sur fond doré la remplace.
+Brand.BUILDING_ASSET_IDS = {
+	Pitch = "", -- terrain.png
+	Stands = "", -- tribunes.png
+	Training = "", -- entrainement.png
+	Offices = "", -- bureaux.png
+	LockerRoom = "", -- vestiaires.png
+	Shop = "", -- boutique.png
+	Academy = "", -- centre-formation.png
+	VIP = "", -- espace-vip.png
+}
 -- Écussons des 6 clubs (assets/brand/crests/club-1..6.png), par numéro de terrain :
 -- HUD, portique d'entrée et toit des bureaux niveau 5.
 Brand.CREST_ASSET_IDS = {
@@ -61,6 +76,14 @@ end
 
 function Brand.LogoImage(): string?
 	return Brand.AssetUri(Brand.LOGO_ASSET_ID)
+end
+
+function Brand.BannerImage(): string?
+	return Brand.AssetUri(Brand.BANNER_ASSET_ID)
+end
+
+function Brand.BuildingImage(buildingId: string): string?
+	return Brand.AssetUri(Brand.BUILDING_ASSET_IDS[buildingId])
 end
 
 function Brand.CrestImage(slotIndex: number?): string?

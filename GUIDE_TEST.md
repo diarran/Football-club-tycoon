@@ -62,26 +62,41 @@ rouge**.
    créateur). Ton code active l'argent illimité (**∞ FC**) et ouvre tous les onglets
    d'un coup ; chacun s'ouvre sans erreur. Garde-le activé pour la suite du test, puis
    à la fin, le même code le désactive et rend ton solde.
-4. **Accueil** : cartes **Cadeau du jour**, **Missions du jour**, **Saison de la
-   semaine** et **Soutiens le jeu**. La carte **Événement de la semaine** montre le
-   thème, tes points et 3 étapes ; sous le solde (en haut à gauche), une ligne verte
-   affiche l'événement et **« fin dans … »**.
+4. **Tableau de bord du club** (onglet **🏠 Accueil**, nouveau look noir et or) :
+   - les onglets ont une **icône** devant leur nom ; l'onglet ouvert est **doré** ;
+   - en haut, une **bannière** : écusson doré avec le sigle du club, « FOOTBALL CLUB
+     TYCOON », le **nom du club en grand**, une pastille **Division 7** et, à droite,
+     **SOLDE DU CLUB** en gros chiffres dorés (le même montant qu'en haut à gauche) ;
+     derrière, un **stade dessiné** (tribunes dorées, pelouse rayée) ;
+   - dessous, **4 tuiles** : **Montée en Division 6** (points + barre dorée + prime),
+     **Réputation du club**, **Bilan** (blocs vert / gris / rouge V, N, D) et
+     **Trophées** ;
+   - en **deux colonnes** : **Missions du jour** (barre verte et prime dorée pour
+     chacune) avec le **Cadeau du jour** (7 cases, le jour actuel en or), et à droite
+     **Saison de la semaine** (tableau, ton club en doré) puis **Événement de la
+     semaine** (barre orange, étapes) ; tout en bas, **Nom du club** et **Soutiens le
+     jeu** ;
+   - sous le solde (en haut à gauche), la ligne verte de l'événement **« fin dans … »**.
+   Onglet **🏟️ Stade** : une **carte par installation** (icône, ruban « Niveau 1 / 5 »,
+   barres dorées, description, gros bouton vert **Améliorer · prix**). Clique
+   **Améliorer** sur le Terrain principal : le ruban passe à **Niveau 2 / 5**.
 5. **Réputation et presse** : dans **Accueil**, la carte **Réputation du club** montre
    « … / 100 · Club local » avec une barre dorée. Gagne un match par 3 buts d'écart ou
    plus (ou monte de division) : le résultat affiche **« Réputation : +… »** et **« Les
    journalistes veulent te parler ! »**. Clique **Continuer** : la fenêtre **🎤
    Conférence de presse** pose une question avec **3 réponses** (humble, ambitieuse,
    provocante) et **Ne pas répondre**. Choisis une réponse : un message vert confirme
-   l'effet, et la carte de l'accueil affiche le bonus (ex. « 🔥 Les fans sont
-   chauds… »). Rien n'est jamais perdu en argent.
+   l'effet, et la bannière de l'accueil affiche une pastille orange (ex. « 🔥 Fans
+   chauds »). Tant que tu n'as pas répondu, un **bandeau doré « Les journalistes
+   t'attendent »** avec un bouton **Répondre** reste sur l'accueil. Rien n'est jamais perdu en argent.
 5 bis. **Interview d'après-match** : joue un match normal (par exemple un nul ou une
    victoire par 1 but). Le résultat affiche **« 🎙️ Un journaliste t'attend pour
    l'interview d'après-match ! »**. Clique **Continuer** : la fenêtre **🎙️ Interview
    d'après-match** pose une question qui dépend du score (victoire, nul ou défaite) avec
    **3 réponses** : humble, confiante, critique. Sous chaque réponse, son effet (ex.
    « Confiant · Réputation +2 · Supporters : billetterie +5 % au prochain match »).
-   Choisis **la réponse confiante** : un message vert confirme, et la carte
-   **Réputation du club** de l'accueil affiche **« 📣 Supporters motivés… »**. Au match
+   Choisis **la réponse confiante** : un message vert confirme, et la bannière de
+   l'accueil affiche la pastille verte **« 📣 Supporters motivés »**. Au match
    suivant, le résultat affiche **« Effet de la presse et des supporters : +… »**, puis la ligne 📣
    disparaît. Après un gros score, c'est la **conférence de presse** qui s'ouvre, pas
    l'interview.
