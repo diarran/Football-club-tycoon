@@ -112,6 +112,11 @@ rouge**.
    club, son bilan et **« Derbys joués : 1 »**. Si tu as construit le **Musée**, le
    tableau du palmarès affiche **« Grand rival : … »**. À 2 joueurs (Jouer à 2) : sous le
    club de l'autre joueur, la bannière **DERBY** est là dès le premier match.
+   **Un seul derby toutes les 10 min** : si un 2e club est aussi ton rival, le jouer
+   juste après un derby n'est **pas** un derby (pas de ligne « Derby (billetterie) »).
+   Dans **✨ Nouveautés → ❓ Aide**, les fiches **🔥 Derbys et rivalités** et **🎤
+   Interviews et conférences de presse** sont là (en tête quand l'onglet Matchs ou
+   Accueil est ouvert).
 6. **Match en 3D** : dans **Matchs**, clique **Jouer** sous un adversaire ; le match se
    joue sur ton terrain, les buts font jaillir des **confettis** avec un son. À la fin,
    la fenêtre de résultat montre les buteurs (une ligne par équipe), les récompenses et

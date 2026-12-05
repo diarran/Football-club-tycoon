@@ -32,6 +32,8 @@ Help.TOPICS = {
 	{ id = "matches", icon = "⚽", go = { tab = "Matches" }, tabs = { "Matches" } },
 	{ id = "tactics", icon = "📋", go = { tab = "Matches" }, tabs = { "Matches" } },
 	{ id = "cups", icon = "🏆", go = { tab = "Matches" }, tabs = { "Matches" } },
+	{ id = "rivals", icon = "🔥", go = { tab = "Matches" }, tabs = { "Matches", "Home" } },
+	{ id = "press", icon = "🎤", go = { tab = "Home" }, tabs = { "Home" } },
 	{ id = "leagues", icon = "🤝", go = { tab = "Ranking" }, tabs = { "Ranking" } },
 	{ id = "management", icon = "💼", go = { tab = "Management" }, tabs = { "Management" } },
 	{ id = "charges", icon = "🧾", go = { tab = "Management" }, tabs = { "Management" } },
