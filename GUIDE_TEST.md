@@ -85,12 +85,14 @@ rouge**.
    l'interview d'après-match ! »**. Clique **Continuer** : la fenêtre **🎙️ Interview
    d'après-match** pose une question qui dépend du score (victoire, nul ou défaite) avec
    **3 réponses** : humble, confiante, critique. Sous chaque réponse, son effet (ex.
-   « Confiant · Réputation +2 · Supporters : billetterie +5 % au prochain match »).
+   « Confiant · Réputation +2 · Supporters : billetterie +5 % au prochain match du
+   championnat »).
    Choisis **la réponse confiante** : un message vert confirme, et la bannière de
    l'accueil affiche la pastille verte **« 📣 Supporters motivés »**. Au match
    suivant, le résultat affiche **« Effet de la presse et des supporters : +… »**, puis la ligne 📣
    disparaît. Après un gros score, c'est la **conférence de presse** qui s'ouvre, pas
-   l'interview.
+   l'interview. Bonus : joue un match, **quitte le jeu sans répondre** et reviens dans
+   les 15 minutes : la fenêtre de l'interview **se rouvre toute seule** (après l'accueil).
 5 ter. **Derbys et rivalités** : dans **Matchs**, joue **3 matchs** contre le même club
    fictif (le même bouton **Jouer**). Sous son nom apparaît **« Bilan : … V · … N · … D »**,
    puis, après le 3e match, la bannière rouge **« 🔥 DERBY · billetterie +30 % »**. Joue
