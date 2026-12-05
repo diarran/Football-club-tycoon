@@ -27,6 +27,7 @@ local Campus = require(Shared.Campus)
 local Divisions = require(Shared.Divisions)
 local Locale = require(Shared.Locale)
 local Museum = require(Shared.Museum)
+local Rivalry = require(Shared.Rivalry)
 local Net = require(Shared.Net)
 local Sponsors = require(Shared.Sponsors)
 local Staff = require(Shared.Staff)
@@ -128,6 +129,7 @@ local function defaultData()
 		-- Musée du club (shared/Museum.lua) : meilleurs buteurs de l'histoire et
 		-- plus large victoire, affichés sur le tableau du palmarès.
 		museum = { scorers = {}, bestWin = { gf = 0, ga = 0 } },
+		rivalries = { clubs = {}, derbies = 0, derbyWins = 0 }, -- bilans face aux autres clubs (Rivalry.lua)
 		tutorial = { step = 1, completed = false },
 		-- Objectifs de départ après le tutoriel (OnboardingService, shared/Onboarding.lua).
 		onboarding = { goal = 1, done = false },
@@ -235,6 +237,7 @@ local function migrate(data)
 	-- Mode Création : parcelles et bâtiments valides seulement (anciens profils, valeurs abîmées).
 	data.campus = Campus.Sanitize(data.campus)
 	data.museum = Museum.Sanitize(data.museum)
+	data.rivalries = Rivalry.Sanitize(data.rivalries)
 	-- Postes du staff : niveau entier entre 0 (vacant) et le maximum.
 	for id in Staff.Definitions do
 		local level = data.staff[id]

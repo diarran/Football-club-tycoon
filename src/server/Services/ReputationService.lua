@@ -142,7 +142,7 @@ end
 
 --[[
 	Après un match du championnat (MatchService).
-	match = { outcome, goalsFor, goalsAgainst, vsClub, promoted }
+	match = { outcome, goalsFor, goalsAgainst, vsClub, derby, promoted }
 	Renvoie { delta, score, press } (press = true si une question attend).
 ]]
 function ReputationService.OnLeagueMatch(_player: Player, data, match)
@@ -157,6 +157,9 @@ function ReputationService.OnLeagueMatch(_player: Player, data, match)
 		end
 		if match.vsClub then
 			delta += gains.vsClub
+		end
+		if match.derby then
+			delta += gains.derbyWin -- les supporters exultent après un derby gagné
 		end
 	else
 		state.streak = 0
@@ -180,12 +183,16 @@ function ReputationService.OnLeagueMatch(_player: Player, data, match)
 		end
 	end
 	state.mood = 0 -- l'humeur des supporters a servi pour ce match
+	if match.derby and match.outcome == "Win" then
+		state.mood = Reputation.MOOD_MAX -- ferveur d'après-derby : billetterie au maximum au match suivant
+	end
 	state.sincePress += 1
 	local press = openPress(data, Reputation.LeagueTopic({
 		outcome = match.outcome,
 		goalsFor = match.goalsFor,
 		goalsAgainst = match.goalsAgainst,
 		vsClub = match.vsClub,
+		derby = match.derby,
 		promoted = match.promoted,
 		streak = state.streak,
 	}))

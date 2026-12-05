@@ -636,6 +636,12 @@ local function playRun(profil)
 				-- Le bonus de la conférence de presse est voulu (au plus +15 % de la billetterie
 				-- et des sponsors pendant 3 matchs) : contrôlé à part.
 				local press = result.rewards.press or 0
+				-- Derby contre un rival (Rivalry.lua) : billetterie +30 %, voulu, contrôlé à part.
+				local derby = result.rewards.derby or 0
+				run.derbyBonus = (run.derbyBonus or 0) + derby
+				if derby > math.ceil(result.rewards.tickets * 0.30) + 1 then
+					run.derbyOverCap = true
+				end
 				run.pressBonus = (run.pressBonus or 0) + press
 				if press > math.ceil((result.rewards.tickets + result.rewards.sponsor + result.rewards.contracts) * 0.15) + 1 then
 					run.pressOverCap = true
@@ -646,7 +652,7 @@ local function playRun(profil)
 				local fromCampus = (result.rewards.campus or 0)
 					+ result.rewards.sponsor * campusSponsor / S.StaffService.SponsorMultiplier(data)
 				run.campusIncome = (run.campusIncome or 0) + fromCampus
-				table.insert(run.baseIncomes, income - (result.rewards.match - Config.Rewards[result.outcome]) - result.rewards.contracts - (result.rewards.event or 0) - press - fromCampus)
+				table.insert(run.baseIncomes, income - (result.rewards.match - Config.Rewards[result.outcome]) - result.rewards.contracts - (result.rewards.event or 0) - press - derby - fromCampus)
 				-- Conférence de presse : le joueur répond toujours (réponse provocante,
 				-- la plus rentable : billetterie +10 % pendant 3 matchs).
 				if data.reputation and data.reputation.pending and data.reputation.pending.id ~= 0 then
@@ -1006,6 +1012,17 @@ for _, profil in PROFILS do
 	local sponsorCap = 2 * S.Sponsors.BASE_PER_MATCH.D1 * 1.2 * (1 + S.Sponsors.PRESTIGE_BONUS_MAX)
 		* (1 + S.Staff.Effect({ Commercial = S.Staff.MaxLevel("Commercial") }, "sponsorBonus") + CAMPUS_SPONSOR_MAX)
 		* (1 + S.Reputation.SPONSOR_MAX) + 10
+	-- Derbys (Rivalry.lua) : part des gains et plafond (+30 % de la billetterie).
+	local derbyTotal, gainsTotal = 0, 0
+	for _, run in runs do
+		derbyTotal += run.derbyBonus or 0
+		gainsTotal += run.matchGains or 0
+		if run.derbyOverCap then
+			table.insert(problems, profil.label .. " : le bonus des derbys dépasse son plafond (source anormale)")
+			break
+		end
+	end
+	print(("Derbys : bonus de billetterie %.1f %% des gains de match"):format(100 * derbyTotal / math.max(1, gainsTotal)))
 	for _, run in runs do
 		if run.pressOverCap then
 			table.insert(problems, profil.label .. " : le bonus de la conférence de presse dépasse son plafond (source anormale)")

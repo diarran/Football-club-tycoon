@@ -36,6 +36,7 @@ end
 
 local function play(mine: number, theirs: number, opponent: string?)
 	heal()
+	data.rivalries = nil -- pas de derby contre le club fictif rejoué (Rivalry.lua)
 	forceScore(mine, theirs)
 	H.advance(Config.MATCH_COOLDOWN_SECONDS + 1)
 	local before = #H.received(p, "MatchResult")
@@ -62,6 +63,7 @@ local function resetReputation(score: number?)
 	data.reputation.sincePress = Reputation.PRESS_GAP
 	data.reputation.streak = 0
 	data.reputation.provocative = false
+	data.rivalries = nil -- pas de derby (Rivalry.lua) : les gains restent ceux du match seul
 end
 
 H.test("plafond selon la division, plancher selon la division et les tribunes", function()
@@ -395,5 +397,5 @@ H.test("interface : carte Réputation, conférence après le résultat, réponse
 	H.ok(pressOpen and pressOpen.Text == "Répondre", "bouton Répondre")
 	pressOpen.Activated:Fire()
 	H.flush()
-	H.ok(H.findText(gui, "Un message pour ce club"), "question du derby")
+	H.ok(H.findText(gui, "Un message pour vos rivaux"), "question du derby")
 end)

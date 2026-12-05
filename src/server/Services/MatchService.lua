@@ -28,6 +28,7 @@ local Monetization = require(Shared.Monetization)
 local Museum = require(Shared.Museum)
 local Net = require(Shared.Net)
 local PlayerConfig = require(Shared.PlayerConfig)
+local Rivalry = require(Shared.Rivalry)
 local Staff = require(Shared.Staff)
 local Tactics = require(Shared.Tactics)
 local Weather = require(Shared.Weather)
@@ -389,6 +390,16 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 	local matchReward = math.floor(
 		Config.Rewards[outcome] * currentDivision.rewardMultiplier * (away.rewardFactor or 1) + 0.5
 	)
+	-- Derby contre un rival (Rivalry.lua) : billetterie en plus.
+	local rivalKey = Rivalry.Key(opponentId, data.club.division)
+	local rivalCheck = Rivalry.Check(data, rivalKey, {
+		human = opponentData ~= nil,
+		myDivision = data.club.division,
+		theirDivision = opponentData and opponentData.club.division,
+		now = now,
+	})
+	local derby = rivalCheck.derby
+	local derbyBonus = if derby then Rivalry.TicketBonus(tickets) else 0
 	-- Événement de la semaine : petit bonus selon le thème (Events.lua).
 	local eventBonus = EventService.MatchBonus(player, data, {
 		match = matchReward,
@@ -398,7 +409,7 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 	}, score.homeGoals, opponentData ~= nil)
 	-- Buzz de la dernière conférence de presse (fans ou sponsors) : petit bonus.
 	local pressBonus = ReputationService.MatchBonus(data, { tickets = tickets, sponsor = sponsor, contracts = contracts })
-	local totalReward = matchReward + tickets + sponsor + shop + vip + contracts + eventBonus + pressBonus + campus
+	local totalReward = matchReward + tickets + sponsor + shop + vip + contracts + eventBonus + pressBonus + campus + derbyBonus
 	-- Charges du club (salaires, entretien) : prises sur ce gain uniquement,
 	-- au plus 20 % (Finance.lua). Le solde n'est jamais touché : pas de faillite.
 	local charges = Finance.Charges(data)
@@ -422,6 +433,14 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 	else
 		stats.losses += 1
 	end
+
+	-- Bilan face à ce club (rivalités, accueil et musée).
+	local rivalEntry = Rivalry.Record(data, rivalKey, away.name, outcome, {
+		human = opponentData ~= nil,
+		division = if opponentData then opponentData.club.division else data.club.division,
+		derby = derby,
+		now = now,
+	})
 
 	-- Musée : meilleurs buteurs de l'histoire et plus large victoire (tableau du palmarès).
 	Museum.RecordMatch(data, score.events, "home", score.homeGoals, score.awayGoals)
@@ -452,6 +471,7 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 		goalsFor = score.homeGoals,
 		goalsAgainst = score.awayGoals,
 		vsClub = opponentData ~= nil,
+		derby = derby,
 		promoted = promoted,
 	})
 
@@ -477,6 +497,7 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 	if replay then
 		replay.weather = weather.kind -- ambiance du replay (pluie, neige, match de nuit)
 		replay.night = weather.night
+		replay.derby = derby or nil -- bannière « DERBY » au coup d'envoi
 	end
 
 	return {
@@ -498,6 +519,7 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 			contracts = contracts,
 			event = eventBonus,
 			press = pressBonus,
+			derby = derbyBonus,
 			total = totalReward,
 			gross = gross, -- avant les charges
 			charges = chargesPaid, -- salaires + entretien réellement prélevés
@@ -516,7 +538,53 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 		replay = replay,
 		infirmary = infirmary,
 		reputation = reputation,
+		-- Bilan face à cet adversaire ; derby = true si c'était un derby.
+		rivalry = if rivalEntry
+			then {
+				name = rivalEntry.name,
+				w = rivalEntry.w,
+				d = rivalEntry.d,
+				l = rivalEntry.l,
+				derby = derby,
+				rival = Rivalry.Check(data, rivalKey, {
+					human = opponentData ~= nil,
+					myDivision = data.club.division,
+					theirDivision = opponentData and opponentData.club.division,
+					now = now,
+				}).rival,
+			}
+			else nil,
 	}
+end
+
+-- Instantané client : rivaux, bilans et derbys (onglet Matchs, accueil).
+function MatchService.RivalrySnapshot(_, data)
+	local state = data.rivalries
+	if type(state) ~= "table" or type(state.clubs) ~= "table" then
+		state = Rivalry.Sanitize(state)
+		data.rivalries = state
+	end
+	local now = os.time()
+	local clubs = {}
+	for key, entry in state.clubs do
+		local check = Rivalry.Check(data, key, { myDivision = data.club.division, theirDivision = entry.div, now = now })
+		clubs[key] = {
+			name = entry.name,
+			w = entry.w,
+			d = entry.d,
+			l = entry.l,
+			rival = check.rival,
+			waitLeft = check.waitLeft,
+		}
+	end
+	local top = {}
+	for _, item in Rivalry.Rivals(data, data.club.division) do
+		if #top >= Rivalry.LIST_SIZE then
+			break
+		end
+		table.insert(top, { key = item.key, name = item.entry.name, w = item.entry.w, d = item.entry.d, l = item.entry.l })
+	end
+	return { clubs = clubs, top = top, derbies = state.derbies, derbyWins = state.derbyWins }
 end
 
 -- Instantané client : charges du club par match (écran Gestion → Finances).
@@ -529,6 +597,7 @@ end
 
 function MatchService.Init()
 	PlayerDataService.AddSnapshotField("finance", MatchService.FinanceSnapshot)
+	PlayerDataService.AddSnapshotField("rivalries", MatchService.RivalrySnapshot)
 	Net.Handle("RequestMatch", function(player, opponentId, tactic)
 		local result, err = MatchService.TryStartMatch(player, opponentId, tactic)
 		if result then

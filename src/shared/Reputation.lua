@@ -52,6 +52,7 @@ Reputation.Gains = {
 	Loss = -1,
 	bigWin = 1, -- en plus, victoire avec 3 buts d'écart ou plus
 	vsClub = 1, -- en plus, victoire contre un autre club du serveur
+	derbyWin = 1, -- en plus, victoire dans un derby contre un rival (Rivalry.lua)
 	promotion = 5,
 	cupRound = 1, -- tour de Coupe nationale gagné
 	cupGiant = 2, -- en plus, exploit contre une division plus haute
@@ -190,13 +191,13 @@ end
 
 --[[
 	Sujet de conférence après un match du championnat, ou nil.
-	match = { outcome, goalsFor, goalsAgainst, vsClub, promoted, streak }
+	match = { outcome, goalsFor, goalsAgainst, vsClub, derby, promoted, streak }
 ]]
 function Reputation.LeagueTopic(match): string?
 	local margin = (match.goalsFor or 0) - (match.goalsAgainst or 0)
 	if match.promoted then
 		return "promotion"
-	elseif match.vsClub and match.outcome == "Win" then
+	elseif (match.vsClub or match.derby) and match.outcome == "Win" then
 		return "derby"
 	elseif margin >= Reputation.BIG_MARGIN then
 		return "bigWin"

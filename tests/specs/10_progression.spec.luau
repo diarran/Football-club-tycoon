@@ -91,6 +91,8 @@ H.test("la Boutique rapporte à chaque match, montant calculé par le serveur", 
 	H.ok(result, "match joué")
 	H.eq(result.rewards.shop, S.Buildings.GetEffects("Shop", 1).shopIncome, "revenu boutique niveau 1")
 	data.buildings.Shop = 5
+	data.rivalries = nil -- pas de derby ni de supporters enflammés (Rivalry.lua) : gains du match seul
+	data.reputation.mood = 0
 	local coins = data.coins
 	result = play()
 	H.ok(result, "second match")
