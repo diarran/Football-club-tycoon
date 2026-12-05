@@ -85,12 +85,14 @@ rouge**.
    l'interview d'après-match ! »**. Clique **Continuer** : la fenêtre **🎙️ Interview
    d'après-match** pose une question qui dépend du score (victoire, nul ou défaite) avec
    **3 réponses** : humble, confiante, critique. Sous chaque réponse, son effet (ex.
-   « Confiant · Réputation +2 · Supporters : billetterie +5 % au prochain match »).
+   « Confiant · Réputation +2 · Supporters : billetterie +5 % au prochain match du
+   championnat »).
    Choisis **la réponse confiante** : un message vert confirme, et la bannière de
    l'accueil affiche la pastille verte **« 📣 Supporters motivés »**. Au match
    suivant, le résultat affiche **« Effet de la presse et des supporters : +… »**, puis la ligne 📣
    disparaît. Après un gros score, c'est la **conférence de presse** qui s'ouvre, pas
-   l'interview.
+   l'interview. Bonus : joue un match, **quitte le jeu sans répondre** et reviens dans
+   les 15 minutes : la fenêtre de l'interview **se rouvre toute seule** (après l'accueil).
 6. **Match en 3D** : dans **Matchs**, clique **Jouer** sous un adversaire ; le match se
    joue sur ton terrain, les buts font jaillir des **confettis** avec un son. À la fin,
    la fenêtre de résultat montre les buteurs (une ligne par équipe), les récompenses et
