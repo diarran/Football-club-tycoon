@@ -1351,6 +1351,8 @@ return {
 	["help.leagues.text"] = "Crée une ligue privée et partage son code avec tes amis (8 clubs au plus). Une journée se joue chaque jour toute seule, et le podium gagne des FC Coins. Tu peux aussi inviter tes amis et jouer des matchs amicaux.",
 	["help.management.title"] = "Le staff et les sponsors",
 	["help.management.text"] = "Engage un entraîneur, un recruteur, un médecin et un commercial : chacun donne un petit bonus durable. Signe un contrat de sponsor pour être payé à chaque match.",
+	["help.fans.title"] = "Les fans et les maillots",
+	["help.fans.text"] = "Ton club gagne des fans avec les victoires, les gros scores, les montées et une bonne réputation ; une défaite en fait partir quelques-uns. Tes meilleurs joueurs (les stars) attirent encore plus de monde. Plus tu as de fans et de stars, plus la boutique vend de maillots à chaque match : la liste des maillots les plus vendus est sur l'accueil.",
 	["help.charges.title"] = "Les charges du club",
 	["help.charges.text"] = "Dès la division 5, ton club paie des charges à chaque match de championnat : salaires des joueurs et du staff, entretien du stade et des bâtiments du mode Création. Elles ne prennent jamais plus de 20 % du gain du match et jamais rien sur ton solde : ton club ne peut pas faire faillite. Le détail est dans l'onglet Gestion.",
 	["help.prestige.title"] = "Le prestige et les succès",
