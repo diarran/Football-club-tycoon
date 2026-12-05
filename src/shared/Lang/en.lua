@@ -1431,4 +1431,11 @@ return {
 	["dash.trophyCount"] = "{n} trophies",
 	["dash.jerseys"] = "Best-selling jerseys",
 	["dash.sold"] = "{n} sold",
+	["dash.avgRating"] = "Average rating {n}",
+	["dash.league"] = "League",
+	["dash.fictional"] = "AI club",
+	["dash.pos.GK"] = "GK",
+	["dash.pos.DEF"] = "DEF",
+	["dash.pos.MID"] = "MID",
+	["dash.pos.ATT"] = "FWD",
 }

@@ -1430,4 +1430,11 @@ return {
 	["dash.trophyCount"] = "{n} trofeos",
 	["dash.jerseys"] = "Camisetas más vendidas",
 	["dash.sold"] = "{n} vendidas",
+	["dash.avgRating"] = "Media {n}",
+	["dash.league"] = "Liga",
+	["dash.fictional"] = "club ficticio",
+	["dash.pos.GK"] = "POR",
+	["dash.pos.DEF"] = "DEF",
+	["dash.pos.MID"] = "MED",
+	["dash.pos.ATT"] = "DEL",
 }
