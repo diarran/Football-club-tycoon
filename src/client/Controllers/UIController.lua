@@ -1555,7 +1555,7 @@ local function dashRivalries(profile, parent: Instance)
 			Size = UDim2.new(1, 0, 0, 26),
 		}))
 	end
-	put(body, label(T("rivalry.help", { percent = math.floor(Rivalry.DERBY_TICKETS * 100 + 0.5) }), {
+	put(body, label(T("rivalry.help", { percent = math.floor(Rivalry.DERBY_TICKETS * 100 + 0.5), minutes = math.floor(Rivalry.DERBY_COOLDOWN / 60) }), {
 		TextColor3 = COLORS.muted,
 		TextSize = 14,
 	}))
@@ -2212,6 +2212,258 @@ local function renderMarket(profile)
 	end
 end
 
+-- Style « Soir de match » des onglets Effectif, Matchs et Classement ------
+
+-- En-tête d'onglet : grand titre (Oswald), sous-titre, bouton à droite.
+local function pageHeader(name: string, title: string, subtitle: string?, action: Instance?)
+	local frame = create("Frame", {
+		Name = name,
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+	}, {
+		create("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	local width = if action then UDim2.new(1, -250, 0, 40) else UDim2.new(1, 0, 0, 40)
+	line(string.upper(title), {
+		Name = "Title",
+		LayoutOrder = 1,
+		Font = FONT_TITLE,
+		TextSize = 32,
+		Size = width,
+		Parent = frame,
+	})
+	if subtitle then
+		label(subtitle, {
+			Name = "Subtitle",
+			LayoutOrder = 2,
+			TextColor3 = COLORS.muted,
+			TextSize = 15,
+			Size = if action then UDim2.new(1, -250, 0, 20) else UDim2.new(1, 0, 0, 20),
+			Parent = frame,
+		})
+	end
+	if action then
+		action.AnchorPoint = Vector2.new(1, 0)
+		action.Position = UDim2.new(1, 0, 0, 0)
+		action.Size = UDim2.fromOffset(240, 46)
+		create("Frame", {
+			Name = "ActionSlot",
+			BackgroundTransparency = 1,
+			LayoutOrder = 0,
+			Size = UDim2.new(1, 0, 0, 0),
+			Parent = frame,
+		}, { action })
+	end
+	return frame
+end
+
+-- Écusson dessiné (sigle) pour un club quelconque : doré pour le sien,
+-- couleur donnée pour l'adversaire.
+local function miniCrest(name: string?, color: Color3, size: number)
+	local frame = create("Frame", {
+		Name = "MiniCrest",
+		BackgroundColor3 = color,
+		Size = UDim2.fromOffset(size, math.floor(size * 1.12)),
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(0.25, 0) }),
+		shade(0.4),
+		create("Frame", {
+			Name = "Inner",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, -6, 1, -6),
+			BackgroundColor3 = Color3.fromRGB(16, 16, 16),
+		}, {
+			create("UICorner", { CornerRadius = UDim.new(0.22, 0) }),
+			line(Brand.Tag(name), {
+				Name = "Tag",
+				Font = FONT_TITLE,
+				TextScaled = true,
+				TextColor3 = color,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Position = UDim2.fromScale(0.1, 0.2),
+				Size = UDim2.fromScale(0.8, 0.6),
+			}),
+		}),
+	})
+	return frame
+end
+
+-- Couleur stable d'un adversaire (d'après son nom), parmi des couleurs vives.
+local RIVAL_COLORS = {
+	Color3.fromRGB(214, 64, 52),
+	Color3.fromRGB(52, 132, 222),
+	Color3.fromRGB(150, 80, 200),
+	Color3.fromRGB(32, 170, 140),
+	Color3.fromRGB(235, 130, 40),
+	Color3.fromRGB(210, 210, 220),
+}
+local function rivalColor(name: string?): Color3
+	local sum = 0
+	for index = 1, #(name or "") do
+		sum += string.byte(name :: string, index)
+	end
+	return RIVAL_COLORS[sum % #RIVAL_COLORS + 1]
+end
+
+-- Affiche d'un match : écusson contre écusson sur fond de stade nocturne.
+local function versusBanner(myName: string, theirName: string, kicker: string?)
+	local banner = create("Frame", {
+		Name = "Versus",
+		BackgroundColor3 = Color3.fromRGB(16, 40, 24),
+		Size = UDim2.new(1, 0, 0, 118),
+		ClipsDescendants = true,
+	}, {
+		corner(8),
+		create("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(90, 90, 90)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 90, 90)),
+			}),
+		}),
+		stroke(COLORS.goldDark, 1, 0.3),
+	})
+	if kicker then
+		line(string.upper(kicker), {
+			Name = "Kicker",
+			Font = FONT_TITLE,
+			TextSize = 13,
+			TextColor3 = COLORS.gold,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Position = UDim2.fromOffset(0, 4),
+			Size = UDim2.new(1, 0, 0, 16),
+			Parent = banner,
+		})
+	end
+	for index, side in { { myName, COLORS.gold, 0.2 }, { theirName, rivalColor(theirName), 0.8 } } do
+		local crest = miniCrest(side[1], side[2], 50)
+		crest.Name = if index == 1 then "MyCrest" else "TheirCrest"
+		crest.AnchorPoint = Vector2.new(0.5, 0)
+		crest.Position = UDim2.new(side[3], 0, 0, 22)
+		crest.Parent = banner
+		line(side[1], {
+			Name = if index == 1 then "MyName" else "TheirName",
+			Font = FONT_TITLE,
+			TextSize = 17,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(side[3], 0, 0, 82),
+			Size = UDim2.new(0.4, 0, 0, 24),
+			Parent = banner,
+		})
+	end
+	local vs = line("VS", {
+		Name = "VS",
+		Font = FONT_TITLE,
+		TextSize = 44,
+		TextColor3 = Color3.new(1, 1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(90, 50),
+		Parent = banner,
+	})
+	goldGradient(90).Parent = vs
+	return banner
+end
+
+-- Carte d'un joueur façon carte à collectionner : pastille or (75+),
+-- argent (65+) ou bronze à gauche avec la note et le poste, détails à droite.
+local CARD_TIERS = {
+	{ min = 75, top = Color3.fromRGB(255, 241, 184), mid = Color3.fromRGB(212, 175, 55), low = Color3.fromRGB(138, 106, 24), name = "gold" },
+	{ min = 65, top = Color3.fromRGB(242, 242, 242), mid = Color3.fromRGB(169, 173, 179), low = Color3.fromRGB(93, 97, 104), name = "silver" },
+	{ min = -math.huge, top = Color3.fromRGB(243, 199, 154), mid = Color3.fromRGB(176, 112, 56), low = Color3.fromRGB(106, 60, 24), name = "bronze" },
+}
+local function cardTier(rating: number)
+	for _, tier in CARD_TIERS do
+		if rating >= tier.min then
+			return tier
+		end
+	end
+	return CARD_TIERS[#CARD_TIERS]
+end
+
+local function playerCard(footballer, children, starter: boolean)
+	local tier = cardTier(tonumber(footballer.rating) or 0)
+	local frame = create("Frame", {
+		Name = "Player_" .. tostring(footballer.id),
+		BackgroundColor3 = if starter then COLORS.card else COLORS.cardDark,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ClipsDescendants = true,
+	}, {
+		corner(10),
+		stroke(if starter then COLORS.goldDark else COLORS.line, 1, if starter then 0.2 else 0),
+	})
+	frame:SetAttribute("Tier", tier.name)
+	local badge = create("Frame", {
+		Name = "Badge",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Size = UDim2.new(0, 84, 1, 0),
+		Parent = frame,
+	}, {
+		create("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, tier.top),
+				ColorSequenceKeypoint.new(0.5, tier.mid),
+				ColorSequenceKeypoint.new(1, tier.low),
+			}),
+			Rotation = 70,
+		}),
+		create("UISizeConstraint", { MinSize = Vector2.new(84, 110) }),
+		line(tostring(footballer.rating), {
+			Name = "Rating",
+			Font = FONT_TITLE,
+			TextSize = 40,
+			TextColor3 = COLORS.ink,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Position = UDim2.fromOffset(0, 12),
+			Size = UDim2.new(1, 0, 0, 44),
+		}),
+		line(T("dash.pos." .. tostring(footballer.position)), {
+			Name = "Position",
+			Font = FONT_TITLE,
+			TextSize = 16,
+			TextColor3 = COLORS.ink,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Position = UDim2.fromOffset(0, 56),
+			Size = UDim2.new(1, 0, 0, 20),
+		}),
+	})
+	if starter then
+		line("★", {
+			Name = "Starter",
+			TextSize = 16,
+			TextColor3 = COLORS.ink,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Position = UDim2.fromOffset(0, 80),
+			Size = UDim2.new(1, 0, 0, 20),
+			Parent = badge,
+		})
+	end
+	local body = vstack("Body", 4, { Parent = frame })
+	create("UIPadding", {
+		PaddingLeft = UDim.new(0, 98),
+		PaddingRight = UDim.new(0, 12),
+		PaddingTop = UDim.new(0, 10),
+		PaddingBottom = UDim.new(0, 12),
+		Parent = body,
+	})
+	for index, child in children do
+		child.LayoutOrder = index
+		child.Parent = body
+	end
+	-- Barre d'énergie sous les détails.
+	local energy = progressBar((tonumber(footballer.energy) or 0) / 100, if (footballer.energy or 0) >= 50 then COLORS.accent else COLORS.orange, 6)
+	energy.Name = "Energy"
+	energy.LayoutOrder = 0
+	energy.Parent = body
+	return frame
+end
+
 function renderers.Squad(profile)
 	if state.marketView and profile.market and profile.market.open and not profile.adminUnlimited then
 		renderMarket(profile)
@@ -2222,23 +2474,29 @@ function renderers.Squad(profile)
 	-- Joueurs en vente sur le marché et achats en cours : places réservées.
 	local reserved = #((profile.market or {}).listings or {}) + ((profile.market or {}).buying or 0)
 	local full = #squad + reserved >= Config.MAX_SQUAD_SIZE
-	card({
-		label(
-			T("squad.count", { count = #squad, max = Config.MAX_SQUAD_SIZE }),
-			{ Font = Enum.Font.GothamBold }
-		),
-		if full
-			then transferControl(profile)
-			else button(T("squad.recruit", { cost = formatCoins(PlayerConfig.RECRUIT_COST) }), function()
-				Net.Get("RequestRecruit"):FireServer()
-			end, {
-				Size = UDim2.new(0, 240, 0, 44),
-				BackgroundColor3 = if profile.coins >= PlayerConfig.RECRUIT_COST
-					then COLORS.accent
-					else COLORS.disabled,
-			}),
-	}).Parent =
-		content
+	-- En-tête : nombre de joueurs et note moyenne, bouton Recruter à droite.
+	local total = 0
+	for _, footballer in squad do
+		total += tonumber(footballer.rating) or 0
+	end
+	local subtitle = T("squad.count", { count = #squad, max = Config.MAX_SQUAD_SIZE })
+	if #squad > 0 then
+		subtitle ..= " · " .. T("dash.avgRating", { n = math.floor(total / #squad + 0.5) })
+	end
+	local recruit = if full
+		then nil
+		else button(T("squad.recruit", { cost = formatCoins(PlayerConfig.RECRUIT_COST) }), function()
+			Net.Get("RequestRecruit"):FireServer()
+		end, {
+			Name = "Recruit",
+			BackgroundColor3 = if profile.coins >= PlayerConfig.RECRUIT_COST then COLORS.accent else COLORS.disabled,
+		})
+	local header = pageHeader("SquadHeader", T("tab.Squad"), subtitle, recruit)
+	header.LayoutOrder = -10
+	header.Parent = content
+	if full then
+		card({ transferControl(profile) }).Parent = content
+	end
 	marketEntryCard(profile).Parent = content
 
 	-- Centre de formation : jeunes repérés, à signer à bas prix.
@@ -2423,7 +2681,7 @@ function renderers.Squad(profile)
 		if #entries > 0 then
 			table.insert(children, buttonRow(entries))
 		end
-		card(children).Parent = content
+		playerCard(footballer, children, isStarter).Parent = content
 	end
 end
 
@@ -2834,6 +3092,9 @@ function renderers.Matches(profile)
 		state.tacticLoaded = true
 		state.selectedTactic = Tactics.Sanitize(profile.tactic)
 	end
+	local matchesHeader = pageHeader("MatchesHeader", T("tab.Matches"), divisionLabel(profile.club.division))
+	matchesHeader.LayoutOrder = -10
+	matchesHeader.Parent = content
 	liveCard()
 	tournamentCard()
 	challengeCards()
@@ -2843,7 +3104,7 @@ function renderers.Matches(profile)
 		for _, tacticId in ids do
 			table.insert(entries, {
 				text = T("tactic." .. tacticId),
-				color = if mine == tacticId then COLORS.accent else COLORS.panel,
+				color = if mine == tacticId then COLORS.gold else COLORS.card,
 				onClick = function()
 					state.selectedTactic = tacticId
 					UIController.Refresh()
@@ -3105,16 +3366,24 @@ function renderers.Matches(profile)
 
 	local function opponentCard(title: string, subtitle: string, opponentId: string, theirs)
 		local styleLine, hintLine = tacticLines(theirs)
-		local children = { label(title, { Font = Enum.Font.GothamBold }) }
+		local children = {
+			versusBanner(profile.club.name, title, T("dash.league")),
+			label(title, { Font = Enum.Font.GothamBold }),
+		}
 		for _, line in rivalryLines(profile, Rivalry.Key(opponentId, profile.club.division), false, nil) do
 			table.insert(children, line)
 		end
 		table.insert(children, label(subtitle, { TextColor3 = COLORS.muted, TextSize = 16 }))
 		table.insert(children, styleLine)
 		table.insert(children, hintLine)
-		table.insert(children, button(T("matches.play"), function()
+		table.insert(children, button("▶ " .. T("matches.play"), function()
 			Net.Get("RequestMatch"):FireServer(opponentId, state.selectedTactic)
-		end, { BackgroundColor3 = if cooldown > 0 then COLORS.disabled else COLORS.accent }))
+		end, {
+			Name = "PlayMatch",
+			Size = UDim2.new(1, 0, 0, 54),
+			TextSize = 26,
+			BackgroundColor3 = if cooldown > 0 then COLORS.disabled else COLORS.accent,
+		}))
 		card(children).Parent = content
 	end
 
@@ -3174,6 +3443,7 @@ function renderers.Matches(profile)
 		if club.id ~= myId then
 			local styleLine, hintLine = tacticLines(club.tactic)
 			local clubCard = card({
+				versusBanner(profile.club.name, club.clubName, nil),
 				label(club.clubName .. (if isFriendClub(profile, club.id) then "  · " .. T("friends.tag") else ""), {
 					Font = Enum.Font.GothamBold,
 					LayoutOrder = -2,
@@ -3247,29 +3517,66 @@ local function divisionTable(profile)
 		end
 		return (a.mine and not b.mine) or false
 	end)
-	local children = {
-		label(T("ranking.divisionTitle", { division = divisionLabel(division.id) }), { Font = Enum.Font.GothamBold }),
-		label(
-			if division.pointsToPromote
-				then T("ranking.promotionRule", { points = division.pointsToPromote })
-				else T("ranking.topDivisionRule"),
-			{ TextColor3 = COLORS.muted, TextSize = 16 }
-		),
-	}
+	-- Tableau façon championnat : écusson, nom, points ; ton club en doré.
+	local box, body = section("🏆", T("ranking.divisionTitle", { division = divisionLabel(division.id) }),
+		if division.pointsToPromote
+			then T("ranking.promotionRule", { points = division.pointsToPromote })
+			else T("ranking.topDivisionRule"), "DivisionTable")
 	for rank, row in rows do
-		table.insert(
-			children,
-			label(
-				T(if row.fictional then "ranking.rowFictional" else "ranking.row", {
-					rank = rank,
-					name = row.name,
-					points = row.points,
-				}),
-				{ TextColor3 = if row.mine then COLORS.gold else COLORS.text, TextSize = 16 }
-			)
-		)
+		local frame = create("Frame", {
+			Name = "Row" .. rank,
+			LayoutOrder = rank,
+			BackgroundColor3 = if row.mine then COLORS.header else COLORS.cardDark,
+			BackgroundTransparency = if row.mine then 0 else 1,
+			Size = UDim2.new(1, 0, 0, 40),
+			Parent = body,
+		}, { corner(4) })
+		if row.mine then
+			create("Frame", {
+				Name = "Mine",
+				BackgroundColor3 = COLORS.gold,
+				BorderSizePixel = 0,
+				Size = UDim2.new(0, 4, 1, 0),
+				Parent = frame,
+			})
+		end
+		local crest = miniCrest(row.name, if row.mine then COLORS.gold else rivalColor(row.name), 28)
+		crest.Position = UDim2.fromOffset(10, 3)
+		crest.Parent = frame
+		line(("%d. %s"):format(rank, row.name), {
+			Name = "Club",
+			Font = if row.mine then Enum.Font.GothamBold else Enum.Font.Gotham,
+			TextSize = 16,
+			TextColor3 = if row.mine then COLORS.goldLight else COLORS.text,
+			Position = UDim2.fromOffset(48, 0),
+			Size = UDim2.new(1, -170, 1, 0),
+			Parent = frame,
+		})
+		if row.fictional then
+			line(T("dash.fictional"), {
+				Name = "Fictional",
+				TextSize = 12,
+				TextColor3 = COLORS.muted,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -78, 0, 0),
+				Size = UDim2.fromOffset(80, 40),
+				Parent = frame,
+			})
+		end
+		line(("%d pts"):format(row.points or 0), {
+			Name = "Points",
+			Font = FONT_TITLE,
+			TextSize = 19,
+			TextColor3 = if row.mine then COLORS.gold else COLORS.text,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -10, 0, 0),
+			Size = UDim2.fromOffset(64, 40),
+			Parent = frame,
+		})
 	end
-	card(children).Parent = content
+	box.Parent = content
 end
 
 -- Fenêtre officielle de Roblox pour inviter des amis (elle attend le joueur).
@@ -3541,6 +3848,9 @@ local function globalLeaderboardCard(profile)
 end
 
 function renderers.Ranking(profile)
+	local rankingHeader = pageHeader("RankingHeader", T("tab.Ranking"), divisionLabel(profile.club.division))
+	rankingHeader.LayoutOrder = -10
+	rankingHeader.Parent = content
 	globalLeaderboardCard(profile)
 	friendsCard(profile)
 	privateLeagueCard(profile)

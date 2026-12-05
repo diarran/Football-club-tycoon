@@ -8,8 +8,9 @@
 	    (même division ou écart de Rivalry.CLOSE_DIVISIONS au plus).
 
 	Un match du championnat contre un rival est un DERBY, au plus une fois
-	toutes les Rivalry.DERBY_COOLDOWN secondes par rival (pas de derby en
-	boucle contre le même club) :
+	toutes les Rivalry.DERBY_COOLDOWN secondes, TOUS RIVAUX CONFONDUS (pas de
+	derby en boucle en changeant d'adversaire à chaque match : le simulateur
+	d'économie compte un derby toutes les 10 minutes au plus) :
 	  - billetterie +Rivalry.DERBY_TICKETS (ligne « Derby » des gains) ;
 	  - ferveur des supporters : une victoire en derby donne de la réputation
 	    en plus (Reputation.Gains.derbyWin) et l'humeur des supporters au
@@ -36,7 +37,7 @@ local Rivalry = {}
 Rivalry.RIVAL_MEETINGS = 3 -- matchs contre un club pour qu'il devienne un rival
 Rivalry.CLOSE_DIVISIONS = 1 -- club d'un joueur : rival tout de suite à 1 division d'écart au plus
 Rivalry.DERBY_TICKETS = 0.30 -- billetterie +30 % pendant un derby
-Rivalry.DERBY_COOLDOWN = 10 * 60 -- secondes entre deux derbys contre le même rival
+Rivalry.DERBY_COOLDOWN = 10 * 60 -- secondes entre deux derbys (tous rivaux confondus)
 Rivalry.MAX_CLUBS = 30 -- bilans gardés (les plus anciens partent)
 Rivalry.MAX_NAME = 24
 Rivalry.LIST_SIZE = 3 -- rivaux affichés sur l'accueil
@@ -158,6 +159,19 @@ function Rivalry.CloseDivisions(myDivision, theirDivision): boolean
 	return a ~= nil and b ~= nil and math.abs(a - b) <= Rivalry.CLOSE_DIVISIONS
 end
 
+-- Heure du dernier derby joué, contre n'importe quel rival (0 = jamais).
+function Rivalry.LastDerbyAt(state): number
+	local last = 0
+	if type(state) == "table" and type(state.clubs) == "table" then
+		for _, entry in state.clubs do
+			if type(entry) == "table" and type(entry.derbyAt) == "number" and entry.derbyAt > last then
+				last = entry.derbyAt
+			end
+		end
+	end
+	return last
+end
+
 --[[
 	État d'un adversaire : { rival, derby, waitLeft, entry }.
 	options = { human = bool, myDivision, theirDivision, now }
@@ -170,8 +184,11 @@ function Rivalry.Check(data, key: string?, options)
 	local rival = Rivalry.Meetings(entry) >= Rivalry.RIVAL_MEETINGS
 		or (human and Rivalry.CloseDivisions(options.myDivision, options.theirDivision))
 	local waitLeft = 0
-	if rival and entry and entry.derbyAt > 0 then
-		waitLeft = math.max(0, Rivalry.DERBY_COOLDOWN - ((options.now or os.time()) - entry.derbyAt))
+	if rival then
+		local last = Rivalry.LastDerbyAt(state)
+		if last > 0 then
+			waitLeft = math.max(0, Rivalry.DERBY_COOLDOWN - ((options.now or os.time()) - last))
+		end
 	end
 	return { rival = rival, derby = rival and key ~= nil and waitLeft <= 0, waitLeft = waitLeft, entry = entry }
 end
