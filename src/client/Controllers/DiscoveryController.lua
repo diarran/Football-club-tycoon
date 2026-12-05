@@ -319,6 +319,9 @@ local function goTo(id: string, go, help: boolean?)
 		if not out then
 			Net.Get("RequestCity"):FireServer("spawnCar")
 		end
+	elseif go.guide and hooks.showGuide then
+		-- Boutons au sol : la flèche guide se rallume vers la prochaine amélioration.
+		hooks.showGuide()
 	elseif go.tab and hooks.openTab then
 		hooks.openTab(go.tab)
 	end
@@ -506,7 +509,14 @@ local function renderHelp()
 	end
 	renderedHelpLang = lang
 	clearList()
-	label(T("help.intro"), { TextColor3 = COLORS.muted, TextSize = 14, LayoutOrder = 0, Parent = list })
+	label(T("help.intro"), { TextColor3 = COLORS.muted, TextSize = 14, LayoutOrder = -1, Parent = list })
+	-- Flèche guide vers la prochaine amélioration conseillée (boutons au sol).
+	if hooks.showGuide then
+		button("HelpGuide", T("pads.guideButton"), function()
+			hooks.showGuide()
+			DiscoveryController.ClosePanel()
+		end, { LayoutOrder = 0, Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = COLORS.gold, TextColor3 = COLORS.panel, Parent = list })
+	end
 	local params = { city = T("city.hud.city"), car = T("city.hud.car") }
 	for index, entry in Help.Ordered(helpContext) do
 		local topic = entry.topic

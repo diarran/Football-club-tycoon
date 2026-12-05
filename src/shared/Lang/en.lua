@@ -64,7 +64,7 @@ return {
 	["tutorial.DiscoverPlot"] = "Welcome! Here's your soccer field. Take a tour of your future stadium.",
 	["tutorial.OpenMenu"] = "Open the club management menu using the \"{menu}\" button.",
 	["tutorial.CheckSquad"] = "Check your FC Coins balance and your roster in the \"{tab}\" tab.",
-	["tutorial.FirstUpgrade"] = "Upgrade one of your club's buildings in the \"{tab}\" tab.",
+	["tutorial.FirstUpgrade"] = "Follow the gold arrow and step on the green button on the ground to upgrade a facility (or use the \"{tab}\" tab).",
 	["tutorial.FirstMatch"] = "Select an opponent from the \"{tab}\" tab and start a simulated match.",
 	["tutorial.SeeRewards"] = "Way to go! Check out your rewards, then aim to move up to D6.",
 	["tactic.Balanced"] = "Balanced",
@@ -478,7 +478,7 @@ return {
 
 	-- Objectifs de départ et onglets débloqués (Onboarding)
 	["onboarding.progress"] = "Starter goal {step}/{total} · {text} ({progress}/{target}) · +{coins} FC",
-	["onboarding.goal.Upgrade"] = "Perform {n} upgrades in the \"{tab}\" tab.",
+	["onboarding.goal.Upgrade"] = "Make {n} upgrades (green buttons on the ground or the \"{tab}\" tab).",
 	["onboarding.goal.Win"] = "Win {n} matches in the \"{tab}\" tab.",
 	["onboarding.goal.Train"] = "Train a player in the \"{tab}\" tab.",
 	["onboarding.goal.Staff"] = "Hire a staff member in the \"{tab}\" tab.",
@@ -1391,6 +1391,15 @@ return {
 	["replay.derby"] = "DERBY",
 	["museum.board.rival"] = "Biggest rival: {name} ({w} W · {d} D · {l} L)",
 	["museum.board.rivalNone"] = "Biggest rival: not yet",
+	-- Boutons de déblocage au sol et flèche guide (PadController)
+	["pads.level"] = "{name} · lvl {level}",
+	["pads.parcel"] = "Plot {n}",
+	["pads.build"] = "Build: {name}",
+	["pads.missing"] = "You're {n} short for this button.",
+	["pads.guideButton"] = "🧭 Show the next upgrade",
+	["settings.guideArrow"] = "Arrow to the next upgrade",
+	["help.pads.title"] = "Buttons on the ground",
+	["help.pads.text"] = "On your grounds, colored squares on the ground show your next purchases: green = you have enough FC Coins, red = not yet. Step on them to buy. The gold arrow leads to the recommended upgrade (⭐), in order. New buttons appear as your club grows. The Stadium tab still works.",
 	-- Tableau de bord du club (onglet Accueil)
 	["dash.balance"] = "CLUB BALANCE",
 	["dash.promotion"] = "Promotion to Division {tier}",

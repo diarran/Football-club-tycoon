@@ -25,6 +25,7 @@ local NpcController = require(Controllers.NpcController)
 local RaceController = require(Controllers.RaceController)
 local DiscoveryController = require(Controllers.DiscoveryController)
 local LiveMatchController = require(Controllers.LiveMatchController)
+local PadController = require(Controllers.PadController)
 
 -- Chaque contrôleur démarre séparément : si l'un échoue (caméra, tutoriel…),
 -- le menu et le HUD restent utilisables et l'erreur s'affiche dans la sortie.
@@ -50,6 +51,18 @@ start("RaceController", RaceController.Init, UIController.GetScreenGui(), {
 	openCity = CityController.Open,
 	drivenSeat = CarController.DrivenSeat,
 })
+-- Boutons de déblocage au sol + flèche vers la prochaine amélioration.
+start("PadController", PadController.Init, {
+	notify = UIController.Notify,
+	busy = function()
+		local race = RaceController.GetState()
+		local racing = type(race) == "table" and (race.phase == "countdown" or race.phase == "racing")
+		return MatchReplayController.IsPlaying() or racing
+	end,
+	driving = function()
+		return CarController.DrivenSeat() ~= nil
+	end,
+})
 -- « Nouveautés » : découvertes progressives, carte de conseil, repère sur la carte.
 start("DiscoveryController", DiscoveryController.Init, UIController.GetScreenGui(), {
 	openTab = function(tabId)
@@ -71,6 +84,12 @@ start("DiscoveryController", DiscoveryController.Init, UIController.GetScreenGui
 	covered = function()
 		return UIController.HasOpenWindow() or (CityController.IsOpen())
 	end,
+	-- Aide : « Montrer la prochaine amélioration » rallume la flèche guide.
+	showGuide = function()
+		UIController.SetSetting("guideArrow", true)
+		PadController.SetGuideEnabled(true)
+	end,
+	nextUpgrade = PadController.NextText,
 	-- Aide : les fiches de ce que le joueur regarde passent en tête.
 	context = function()
 		return {
@@ -124,6 +143,8 @@ UIController.OnSettingChanged = function(settingId, value)
 		SoundController.SetMusicEnabled(value)
 	elseif settingId == "weatherEffects" then
 		WeatherController.SetEffectsEnabled(value)
+	elseif settingId == "guideArrow" then
+		PadController.SetGuideEnabled(value)
 	elseif settingId == "details" then
 		DetailController.SetEnabled(value)
 		TrafficController.SetDetails(value)
@@ -135,6 +156,7 @@ UIController.OnLanguageChanged = function()
 	TutorialController.RefreshLanguage()
 	WorldTextController.RefreshAll()
 	CityController.Refresh()
+	pcall(PadController.RefreshLanguage)
 	pcall(DiscoveryController.Refresh)
 end
 
@@ -159,6 +181,7 @@ local function onProfile(profile)
 	UIController.SetProfile(profile)
 	CityController.SetProfile(profile)
 	TutorialController.Update(profile)
+	pcall(PadController.SetProfile, profile)
 	pcall(DiscoveryController.SetProfile, profile)
 end
 
