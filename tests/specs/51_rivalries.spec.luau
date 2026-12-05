@@ -1,6 +1,6 @@
 -- Derbys et rivalités : un club devient un rival après 3 matchs contre lui
 -- (ou tout de suite pour le club d'un joueur d'une division proche). Un match
--- contre un rival est un derby (au plus toutes les 10 min par rival) :
+-- contre un rival est un derby (au plus toutes les 10 min, tous rivaux confondus) :
 -- billetterie +30 %, réputation et ferveur des supporters après une victoire,
 -- bannière avant le match et au coup d'envoi, bilan sur l'accueil et au musée.
 local S = H.boot(MODULES)
@@ -106,6 +106,7 @@ H.test("club d'un autre joueur d'une division proche : derby dès le premier mat
 	dataA.club.division = "D7"
 	dataB.club.division = "D6"
 	local bBefore = dataB.rivalries and dataB.rivalries.clubs and next(dataB.rivalries.clubs)
+	H.advance(Rivalry.DERBY_COOLDOWN + 1) -- un derby vient d'être joué (délai commun à tous les rivaux)
 	local result = play(a, dataA, "player:2", 3, 0)
 	H.ok(result.rivalry.derby, "derby dès le premier match")
 	H.ok(result.rewards.derby > 0, "bonus derby")

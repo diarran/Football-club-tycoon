@@ -1555,7 +1555,7 @@ local function dashRivalries(profile, parent: Instance)
 			Size = UDim2.new(1, 0, 0, 26),
 		}))
 	end
-	put(body, label(T("rivalry.help", { percent = math.floor(Rivalry.DERBY_TICKETS * 100 + 0.5) }), {
+	put(body, label(T("rivalry.help", { percent = math.floor(Rivalry.DERBY_TICKETS * 100 + 0.5), minutes = math.floor(Rivalry.DERBY_COOLDOWN / 60) }), {
 		TextColor3 = COLORS.muted,
 		TextSize = 14,
 	}))
