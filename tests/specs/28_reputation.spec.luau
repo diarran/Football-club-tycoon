@@ -386,6 +386,16 @@ H.test("interface : carte Réputation, conférence après le résultat, réponse
 	H.flush()
 	UI.SetMenuOpen(true)
 	UI.OpenTab("Home")
-	H.click(gui, "Les journalistes t'attendent")
+	-- Bandeau doré du tableau de bord : texte de l'invitation + bouton « Répondre ».
+	H.ok(H.findText(gui, "Les journalistes t'attendent"), "bandeau de la presse")
+	local pressOpen
+	for _, d in gui:GetDescendants() do
+		if d.Name == "PressOpen" then
+			pressOpen = d
+		end
+	end
+	H.ok(pressOpen and pressOpen.Text == "Répondre", "bouton Répondre")
+	pressOpen.Activated:Fire()
+	H.flush()
 	H.ok(H.findText(gui, "Un message pour vos rivaux"), "question du derby")
 end)

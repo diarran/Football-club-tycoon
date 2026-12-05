@@ -195,7 +195,7 @@ H.test("interface : bannière DERBY avant le match, carte Rivalités, ligne du r
 	end
 	UI.SetMenuOpen(true)
 	UI.OpenTab("Home")
-	H.ok(H.findText(gui, "🔥 Rivalités"), "carte Rivalités sur l'accueil")
+	H.ok(H.findText(gui, "Rivalités"), "carte Rivalités sur l'accueil")
 	H.ok(H.findText(gui, "Derbys joués :"), "derbys joués")
 	H.ok(H.findText(gui, "V · ") ~= nil, "bilan d'un rival")
 	UI.OpenTab("Matches")
