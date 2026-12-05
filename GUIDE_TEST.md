@@ -308,6 +308,9 @@ rouge**.
     (les autres restent assis) ; sur un arrêt, tout le stade se lève. **Quitter** rend la
     caméra ; le match ne revient pas tout seul. Bonus : relance un match et fais marcher
     le joueur 2 jusqu'au stade pendant le match : il le voit dès qu'il arrive.
+    Caméra : avec le stade au **niveau 3, 4 ou 5** (tribunes avec toit), la caméra du
+    match (et la **📺 Vue TV**) montre **tout le terrain vu d'en haut**, les joueurs et
+    le ballon bien visibles ; le toit de la tribune ne cache plus rien.
 
 27. **Couleurs vues par l'autre** : le joueur 1 change ses couleurs dans **Prestige** ;
     le joueur 2 voit le terrain du joueur 1 se repeindre.

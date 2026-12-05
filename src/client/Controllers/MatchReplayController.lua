@@ -48,6 +48,15 @@ local TURF_Y = 0.45 -- dessus de la pelouse
 local RUN_SPEED = 14 -- studs par seconde
 local SPECTATOR_RANGE = 230 -- distance max pour qu'un visiteur voie le replay
 local CROWD_BY_LEVEL = { 40, 70, 100, 130, 160 }
+
+-- Caméra de match (vue TV) : une « caméra volante » au-dessus de la bande
+-- d'herbe, entre la ligne de touche et la tribune sud. Elle doit rester
+-- DEVANT le bord avant des tribunes et de leurs toits (toits dès le niveau 3,
+-- jusqu'à 3 studs au-dessus du gazon pour le stade Blender), sinon le toit de
+-- la tribune sud cache tout le terrain. Avant, elle était derrière la tribune
+-- sud (z = -66, y = 34) : invisible au niveau 1-2, bouchée dès le niveau 3.
+MatchReplayController.CAMERA_HEIGHT = 30
+MatchReplayController.CAMERA_BACK = 1 -- studs derrière la ligne de touche (bande d'herbe = 7)
 local CROWD_MAX = CROWD_BY_LEVEL[#CROWD_BY_LEVEL]
 
 -- Formation 4-4-2 de l'équipe qui défend à gauche (x négatif), en studs.
@@ -594,10 +603,18 @@ local function step(dt: number)
 		if state.shakeUntil and state.t < state.shakeUntil then
 			shake = math.sin(state.t * 60) * 0.35 * (state.shakeUntil - state.t) / 0.6
 		end
-		local eye = state.origin * Vector3.new(state.camX + shake, 34 + shake, -HALF_W - 34)
-		local focus = state.origin * Vector3.new(state.camX + (bx - state.camX) * 0.5, 0, bz * 0.4)
-		state.camera.CFrame = CFrame.lookAt(eye, focus)
+		local eye, focus = MatchReplayController.CameraFrame(state.camX, bx, bz)
+		eye += Vector3.new(shake, shake, 0)
+		state.camera.CFrame = CFrame.lookAt(state.origin * eye, state.origin * focus)
 	end
+end
+
+-- Œil et point visé de la caméra de match, en coordonnées du terrain
+-- (origine au centre, au ras du sol). Même position à tous les niveaux du stade.
+function MatchReplayController.CameraFrame(camX: number, ballX: number, ballZ: number): (Vector3, Vector3)
+	local eye = Vector3.new(camX, MatchReplayController.CAMERA_HEIGHT, -HALF_W - MatchReplayController.CAMERA_BACK)
+	local focus = Vector3.new(camX + (ballX - camX) * 0.5, 0, ballZ * 0.4)
+	return eye, focus
 end
 
 local function finish(callDone: boolean)
