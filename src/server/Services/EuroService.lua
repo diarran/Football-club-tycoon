@@ -38,6 +38,7 @@ local Tactics = require(Shared.Tactics)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MatchService = require(script.Parent.MatchService)
+local LiveMatchService = require(script.Parent.LiveMatchService)
 local ReputationService = require(script.Parent.ReputationService)
 local SquadService = require(script.Parent.SquadService)
 local ClubService = require(script.Parent.ClubService)
@@ -725,6 +726,9 @@ function EuroService.Init()
 		local result, err = EuroService.TryPlay(player, tactic)
 		if result then
 			Net.FireClient("MatchResult", player, result)
+			if result.replay then
+				LiveMatchService.Start(player, result.replay, "euro") -- en direct dans le stade
+			end
 		elseif err then
 			Net.FireClient("Notify", player, err, "error")
 		end

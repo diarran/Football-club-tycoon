@@ -32,6 +32,7 @@ local Weather = require(Shared.Weather)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local EconomyService = require(script.Parent.EconomyService)
 local MatchService = require(script.Parent.MatchService)
+local LiveMatchService = require(script.Parent.LiveMatchService)
 local ClubService = require(script.Parent.ClubService)
 local SquadService = require(script.Parent.SquadService)
 local ReputationService = require(script.Parent.ReputationService)
@@ -268,6 +269,9 @@ function CupService.Init()
 		local result, err = CupService.TryPlay(player, tactic)
 		if result then
 			Net.FireClient("MatchResult", player, result)
+			if result.replay then
+				LiveMatchService.Start(player, result.replay, "cup") -- en direct dans le stade
+			end
 		elseif err then
 			Net.FireClient("Notify", player, err, "error")
 		end
