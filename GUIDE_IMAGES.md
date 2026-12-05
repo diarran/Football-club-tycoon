@@ -50,6 +50,18 @@ Pour chaque image du dossier **Images** :
 Un numéro ressemble à `rbxassetid://123456789012` ou à `123456789012`. Les deux
 formes conviennent, et un lien copié depuis le site Creator Hub aussi.
 
+## En plus (facultatif) : les photos du tableau de bord
+
+Même méthode pour **9 photos** qui rendent le menu plus beau (sans elles, le jeu
+dessine un décor à la place) :
+
+- dans **identite-visuelle** : `banniere-stade.png` (fond de la bannière de l'accueil) ;
+- dans **identite-visuelle/batiments** : `terrain.png`, `tribunes.png`,
+  `entrainement.png`, `bureaux.png`, `vestiaires.png`, `boutique.png`,
+  `centre-formation.png`, `espace-vip.png` (cartes de l'onglet Stade).
+
+Envoie-moi leurs numéros avec le nom du fichier devant (ex. `tribunes : 123…`).
+
 ## Étape 4. Me les envoyer
 
 Envoie un message dans le chat comme celui-ci (avec tes vrais numéros) :
