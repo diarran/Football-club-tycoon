@@ -652,6 +652,8 @@ return {
 	["reputation.buzz.sponsors"] = "💼 Les sponsors sont ravis : primes des sponsors +{percent} % pendant encore {matches} match(s)",
 	["reputation.buzz.morale"] = "💪 Le vestiaire est soudé : bonne ambiance pendant encore {matches} match(s)",
 	["result.reputation"] = "Réputation : {delta} ({score} / 100)",
+	["result.fans"] = "Fans : {count} ({delta})",
+	["result.jerseys"] = "👕 {sold} maillots vendus · le plus vendu : {name}",
 	["result.pressBonus"] = "Effet de la presse et des supporters : +{coins}",
 	["press.title"] = "Conférence de presse",
 	["press.subtitle"] = "Choisis ta réponse aux journalistes. C'est facultatif.",

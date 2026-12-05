@@ -652,6 +652,8 @@ return {
 	["reputation.buzz.sponsors"] = "💼 The sponsors are thrilled: sponsor bonuses +{percent}% for another {matches} match(es)",
 	["reputation.buzz.morale"] = "💪 The team is united: great atmosphere for {matches} more match(es)",
 	["result.reputation"] = "Reputation: {delta} ({score} / 100)",
+	["result.fans"] = "Fans: {count} ({delta})",
+	["result.jerseys"] = "👕 {sold} jerseys sold · best seller: {name}",
 	["result.pressBonus"] = "Impact of the media and fans: +{coins}",
 	["press.title"] = "Press Conference",
 	["press.subtitle"] = "Choose your response to the reporters. This is optional.",

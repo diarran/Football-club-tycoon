@@ -4904,6 +4904,28 @@ function UIController.ShowMatchResult(result)
 			add(label("🎤 " .. T("press.coming"), { TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center }))
 		end
 		addInterviewLine(matchResult)
+		-- Fans gagnés ou perdus et maillots vendus (championnat seulement).
+		local fans = type(matchResult.fans) == "table" and matchResult.fans or nil
+		if fans and type(fans.count) == "number" then
+			local trend = tonumber(fans.trend) or 0
+			add(label("📣 " .. T("result.fans", {
+				count = formatCount(fans.count),
+				delta = (if trend >= 0 then "+" else "-") .. formatCount(math.abs(trend)),
+			}), {
+				Name = "FansLine",
+				TextSize = 16,
+				TextColor3 = if trend > 0 then COLORS.gold else COLORS.muted,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			}))
+			if (tonumber(fans.jerseys) or 0) > 0 and type(fans.top) == "table" then
+				add(label(T("result.jerseys", { sold = formatCount(fans.jerseys), name = tostring(fans.top.name) }), {
+					Name = "JerseysLine",
+					TextSize = 15,
+					TextColor3 = COLORS.muted,
+					TextXAlignment = Enum.TextXAlignment.Center,
+				}))
+			end
+		end
 	end
 
 	add(label(outcomeText, {

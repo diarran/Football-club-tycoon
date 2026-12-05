@@ -796,6 +796,8 @@ return {
 	["reputation.buzz.sponsors"] = "💼 Os patrocinadores estão encantados: bônus +{percent} % por mais {matches} partida(s)",
 	["reputation.buzz.morale"] = "💪 O time está unido: ótimo clima por mais {matches} partida(s)",
 	["result.reputation"] = "Reputação: {delta} ({score} / 100)",
+	["result.fans"] = "Torcedores: {count} ({delta})",
+	["result.jerseys"] = "👕 {sold} camisas vendidas · a mais vendida: {name}",
 	["result.pressBonus"] = "Impacto da imprensa e da torcida: +{coins}",
 	["press.title"] = "Coletiva de imprensa",
 	["press.subtitle"] = "Escolha sua resposta aos jornalistas. É opcional.",
