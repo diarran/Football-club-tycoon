@@ -19,7 +19,7 @@ local AdminConfig = {}
 
 -- Empreinte SHA-256 de SALT .. code (code en majuscules, sans espaces ni tirets).
 AdminConfig.SALT = "fct-admin:79b8dbaec8da16c2:"
-AdminConfig.CODE_SHA256 = "9d957972d6706b5233386c53413a8a8ef15558492b2507f6c4f25457200bcb6b"
+AdminConfig.CODE_SHA256 = "323b3d3d0a01c7bdf69e3e52d931ae234a20dc29e757e407cefd0638f015b5c0"
 
 -- Identifiants Roblox (UserId) d'autres administrateurs, ex. { 123456789 }.
 AdminConfig.ADMIN_USER_IDS = {}
