@@ -49,10 +49,10 @@ H.test("bannière : écusson doré, nom, division et solde en grand", function()
 	H.eq(#H.errors, 0, "erreurs : " .. tostring(H.errors[1]))
 end)
 
-H.test("4 tuiles : montée, réputation, bilan, trophées (4 par rangée sur PC)", function()
+H.test("4 tuiles : fans, montée, réputation, bilan (4 par rangée sur PC)", function()
 	local tiles = find(gui, "Tiles")
 	H.ok(tiles, "rangée de tuiles")
-	for _, name in { "PromotionTile", "ReputationCard", "RecordTile", "TrophyTile" } do
+	for _, name in { "FansTile", "PromotionTile", "ReputationCard", "RecordTile" } do
 		H.ok(find(tiles, name), "tuile " .. name)
 	end
 	H.ok(H.findText(tiles, "Montée en Division 6"), "prochaine division")
@@ -91,8 +91,9 @@ H.test("action à faire : bandeau doré des succès avec son bouton", function()
 end)
 
 H.test("fans et maillots : affichés dès que le serveur les envoie", function()
-	H.eq(find(gui, "FansTile"), nil, "pas de tuile Fans sans données")
-	H.eq(find(gui, "Jerseys"), nil, "pas de bloc maillots sans données")
+	-- Le serveur envoie les fans dès l'arrivée (FanService) ; aucun maillot vendu avant le 1er match.
+	H.ok(find(gui, "FansTile"), "tuile Fans dès l'arrivée")
+	H.eq(find(gui, "Jerseys"), nil, "pas de bloc maillots avant le premier match")
 	S.PlayerDataService.AddSnapshotField("fans", function()
 		return {
 			count = 12450,

@@ -43,6 +43,7 @@ local StaffService = require(script.Parent.StaffService)
 local DailyService = require(script.Parent.DailyService)
 local EventService = require(script.Parent.EventService)
 local ReputationService = require(script.Parent.ReputationService)
+local FanService = require(script.Parent.FanService)
 local LiveMatchService = require(script.Parent.LiveMatchService)
 local CityService = require(script.Parent.CityService)
 
@@ -380,7 +381,8 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 	local sponsor = math.floor((offices.sponsorIncome or 0) * StaffService.SponsorMultiplier(data) + 0.5)
 	-- Contrats de sponsoring signés : prime fixe par match.
 	local contracts = StaffService.ContractIncome(data)
-	local shop = Buildings.GetEffects("Shop", data.buildings.Shop or 1).shopIncome or 0
+	-- Boutique : maillots et écharpes. Plus de fans et de stars = plus de ventes (Fans.lua).
+	local shop = FanService.ShopIncome(data, Buildings.GetEffects("Shop", data.buildings.Shop or 1).shopIncome or 0)
 	-- Espace VIP : bonus sur la billetterie + revenu fixe des loges.
 	local vipEffects = Buildings.GetEffects("VIP", data.buildings.VIP or 1)
 	local vip = math.floor(tickets * (vipEffects.ticketBonus or 0)) + (vipEffects.vipIncome or 0)
@@ -474,6 +476,15 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 		derby = derby,
 		promoted = promoted,
 	})
+	-- Fans du club (réputation, résultat, stars) et maillots vendus par joueur.
+	local fans = FanService.OnLeagueMatch(data, {
+		outcome = outcome,
+		goalsFor = score.homeGoals,
+		goalsAgainst = score.awayGoals,
+		promoted = promoted,
+		shop = shop,
+		starters = home.squad,
+	})
 
 	-- Fatigue, XP, blessures, cartons et suspensions (titulaires de ce match).
 	local infirmary = SquadService.ApplyMatchEffects(data, home.squad)
@@ -538,6 +549,7 @@ function MatchService.TryStartMatch(player: Player, opponentId, tactic)
 		replay = replay,
 		infirmary = infirmary,
 		reputation = reputation,
+		fans = fans,
 		-- Bilan face à cet adversaire ; derby = true si c'était un derby.
 		rivalry = if rivalEntry
 			then {

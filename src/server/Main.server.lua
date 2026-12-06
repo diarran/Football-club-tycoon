@@ -38,6 +38,7 @@ local FriendService = require(Services.FriendService)
 local LeaderboardService = require(Services.LeaderboardService)
 local CupService = require(Services.CupService)
 local ReputationService = require(Services.ReputationService)
+local FanService = require(Services.FanService)
 local EuroService = require(Services.EuroService)
 local AchievementService = require(Services.AchievementService)
 local CampusService = require(Services.CampusService)
@@ -72,6 +73,7 @@ local ORDERED_SERVICES = {
 	{ name = "LeaderboardService", module = LeaderboardService },
 	{ name = "CupService", module = CupService },
 	{ name = "ReputationService", module = ReputationService },
+	{ name = "FanService", module = FanService },
 	{ name = "EuroService", module = EuroService },
 	{ name = "CampusService", module = CampusService },
 	{ name = "CityService", module = CityService },
@@ -114,6 +116,7 @@ local function onPlayerAdded(player: Player)
 	step("SquadService.OnPlayerReady", SquadService.OnPlayerReady, player, profile)
 	step("StaffService.OnPlayerReady", StaffService.OnPlayerReady, player, profile)
 	step("ReputationService.OnPlayerReady", ReputationService.OnPlayerReady, player, profile)
+	step("FanService.OnPlayerReady", FanService.OnPlayerReady, player, profile)
 	local ready, assigned = step("ClubService.OnPlayerReady", ClubService.OnPlayerReady, player, profile)
 	if not ready or not assigned then
 		-- Sans terrain, le joueur ne peut pas jouer : profil libéré (sauvegardé)

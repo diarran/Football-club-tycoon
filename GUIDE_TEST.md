@@ -126,6 +126,13 @@ rouge**.
    Dans **✨ Nouveautés → ❓ Aide**, les fiches **🔥 Derbys et rivalités** et **🎤
    Interviews et conférences de presse** sont là (en tête quand l'onglet Matchs ou
    Accueil est ouvert).
+5 quater. **Fans et maillots** : sur l'**accueil**, la tuile **📣 Fans** montre le nombre
+   de fans du club. Joue un match et gagne-le : dans le résultat, la ligne **« 📣 Fans : …
+   (+…) »** est dorée (le nombre monte), puis **« 👕 … maillots vendus · le plus vendu : … »**.
+   Perds un match : les fans baissent un peu (ligne grise, « -… »). Retourne à l'accueil :
+   la tuile Fans a changé et le bloc **👕 Maillots les plus vendus** liste tes joueurs,
+   le meilleur en tête (tes meilleurs joueurs vendent le plus). Plus tu montes de
+   division et plus ta réputation est haute, plus tu as de fans.
 6. **Match en 3D** : dans **Matchs**, clique **Jouer** sous un adversaire ; le match se
    joue sur ton terrain, les buts font jaillir des **confettis** avec un son. À la fin,
    la fenêtre de résultat montre les buteurs (une ligne par équipe), les récompenses et

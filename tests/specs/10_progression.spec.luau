@@ -89,14 +89,19 @@ H.test("la Boutique rapporte à chaque match, montant calculé par le serveur", 
 	data.buildings.Shop = 1
 	local result = play()
 	H.ok(result, "match joué")
-	H.eq(result.rewards.shop, S.Buildings.GetEffects("Shop", 1).shopIncome, "revenu boutique niveau 1")
+	-- Chiffre du niveau × demande de maillots (fans et stars, Fans.lua), toujours bornée.
+	local Fans = mock.run(MODULES.Fans)
+	local function shopFor(level)
+		return S.Buildings.GetEffects("Shop", level).shopIncome
+	end
+	H.ok(result.rewards.shop >= math.floor(shopFor(1) * Fans.DEMAND_MIN) and result.rewards.shop <= math.ceil(shopFor(1) * Fans.DEMAND_MAX), "revenu boutique niveau 1")
 	data.buildings.Shop = 5
 	data.rivalries = nil -- pas de derby ni de supporters enflammés (Rivalry.lua) : gains du match seul
 	data.reputation.mood = 0
 	local coins = data.coins
 	result = play()
 	H.ok(result, "second match")
-	H.eq(result.rewards.shop, S.Buildings.GetEffects("Shop", 5).shopIncome, "revenu boutique niveau 5")
+	H.ok(result.rewards.shop >= math.floor(shopFor(5) * Fans.DEMAND_MIN) and result.rewards.shop <= math.ceil(shopFor(5) * Fans.DEMAND_MAX), "revenu boutique niveau 5")
 	local r = result.rewards
 	H.eq(r.total, r.match + r.tickets + r.sponsor + r.shop + r.vip + r.event, "total = somme des revenus")
 	H.eq(data.coins, coins + r.total + (result.missionReward or 0), "solde crédité du total")

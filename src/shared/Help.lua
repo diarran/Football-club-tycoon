@@ -35,6 +35,8 @@ Help.TOPICS = {
 	{ id = "rivals", icon = "🔥", go = { tab = "Matches" }, tabs = { "Matches", "Home" } },
 	{ id = "press", icon = "🎤", go = { tab = "Home" }, tabs = { "Home" } },
 	{ id = "leagues", icon = "🤝", go = { tab = "Ranking" }, tabs = { "Ranking" } },
+	-- Fans et maillots (Fans.lua) : tuile et liste sur l'accueil.
+	{ id = "fans", icon = "📣", go = { tab = "Home" }, tabs = { "Home" } },
 	{ id = "management", icon = "💼", go = { tab = "Management" }, tabs = { "Management" } },
 	{ id = "charges", icon = "🧾", go = { tab = "Management" }, tabs = { "Management" } },
 	{ id = "prestige", icon = "⭐", go = { tab = "Prestige" }, tabs = { "Prestige" } },

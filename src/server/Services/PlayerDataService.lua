@@ -163,6 +163,8 @@ local function defaultData()
 			answered = 0,
 			provocative = false,
 		},
+		-- Fans du club et maillots vendus (FanService, shared/Fans.lua). count = -1 : calculé au chargement.
+		fans = { count = -1, trend = 0, sold = 0 },
 		lastSeenAt = os.time(), -- dernière sauvegarde : base des revenus hors ligne
 		lastMatchAt = 0,
 		lastEnergyUpdate = os.time(),
